@@ -21,6 +21,7 @@ import { Jahreskalender } from './pages/Jahreskalender';
 import { Gaertnerei, GameVault, PflanzenRegal, VaultTropfen } from './pages/GameVault';
 import { Lernen } from './pages/Lernen';
 import { BegriffeMemory, ZeitSprint } from './pages/Lernspiele';
+import { DuellSpielen, Duelle } from './pages/Duelle';
 import { LerninhalteListe, LerninhalteUebersicht } from './pages/Lerninhalte';
 import { LernEinreichungen } from './pages/LernEinreichungen';
 import { useBegleiter } from './begleiter';
@@ -396,6 +397,7 @@ export function App() {
   // Leseansicht der Lerninhalte für Ausbilder und Beauftragte: /lerninhalte/<paket>[/kompendium|/<themenfeld>]
   const lesePfad = /^\/lerninhalte\/([a-z0-9][a-z0-9-]{0,30})(?:\/([a-z0-9-]{1,40}))?$/.exec(pfad);
   const anleitung = /^\/anleitungen\/([a-z0-9-]{1,40})$/.exec(pfad)?.[1];
+  const duellId = /^\/lernen\/vault\/duelle\/(\d{1,12})$/.exec(pfad)?.[1];
   const lernThema = /^\/lernen\/(?!ueben$|vault$)([a-z0-9-]{1,40})$/.exec(pfad)?.[1];
   const lernKarten = /^\/lernen\/ueben\/karten\/([a-z0-9-]{1,40})$/.exec(pfad)?.[1];
   const lernQuiz = /^\/lernen\/ueben\/quiz\/([a-z0-9-]{1,40}\.[a-z0-9-]{1,60})$/.exec(pfad)?.[1];
@@ -459,6 +461,8 @@ export function App() {
   else if (pfad === '/lernen/vault/tropfen' && lernen && vault) seite = <VaultTropfen />;
   else if (pfad === '/lernen/vault/memory' && lernen && vault) seite = <BegriffeMemory />;
   else if (pfad === '/lernen/vault/sprint' && lernen && vault) seite = <ZeitSprint />;
+  else if (pfad === '/lernen/vault/duelle' && lernen && vault) seite = <Duelle />;
+  else if (duellId && lernen && vault) seite = <DuellSpielen id={duellId} />;
   else if (lernKarten && lernen) seite = <LernKarten key={lernKarten} feld={lernKarten} />;
   else if (lernQuiz && lernen) seite = <LernQuiz key={lernQuiz} id={lernQuiz} />;
   else if (lernThema && lernen) seite = <LernThema id={lernThema} />;

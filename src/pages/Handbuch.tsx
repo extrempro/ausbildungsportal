@@ -1004,7 +1004,7 @@ const AZUBI: Kapitel[] = [
         </ol>
         <h3>Begriffe</h3>
         <dl className="begriffe">
-          <Begriff wort="Tropfen">Zum Gießen. Es gibt sie für jeden eingereichten Bericht (+5, egal wann), für Unterthemen auf Gelb (+2) und Grün (+5), für ein bestandenes Quiz (+3), für jede fällige Karteikarte, die du wiederholst (+1), und einmal je Lernspiel und Themenfeld (+2).</Begriff>
+          <Begriff wort="Tropfen">Zum Gießen. Es gibt sie für jeden eingereichten Bericht (+5, egal wann), für Unterthemen auf Gelb (+2) und Grün (+5), für ein bestandenes Quiz (+3), für jede fällige Karteikarte, die du wiederholst (+1), und einmal je Lernspiel und Themenfeld (+2) und fürs Mitspielen bei einem Duell (+3).</Begriff>
           <Begriff wort="Funken">Für Booster. Es gibt sie für gelesenes Zusatzwissen (+1) und für jede Abzeichen-Stufe (+3).</Begriff>
           <Begriff wort="Berichtsheft-Gewächs">Eins je Ausbildungsjahr. Es bekommt ein Blatt für jeden eingereichten Bericht. Lücken sind vergangene Wochen ohne Bericht – holst du sie nach, wächst das Blatt nach. Es braucht kein Wasser.</Begriff>
           <Begriff wort="Meilenstein">Ein Abschnitt deiner Ausbildungszeit: Probezeit (nach 4 Monaten), jedes Ausbildungsjahr, Halbzeit, Abschluss. Bei jedem gibt es ein Samenpaket. Leistung spielt keine Rolle.</Begriff>
@@ -1049,6 +1049,45 @@ const AZUBI: Kapitel[] = [
           <li>Deine beste Sprint-Runde merkt sich nur dein Browser – auf einem anderen Gerät fängst du bei null an.</li>
           <li>Hast du ein Pflanzenregal, bringt die erste geschaffte Runde je Spiel und Themenfeld einmal 2 Tropfen. Dafür merkt sich das Regal nur, welche Kombination schon gezählt hat.</li>
           <li>Hat ein Themenfeld zu wenige Begriffe, wähl ein anderes oder „Alle Themenfelder“.</li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    id: 'duelle',
+    titel: 'Duelle: Andere Azubis zu einem Lernspiel herausfordern',
+    gruppe: 'Lernen und Prüfung',
+    inhalt: (
+      <>
+        <p>
+          Unter <Link zu="/lernen/vault/duelle">Game Vault → „Duelle“</Link> forderst du andere Azubis aus deinem Ausbildungsberuf zu einem Zeit-Sprint oder Memory heraus. Ihr bekommt dieselbe Runde und spielt, wann ihr wollt. Freiwillig – nur wer selbst mitmacht, sieht andere.
+        </p>
+        <h3>So geht's</h3>
+        <ol className="schritte">
+          <li>Leg im Game Vault dein Pflanzenregal an – dorthin kommen die Pokale.</li>
+          <li>Öffne „Duelle“ und setze den Haken bei „Ich mache bei Duellen mit“.</li>
+          <li>Wähl unter „Jemanden herausfordern“ das Spiel und das Themenfeld und tippe bei einer Person auf „… herausfordern“.</li>
+          <li>Spiel deine Runde gleich oder später: In der Liste „Deine Duelle“ steht „Runde spielen“.</li>
+          <li>Wirst du herausgefordert, sagt es die Glocke. Tippe auf „Duell annehmen“ oder auf „Duell ablehnen“ – einen Grund brauchst du nicht. Solange niemand angenommen hat, kannst du deine eigene Herausforderung mit „Herausforderung zurückziehen“ zurücknehmen.</li>
+          <li>Haben beide gespielt, steht bei dem Duell „Ergebnis ansehen“. Von dort kannst du gleich eine „Revanche anbieten“.</li>
+        </ol>
+        <h3>Begriffe</h3>
+        <dl className="begriffe">
+          <Begriff wort="Zeit-Sprint">Dieselben Fragen für beide. Wer in 60 Sekunden mehr richtig hat, gewinnt.</Begriff>
+          <Begriff wort="Memory">Dasselbe Feld mit 6 Paaren für beide. Wer weniger Züge braucht, gewinnt – bei gleich vielen Zügen, wer schneller war.</Begriff>
+          <Begriff wort="Pokal">Bekommt, wer gewinnt – bei Gleichstand beide. Er steht in deinem Pflanzenregal: ein Sprint-Pokal oder ein Memory-Pokal.</Begriff>
+        </dl>
+        <h3>Gut zu wissen</h3>
+        <ul className="punkte">
+          <li>
+            <strong>Nur ihr zwei:</strong> Das Ergebnis sehen nur die beiden, die gespielt haben. Haben beide es angesehen, ist das Duell gelöscht. Ausbilder, Beauftragte und Admin sehen nichts davon – es gibt keine Liste vergangener Duelle und keine Rangliste.
+          </li>
+          <li>Fürs Mitmachen bekommt ihr beide 3 Tropfen, sobald beide gespielt haben – egal, wie es ausgeht.</li>
+          <li>Ihr habt 3 Tage Zeit. Spielt jemand nicht, verfällt das Duell einfach – niemand verliert etwas.</li>
+          <li>Einmal gestartet, zählt die Runde. Lässt du sie liegen, zählt sie als nicht beendet.</li>
+          <li>Höchstens 3 Duelle gleichzeitig und mit derselben Person nur eins.</li>
+          <li>Nimmst du den Haken bei „Ich mache bei Duellen mit“ heraus, sind deine laufenden Duelle sofort gelöscht, und niemand sieht dich mehr.</li>
+          <li>Solange ein Duell läuft, speichert das Portal, wer gegen wen spielt, das Spiel und die Ergebnisse. Im Regal bleiben nur die Zahl der Pokale und die Tropfen – ohne Gegner und ohne Datum.</li>
         </ul>
       </>
     ),
@@ -2560,6 +2599,7 @@ const ADMIN: Kapitel[] = [
           </li>
           <li>Du siehst nicht, wer ein Regal hat oder was darin steht. Das sehen auch Ausbilder und Ausbildungsbeauftragte nicht. Es gibt keine Rangliste.</li>
           <li>Tropfen und Funken werden nicht mitgeschrieben, sondern jedes Mal aus Berichtsheft und Lernstand errechnet. Es gibt keine Fristen. Gespeichert werden nur Ausgaben, ein Zähler für wiederholte Karteikarten und je Pflanze der Tag, an dem sie zuletzt gegossen wurde.</li>
+          <li>Zum Game Vault gehören auch Duelle: Azubis desselben Berufs, die beide mitmachen, spielen dieselbe Runde gegeneinander. Solange ein Duell läuft, speichert das Portal, wer gegen wen spielt, und die Ergebnisse; danach wird es gelöscht. Auch das siehst du nicht.</li>
           <li>Schaltest du aus, verschwindet der Game Vault bei allen Azubis. Ihre Regale bleiben gespeichert.</li>
           <li>Das Ein- und Ausschalten steht im Protokoll.</li>
         </ul>

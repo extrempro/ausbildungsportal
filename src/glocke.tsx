@@ -38,7 +38,10 @@ type Art =
   | 'wunsch_genehmigt'
   | 'wunsch_abgelehnt'
   // eigene Erinnerung fällig – nur für die Person, die sie angelegt hat
-  | 'erinnerung_faellig';
+  | 'erinnerung_faellig'
+  // Duell im Game Vault – nur für den Azubi selbst, ohne Namen und Punkte
+  | 'duell_neu'
+  | 'duell_ergebnis';
 
 interface Gruppe {
   id: number;
@@ -165,6 +168,10 @@ function beschreibe(g: Gruppe, konto: Konto): Zeile {
       return { icon: 'plan', farbe: 'rot', kopf: azubi ? 'Dein Einsatzwunsch wurde abgelehnt' : 'Einsatzwunsch abgelehnt', mitte: aufzaehlung(g.titel, Math.max(0, n - g.titel.length)), zu: azubi ? '/einsatzwuensche' : '/planung/einsatzwuensche' };
     case 'erinnerung_faellig':
       return { icon: 'glocke', farbe: 'gelb', kopf: n === 1 ? 'Erinnerung fällig' : `${n} Erinnerungen fällig`, mitte: aufzaehlung(g.titel, Math.max(0, n - g.titel.length)), zu: '/erinnerungen' };
+    case 'duell_neu':
+      return { icon: 'lernen', farbe: 'blau', kopf: n === 1 ? 'Neue Duell-Herausforderung' : `${n} neue Duell-Herausforderungen`, mitte: 'Annehmen oder ablehnen – beides ist in Ordnung.', zu: '/lernen/vault/duelle' };
+    case 'duell_ergebnis':
+      return { icon: 'lernen', farbe: 'gruen', kopf: n === 1 ? 'Duell-Ergebnis ist da' : `${n} Duell-Ergebnisse sind da`, mitte: 'Schau nach, wie es ausgegangen ist.', zu: '/lernen/vault/duelle' };
     case 'urlaub_storniert':
       return { icon: 'urlaub', farbe: 'rot', kopf: 'Genehmigter Urlaub storniert', mitte: aufzaehlung(g.titel, Math.max(0, n - g.titel.length)), zu: '/urlaub' };
     default:

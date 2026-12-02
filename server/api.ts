@@ -36,6 +36,7 @@ import { ERINNERUNG_ROUTEN } from './erinnerung';
 import { BEGLEITER_ROUTEN } from './begleiter';
 import { REGAL_ROUTEN, vaultErlaubt } from './regal';
 import { LERNSPIEL_ROUTEN } from './lernspiele';
+import { DUELL_ROUTEN } from './duelle';
 import { PLANER_ROUTEN, planerFuer } from './planer';
 import { azubiUebersicht, STAMMDATEN_ROUTEN } from './stammdaten';
 import { alsKonto, kontoFuer, ROLLEN } from './typen';
@@ -742,6 +743,7 @@ export const ROUTEN: Route[] = [
   ...BEGLEITER_ROUTEN,
   ...REGAL_ROUTEN,
   ...LERNSPIEL_ROUTEN,
+  ...DUELL_ROUTEN,
 ];
 
 // ---------- Verteiler ----------
