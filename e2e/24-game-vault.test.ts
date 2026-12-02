@@ -130,6 +130,7 @@ test(
     await s.click('button:has-text("Memory starten")');
     const paare = (await anna.ruf('GET', '/api/lernen/spiele/memory?feld=alle')).paare as { begriff: string; erklaerung: string }[];
     const feld = s.locator('.memory-karte');
+    await feld.first().waitFor();
     const n = await feld.count();
     assert.equal(n, paare.length * 2, 'im Test-Lernpaket gibt es so viele Paare – alle liegen im Feld');
     const lage = new Map<string, number>();

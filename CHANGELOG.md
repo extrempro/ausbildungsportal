@@ -8,6 +8,10 @@
 - **Pokale fürs Regal:** Wer gewinnt, bekommt einen Sprint- oder Memory-Pokal ins Pflanzenregal, bei Gleichstand beide. Fürs Mitspielen gibt es für beide 3 Tropfen.
 - **Nur die zwei sehen das Ergebnis:** Haben beide es angesehen, ist das Duell gelöscht. Keine Liste vergangener Duelle, keine Rangliste; Ausbilder, Beauftragte und Super-Admin sehen nichts. Die Glocke sagt Bescheid, wenn man herausgefordert wird und wenn das Ergebnis da ist – ohne Namen, nicht per Teams oder E-Mail.
 
+### Behoben
+
+- **Begriffe-Memory:** Liegen zwei Karten ohne Paar offen, beginnt ein Tipp auf eine davon jetzt den nächsten Zug – vorher passierte dabei nichts.
+
 ## [0.87.1] – 2026-12-02
 
 ### Geändert

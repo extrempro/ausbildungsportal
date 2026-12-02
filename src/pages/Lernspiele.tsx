@@ -127,7 +127,9 @@ export function BegriffeMemory() {
   if (!d) return <p className="leise">Lädt …</p>;
   const fertig = d.paare.length > 0 && gefunden.length === d.paare.length;
   const dreh = (i: number) => {
-    if (offen.includes(i) || gefunden.includes(karten[i].paar)) return;
+    if (gefunden.includes(karten[i].paar)) return;
+    // eine offene Karte noch einmal antippen tut nichts – außer zwei liegen offen: dann beginnt mit ihr der nächste Zug
+    if (offen.length < 2 && offen.includes(i)) return;
     // Zwei offene Karten ohne Paar: Ein Tipp auf eine andere Karte dreht sie zurück und deckt die neue auf
     const vorher = offen.length === 2 ? [] : offen;
     if (offen.length === 2) window.clearTimeout(uhr.current);

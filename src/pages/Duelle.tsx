@@ -84,7 +84,7 @@ export function Duelle() {
   if (fehler) return <Ladefehler titel="Duelle" text={fehler} />;
   if (!d) return <p className="leise">Lädt …</p>;
 
-  const tu = (methode: string, pfad: string, body: unknown, ok: (x: Uebersicht & { neu?: number }) => void, wo: 'aktion' | 'fordern' = 'aktion') => {
+  const tu = (methode: string, pfad: string, body: unknown, ok: (x: Uebersicht & { neu?: number }) => void, wo: 'aktion' | 'fordern' = 'aktion', zurueck?: () => void) => {
     setLaeuft(true);
     setFehlerAktion('');
     setFehlerFordern('');
@@ -94,7 +94,10 @@ export function Duelle() {
         if ('duelle' in x) setD(x);
         ok(x);
       },
-      (e: Error) => (wo === 'fordern' ? setFehlerFordern : setFehlerAktion)(e.message),
+      (e: Error) => {
+        zurueck?.();
+        (wo === 'fordern' ? setFehlerFordern : setFehlerAktion)(e.message);
+      },
     ).finally(() => setLaeuft(false));
   };
   const einladungen = d.duelle.filter((x) => x.stand === 'einladung');
@@ -130,7 +133,9 @@ export function Duelle() {
                 disabled={laeuft}
                 onChange={(e) => {
                   const an = e.target.checked;
-                  tu('PUT', '/api/duelle/teilnahme', { an }, () => melde(an ? 'Du machst bei Duellen mit.' : 'Du machst nicht mehr mit. Deine Duelle sind gelöscht.'));
+                  // der Haken folgt sofort; klappt es nicht, steht der alte Stand wieder da
+                  setD({ ...d, dabei: an });
+                  tu('PUT', '/api/duelle/teilnahme', { an }, () => melde(an ? 'Du machst bei Duellen mit.' : 'Du machst nicht mehr mit. Deine Duelle sind gelöscht.'), 'aktion', () => setD({ ...d, dabei: !an }));
                 }}
               />
               Ich mache bei Duellen mit
@@ -311,7 +316,9 @@ function MemoryRunde({ karten, onFertig }: { karten: MemoryKarte[]; onFertig: (z
   useEffect(() => () => window.clearTimeout(uhr.current), []);
   const paare = karten.length / 2;
   const dreh = (i: number) => {
-    if (offen.includes(i) || gefunden.includes(karten[i].paar)) return;
+    if (gefunden.includes(karten[i].paar)) return;
+    // eine offene Karte noch einmal antippen tut nichts – außer zwei liegen offen: dann beginnt mit ihr der nächste Zug
+    if (offen.length < 2 && offen.includes(i)) return;
     const vorher = offen.length === 2 ? [] : offen;
     if (offen.length === 2) window.clearTimeout(uhr.current);
     const neu = [...vorher, i];
