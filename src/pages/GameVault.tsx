@@ -389,7 +389,7 @@ export function PflanzenRegal() {
         <div>
           <h1>Dein Pflanzenregal</h1>
           <p className="leise">
-            Gieß deine Pflanzen mit Tropfen, wenn die Erde trocken ist – etwa einmal in der Woche. Tropfen gibt es für Berichte und fürs <Link zu="/lernen/ueben">Üben</Link>. Nur du siehst dein Regal. <HandbuchLink kapitel="game-vault">Pflanzenregal</HandbuchLink>
+            Gieß deine Pflanzen mit Tropfen, wenn die Erde trocken ist – etwa alle drei Arbeitstage. Tropfen gibt es für Berichte und fürs <Link zu="/lernen/ueben">Üben</Link>. Nur du siehst dein Regal. <HandbuchLink kapitel="game-vault">Pflanzenregal</HandbuchLink>
           </p>
         </div>
         <div className="vault-kopf-rechts">

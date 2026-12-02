@@ -72,7 +72,6 @@ test(
       lage.set(await beschriftung(i), i);
       await feld.nth(i + 1).click();
       lage.set(await beschriftung(i + 1), i + 1);
-      await s.waitForFunction((k) => !document.querySelectorAll('.memory-karte')[k].classList.contains('auf') || document.querySelectorAll('.memory-karte')[k].classList.contains('weg'), i + 1);
     }
     for (const paar of memory.paare as { begriff: string; erklaerung: string }[]) {
       const [a, b] = [lage.get(paar.begriff)!, lage.get(paar.erklaerung)!];

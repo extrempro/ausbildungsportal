@@ -29,10 +29,10 @@ import { arbeitstage, genehmigteTage } from './urlaub';
 export const TROPFEN = { bericht: 5, gelb: 2, gruen: 5, quiz: 3, karte: 1, spiel: 2 } as const;
 export const FUNKEN = { zusatz: 1, abzeichen: 3 } as const;
 export const PREIS = { giessen: 2, seltenesPaket: 150, extraPaket: 300, gadget: 200 } as const;
-/** Gießen geht erst, wenn die Erde unter diesen Wert getrocknet ist – etwa einmal in der Woche. */
+/** Gießen geht erst, wenn die Erde unter diesen Wert getrocknet ist – etwa alle drei Arbeitstage. */
 export const GIESSEN_AB = 70;
-/** So viel trocknet die Erde an einem Arbeitstag im Betrieb. */
-export const VERLUST_JE_TAG = 7;
+/** So viel trocknet die Erde an einem Arbeitstag im Betrieb: nach 3 Tagen gießbar, nach 5 durstig, nach 7 welk. */
+export const VERLUST_JE_TAG = 12;
 const WUCHS = { normal: 25, lampe: 35, duenger: 20 } as const;
 const BOOSTER_TAGE = 14;
 

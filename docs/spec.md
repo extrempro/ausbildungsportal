@@ -1,6 +1,6 @@
 # Spezifikation Ausbildungsportal
 
-Stand: Version 0.87.0 · 27.11.2026
+Stand: Version 0.87.1 · 27.11.2026
 
 Diese Datei beschreibt in einem Dokument, **was** das Portal kann (Funktionen), **womit** es arbeitet (Datenmodell) und **wo** man es bedient (Screens). Einzelheiten stehen an anderer Stelle:
 
@@ -83,7 +83,7 @@ Eine Installation gehört zu **einem** Ausbildungsbetrieb. Das Portal führt Aus
 
 - Reiter „Game Vault“ unter Lernen (nur Azubis mit Lernmodul; Schalter für das ganze Portal beim Super-Admin, anfangs aus). Erstes Spiel: **Pflanzenregal**.
 - **Tropfen** zum Gießen: je eingereichtem Bericht 5 (egal wann), je Unterthema Gelb 2 und Grün 5, je bestandenem Quiz 3, je wiederholter fälliger Karteikarte 1 (Üben zeigt nach der Runde, was es gebracht hat; das Regal verweist bei fehlenden Tropfen auf Üben und Berichtsheft). **Funken** für Booster: je gelesenem Zusatzwissen 1, je Abzeichen-Stufe 3. Das Guthaben wird bei jedem Aufruf aus Berichtsheft und Lernstand errechnet (minus Ausgaben); gespeichert werden nur Ausgaben, ein Zähler für Karteikarten und Höchststände – ohne Datum. Keine Fristen.
-- **Pflanzen** (9 Plätze, mit Gadget 12) wachsen in 4 Stufen; Gießen (2 Tropfen) geht ab 70 % Feuchte und bringt Wachstum. Die Erde trocknet nur an Arbeitstagen im Betrieb (nicht in Urlaub, Berufsschule, Abwesenheit laut Bericht); Pflanzen welken höchstens, eingehen können sie nicht.
+- **Pflanzen** (9 Plätze, mit Gadget 12) wachsen in 4 Stufen; Gießen (2 Tropfen) geht ab 70 % Feuchte und bringt Wachstum; je Arbeitstag trocknet die Erde um 12 % (nach 3 Tagen gießbar, nach 5 durstig, nach 7 welk; mit Docht halb so schnell). Die Erde trocknet nur an Arbeitstagen im Betrieb (nicht in Urlaub, Berufsschule, Abwesenheit laut Bericht); Pflanzen welken höchstens, eingehen können sie nicht.
 - **Lernspiele:** Begriffe-Memory und Zeit-Sprint mit den Kernbegriffen des Lernpakets (je Themenfeld, alle oder „heute dran“). Kein Ergebnis wird gespeichert, kein Einfluss auf Lernstand oder Abzeichen; Bestmarke im Sprint nur im Browser. Mit Regal: einmal je Spiel und Themenfeld 2 Tropfen (gespeichert nur die Kombination, ohne Datum).
 - **Berichtsheft-Gewächs** je Ausbildungsjahr: ein Blatt je eingereichtem Bericht, errechnet, nicht gespeichert.
 - **Meilensteine** aus der Ausbildungszeit (Start, Probezeit nach 4 Monaten, jedes Ausbildungsjahr, Halbzeit, Abschluss): je ein Samenpaket, Sorte frei wählbar; ein seltenes Paket gegen 150 Tropfen, ein Paket ohne Meilenstein gegen 300. **Gärtnerei:** Booster (Pflanzenlampe, Luftbefeuchter, Dünger) für Funken; Gadgets (Bewässerungsdocht, Pflanzenkalender – der Begleiter erinnert an durstige Pflanzen –, viertes Regalbrett) mit Meilensteinen oder für 200 Tropfen.
