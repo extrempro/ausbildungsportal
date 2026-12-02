@@ -1,5 +1,15 @@
 # Änderungen
 
+## [0.87.1] – 2026-12-02
+
+### Geändert
+
+- **Pflanzenregal:** Die Erde trocknet schneller – nach etwa drei Arbeitstagen lässt sich wieder gießen, nach einer Woche haben Pflanzen Durst. So gibt es öfter Anlass, Tropfen zu sammeln.
+
+### Behoben
+
+- **Begriffe-Memory:** Zwei Karten ohne Paar bleiben jetzt so lange offen, dass man beide lesen kann – bei langen Texten länger. Ein Tipp auf die nächste Karte dreht sie sofort zurück.
+
 ## [0.87.0] – 2026-11-27
 
 ### Neu

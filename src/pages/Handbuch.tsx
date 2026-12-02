@@ -1020,7 +1020,7 @@ const AZUBI: Kapitel[] = [
             <strong>Nichts wird mitgeschrieben:</strong> Das Portal rechnet dein Guthaben jedes Mal neu aus deinem Berichtsheft und deinem Lernstand aus. Stellst du ein Thema zurück auf Rot, bleiben die Tropfen.
           </li>
           <li>Pflanzen trocknen nur an Arbeitstagen im Betrieb – nicht am Wochenende, an Feiertagen, im Urlaub, in Berufsschulwochen und an Tagen, die im Bericht als abwesend stehen.</li>
-          <li>Eine durstige Pflanze lässt die Blätter hängen, eingehen kann sie nicht. Nach dem Gießen erholt sie sich.</li>
+          <li>Nach etwa drei Arbeitstagen im Betrieb kannst du wieder gießen. Nach einer Woche hat eine Pflanze Durst, nach anderthalb Wochen lässt sie die Blätter hängen – eingehen kann sie nicht. Nach dem Gießen erholt sie sich.</li>
           <li>Ist das Regal voll, gibst du unter „Pflanze weggeben“ eine Pflanze ab. Unten im Regal kannst du es ausblenden (bleibt gespeichert) oder ganz löschen.</li>
           <li>Den Game Vault gibt es, wenn dein Beruf ein Lernmodul hat und der Super-Admin ihn eingeschaltet hat.</li>
         </ul>
@@ -1038,7 +1038,7 @@ const AZUBI: Kapitel[] = [
         <ol className="schritte">
           <li>Öffne „Game Vault“ und wähl „Memory spielen“ oder „Sprint starten“.</li>
           <li>Such dir oben ein Themenfeld aus – oder „Heute dran“ für die Karteikarten, die heute fällig sind.</li>
-          <li>Memory: Dreh zwei Karten um. Passen Begriff und Erklärung zusammen, bleiben sie offen.</li>
+          <li>Memory: Dreh zwei Karten um. Passen Begriff und Erklärung zusammen, bleiben sie offen. Sonst bleiben sie so lange offen, dass du beide lesen kannst – oder du tippst gleich auf die nächste Karte.</li>
           <li>Zeit-Sprint: Tipp in 60 Sekunden zu jeder Erklärung den passenden Begriff. Am Ende steht, was du dir noch einmal ansehen solltest.</li>
         </ol>
         <h3>Gut zu wissen</h3>

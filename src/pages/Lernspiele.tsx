@@ -74,6 +74,9 @@ interface MemoryKarte {
   text: string;
 }
 
+/** So lange bleiben zwei Karten ohne Paar offen: genug Zeit zum Lesen – längere Texte länger. Ein Tipp auf die nächste Karte geht schneller. */
+export const lesezeit = (a: string, b: string) => Math.min(8000, Math.max(2500, 1500 + 45 * (a.length + b.length)));
+
 function mische<T>(l: T[]): T[] {
   const a = [...l];
   for (let i = a.length - 1; i > 0; i--) {
@@ -124,8 +127,11 @@ export function BegriffeMemory() {
   if (!d) return <p className="leise">Lädt …</p>;
   const fertig = d.paare.length > 0 && gefunden.length === d.paare.length;
   const dreh = (i: number) => {
-    if (offen.length === 2 || offen.includes(i) || gefunden.includes(karten[i].paar)) return;
-    const neu = [...offen, i];
+    if (offen.includes(i) || gefunden.includes(karten[i].paar)) return;
+    // Zwei offene Karten ohne Paar: Ein Tipp auf eine andere Karte dreht sie zurück und deckt die neue auf
+    const vorher = offen.length === 2 ? [] : offen;
+    if (offen.length === 2) window.clearTimeout(uhr.current);
+    const neu = [...vorher, i];
     if (neu.length < 2) {
       setOffen(neu);
       setHinweis('');
@@ -142,8 +148,8 @@ export function BegriffeMemory() {
       return;
     }
     setOffen(neu);
-    setHinweis('Kein Paar – merk dir, wo die Karten liegen.');
-    uhr.current = window.setTimeout(() => setOffen([]), 1200);
+    setHinweis('Kein Paar – merk dir, wo die Karten liegen. Tipp auf die nächste Karte, wenn du weiterspielen willst.');
+    uhr.current = window.setTimeout(() => setOffen([]), lesezeit(a.text, b.text));
   };
 
   return (

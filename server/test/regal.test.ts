@@ -145,7 +145,7 @@ test('Game Vault: Urlaub, Berufsschule und Abwesenheit halten die Zeit an', asyn
   // Dienstag, 8.12.: Montag und Dienstag im Betrieb; den Dienstag trägt Anna im Bericht als abwesend ein
   w.weiter(4);
   w.bericht(w.anna, '2026-12-07', 'entwurf', JSON.stringify({ abwesenheit: [{ tag: '2026-12-08', grund: 'abwesend', stunden: 8, text: '' }] }));
-  assert.equal(await feuchte(), 93, 'nur der Montag zählt');
+  assert.equal(await feuchte(), 88, 'nur der Montag zählt');
 
 });
 
