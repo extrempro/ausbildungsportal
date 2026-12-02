@@ -1,6 +1,6 @@
 # Spezifikation Ausbildungsportal
 
-Stand: Version 0.87.1 · 27.11.2026
+Stand: Version 0.88.0 · 02.12.2026
 
 Diese Datei beschreibt in einem Dokument, **was** das Portal kann (Funktionen), **womit** es arbeitet (Datenmodell) und **wo** man es bedient (Screens). Einzelheiten stehen an anderer Stelle:
 
@@ -85,12 +85,13 @@ Eine Installation gehört zu **einem** Ausbildungsbetrieb. Das Portal führt Aus
 - **Tropfen** zum Gießen: je eingereichtem Bericht 5 (egal wann), je Unterthema Gelb 2 und Grün 5, je bestandenem Quiz 3, je wiederholter fälliger Karteikarte 1 (Üben zeigt nach der Runde, was es gebracht hat; das Regal verweist bei fehlenden Tropfen auf Üben und Berichtsheft). **Funken** für Booster: je gelesenem Zusatzwissen 1, je Abzeichen-Stufe 3. Das Guthaben wird bei jedem Aufruf aus Berichtsheft und Lernstand errechnet (minus Ausgaben); gespeichert werden nur Ausgaben, ein Zähler für Karteikarten und Höchststände – ohne Datum. Keine Fristen.
 - **Pflanzen** (9 Plätze, mit Gadget 12) wachsen in 4 Stufen; Gießen (2 Tropfen) geht ab 70 % Feuchte und bringt Wachstum; je Arbeitstag trocknet die Erde um 12 % (nach 3 Tagen gießbar, nach 5 durstig, nach 7 welk; mit Docht halb so schnell). Die Erde trocknet nur an Arbeitstagen im Betrieb (nicht in Urlaub, Berufsschule, Abwesenheit laut Bericht); Pflanzen welken höchstens, eingehen können sie nicht.
 - **Lernspiele:** Begriffe-Memory und Zeit-Sprint mit den Kernbegriffen des Lernpakets (je Themenfeld, alle oder „heute dran“). Kein Ergebnis wird gespeichert, kein Einfluss auf Lernstand oder Abzeichen; Bestmarke im Sprint nur im Browser. Mit Regal: einmal je Spiel und Themenfeld 2 Tropfen (gespeichert nur die Kombination, ohne Datum).
+- **Duelle:** freiwillig („Ich mache bei Duellen mit“, braucht ein Regal); nur Azubis desselben Ausbildungsberufs, die beide mitmachen, sehen sich. Spiel: Zeit-Sprint (dieselben Fragen, mehr richtig gewinnt) oder Memory (dasselbe Feld mit 6 Paaren, weniger Züge gewinnen, bei Gleichstand die Zeit); Gleichstand: beide gewinnen. Beide spielen, wann sie wollen, innerhalb von 3 Tagen; ablehnen ohne Grund, nicht angenommene Herausforderungen lassen sich zurückziehen; Verfallenes verfällt einfach. Das Portal wertet selbst aus (Antworten bzw. Züge werden nachgerechnet, die Zeit misst der Server); eine gestartete, liegen gelassene Runde zählt als nicht beendet. Höchstens 3 offene Duelle, je Paar eins. Beide bekommen 3 Tropfen, sobald beide gespielt haben; wer gewinnt, bekommt einen Pokal (Sprint oder Memory) fürs Regal. Das Ergebnis sehen nur die zwei; haben beide es gesehen, ist das Duell gelöscht (spätestens 14 Tage nach der Herausforderung). Keine Liste vergangener Duelle, keine Rangliste, nichts für Ausbilder, Beauftragte oder Super-Admin. Glocke (ohne Namen, ohne Teams und E-Mail) nur für die Herausgeforderten und „Ergebnis da“.
 - **Berichtsheft-Gewächs** je Ausbildungsjahr: ein Blatt je eingereichtem Bericht, errechnet, nicht gespeichert.
 - **Meilensteine** aus der Ausbildungszeit (Start, Probezeit nach 4 Monaten, jedes Ausbildungsjahr, Halbzeit, Abschluss): je ein Samenpaket, Sorte frei wählbar; ein seltenes Paket gegen 150 Tropfen, ein Paket ohne Meilenstein gegen 300. **Gärtnerei:** Booster (Pflanzenlampe, Luftbefeuchter, Dünger) für Funken; Gadgets (Bewässerungsdocht, Pflanzenkalender – der Begleiter erinnert an durstige Pflanzen –, viertes Regalbrett) mit Meilensteinen oder für 200 Tropfen.
 
 ### Glocke, Benachrichtigungen, Kalender
 
-- **Glocke:** neue Einträge, geänderte Schulblöcke, eingereichte, abgezeichnete und zurückgegebene Berichte, Urlaubsschritte, Einsatzwünsche (nicht für Beauftragte), fällige eigene Erinnerungen, Freischaltung des Planers, aktualisierte Lerninhalte, Rückfragen zu eigenen Rückmeldungen; Löschung nach 60 Tagen.
+- **Glocke:** neue Einträge, geänderte Schulblöcke, eingereichte, abgezeichnete und zurückgegebene Berichte, Urlaubsschritte, Einsatzwünsche (nicht für Beauftragte), fällige eigene Erinnerungen, Freischaltung des Planers, aktualisierte Lerninhalte, Rückfragen zu eigenen Rückmeldungen, Duelle im Game Vault (nur für den Azubi, ohne Teams und E-Mail); Löschung nach 60 Tagen.
 - **Benachrichtigungen** per Teams und E-Mail, je Bereich (Berichtsheft, Urlaub, Ausbildungsplan, Rückmeldungen) selbst einschaltbar; ohne fremde Namen, ohne Inhalte. Teams über die Teams-App „Ausbildungsportal“ (Aktivitätsfeed über Microsoft Graph, Anwendungsberechtigung `TeamsActivity.Send`, Empfänger ist die Entra-Objekt-ID); ein Klick zeigt im Bereich „Aktivität“ einen Hinweis mit „In der App öffnen“. **In der App läuft das Portal**, angemeldet über Teams (Single Sign-on: Token von Teams, geprüft in `server/teams-sso.ts`; eigene Sitzung mit Cookie `ap_teams`, SameSite=None, partitioniert). In Teams entfällt der zusätzliche Rand für die Gestensteuerung unten (Klasse `in-teams`), weil Teams ihn selbst freihält.
 - **Kalender-Abo:** ein geheimer Link (iCal) mit Schule, Einsätzen, Prüfungen, genehmigtem Urlaub, privaten Terminen.
 
@@ -110,7 +111,7 @@ Eine Installation gehört zu **einem** Ausbildungsbetrieb. Das Portal führt Aus
 
 ## 3. Datenmodell
 
-SQLite, 47 Tabellen (dazu `schema_version`), Migrationen fortlaufend in `server/migrations/` (Stand: 042). Zeitangaben als ISO-Text, Wochen über ihren **Montag** (`YYYY-MM-DD`). JSON-Felder sind als Text gespeichert.
+SQLite, 48 Tabellen (dazu `schema_version`), Migrationen fortlaufend in `server/migrations/` (Stand: 043). Zeitangaben als ISO-Text, Wochen über ihren **Montag** (`YYYY-MM-DD`). JSON-Felder sind als Text gespeichert.
 
 ### Kern
 
@@ -197,7 +198,8 @@ erDiagram
 | `lern_zusatz` | gelesenes Zusatzwissen | `azubi_id`, `paket`, `zusatz_id` |
 | `planer` | Vorhaben, Termine, Haken, Phasen, Antworten, Notizen (JSON) | `azubi_id`, `paket` |
 | `begleiter` | Figur, Name, an/aus, gezeigte Stufe, abgeschaltete Erinnerungen | `azubi_id` |
-| `regal` | Game Vault: an/aus, ausgegebene Tropfen und Funken, Zähler wiederholter Karteikarten, Höchststände, eingelöste Samenpakete, gekaufte Gadgets, Vorrat an Boostern, Lernspiele, die schon Tropfen gebracht haben (Spiel und Themenfeld) | `azubi_id` |
+| `regal` | Game Vault: an/aus, ausgegebene Tropfen und Funken, Zähler wiederholter Karteikarten, Höchststände, eingelöste Samenpakete, gekaufte Gadgets, Vorrat an Boostern, Lernspiele, die schon Tropfen gebracht haben (Spiel und Themenfeld), bei Duellen dabei, Tropfen aus Duellen (Summe), gewonnene Pokale je Spiel (Zahl) | `azubi_id` |
+| `duell` | laufendes Duell im Game Vault: Spiel, Themenfeld, Startwert der Runde, wer fordert, wer gefordert ist, angenommen, erstellt (für die Frist), Start und Ergebnis je Seite, gesehen je Seite, gewertet – gelöscht, wenn beide das Ergebnis gesehen haben oder die Frist um ist | `id` → `benutzer` (2×) |
 | `regal_pflanze` | Pflanze: Platz, Art, Stufe, Wuchs, Tag des letzten Gießens, Booster bis | `id` (`azubi_id`, `platz`) |
 
 Dazu, nicht privat: `lern_paket_stand` (Prüfsumme je Unterthema, für „Lerninhalte aktualisiert“), `lern_inhalt_version` (Prüfsummen der Bausteine je Inhaltsstand eines Unterthemas – damit der Azubi sieht, was seit seinem letzten Blick neu ist oder sich geändert hat; aufgehoben, solange der Stand aktuell ist oder ein Lernstand auf ihn verweist) und `lern_einreichung` (eingereichte ZIP-Dateien mit Prüfergebnis und Entscheidung).
@@ -206,7 +208,7 @@ Dazu, nicht privat: `lern_paket_stand` (Prüfsumme je Unterthema, für „Lernin
 
 | Tabelle | Inhalt |
 | --- | --- |
-| `aktivitaet` | Einträge der Glocke: Zeit, Azubi, wer, Art, Woche, Titel; Löschung nach 60 Tagen. Bei persönlichen Arten (aktualisierte Lerninhalte, Rückfragen) steht in `azubi_id` die Person, für die der Eintrag ist – nur sie sieht ihn |
+| `aktivitaet` | Einträge der Glocke: Zeit, Azubi, wer, Art, Woche, Titel; Löschung nach 60 Tagen. Bei persönlichen Arten (aktualisierte Lerninhalte, Rückfragen, Duelle) steht in `azubi_id` die Person, für die der Eintrag ist – nur sie sieht ihn |
 | `protokoll` | Zeit, Bereich, Aktion, wer, betroffen, Angabe; Löschung nach 90 Tagen |
 | `fehlermeldung` | Rückmeldungen aller drei Arten (`art`); bei Wünschen zu Lerninhalten ohne Person. Löschung 30 Tage nach „erledigt“ (`erledigt_am`), samt Gespräch und Bild. `antwort_neu`: die Person hat zuletzt geschrieben; `person_gesehen`: bis zu welcher Nachricht sie gelesen hat |
 | `fehlermeldung_nachricht` | Gespräch zu einem Fehler oder einer Idee: Zeit, wer (Konto, Name, Rolle), Text; wird mit der Meldung gelöscht |
@@ -242,7 +244,7 @@ Pfade des eigenen Routers (`src/App.tsx`). Navigation: ab 1024 px Kopfzeile mit 
 | `/jahreskalender` | Jahreskalender | eigenes Jahr |
 | `/lernen`, `/lernen/<Themenfeld>`, `/lernen/kompendium` | Lernen | Themenfelder, Lernstand, Abzeichen |
 | `/lernen/ueben`, `…/karten/<Feld>`, `…/quiz/<Unterthema>` | Üben | Karteikarten, Quiz |
-| `/lernen/vault`, `…/regal`, `…/gaertnerei`, `…/tropfen`, `…/memory`, `…/sprint` | Game Vault | Pflanzenregal, Samenpakete, Gärtnerei, Regeln für Tropfen und Funken, Lernspiele (wenn eingeschaltet) |
+| `/lernen/vault`, `…/regal`, `…/gaertnerei`, `…/tropfen`, `…/memory`, `…/sprint`, `…/duelle`, `…/duelle/:id` | Game Vault | Pflanzenregal, Samenpakete, Gärtnerei, Regeln für Tropfen und Funken, Lernspiele, Duelle (wenn eingeschaltet) |
 | `/planer` | Planer | Planer für die Prüfung (wenn freigeschaltet) |
 | `/anleitungen`, `/anleitungen/<Thema>` | Anleitungen | Paket für alle Berufe, nur lesen |
 
@@ -286,7 +288,7 @@ Pfade des eigenen Routers (`src/App.tsx`). Navigation: ab 1024 px Kopfzeile mit 
 
 ## 5. Schnittstelle
 
-Alle Routen liegen unter `/api/` und sind in `server/api.ts` und den Fachmodulen als `{ m, p, wer, h }` erklärt: Methode, Pfad, erlaubte Rollen, Funktion. 199 Routen, die meisten unter `/api/azubis/:id/…` (Plan, Berichte, Urlaub, Profil, Zuweisungen). Fremde Kennung → 404, falsche Rolle → 403; schreibende Anfragen prüfen die Herkunft (`Origin`). Die vollständige Liste mit Rechten steht in `server/test/api.test.ts`.
+Alle Routen liegen unter `/api/` und sind in `server/api.ts` und den Fachmodulen als `{ m, p, wer, h }` erklärt: Methode, Pfad, erlaubte Rollen, Funktion. 208 Routen, die meisten unter `/api/azubis/:id/…` (Plan, Berichte, Urlaub, Profil, Zuweisungen). Fremde Kennung → 404, falsche Rolle → 403; schreibende Anfragen prüfen die Herkunft (`Origin`). Die vollständige Liste mit Rechten steht in `server/test/api.test.ts`.
 
 | Bereich | Präfix |
 | --- | --- |
@@ -295,7 +297,7 @@ Alle Routen liegen unter `/api/` und sind in `server/api.ts` und den Fachmodulen
 | Azubi-bezogen | `/api/azubis/:id/…` |
 | Urlaub | `/api/urlaub/…` |
 | Einsatzwünsche, Erinnerungen | `/api/azubis/:id/wuensche`, `/api/wuensche/…`, `/api/erinnerungen/…` |
-| Lernmodul, Planer, Begleiter, Game Vault | `/api/lernen/…`, `/api/planer/…`, `/api/begleiter/…`, `/api/regal/…`, `/api/anleitungen/…` |
+| Lernmodul, Planer, Begleiter, Game Vault | `/api/lernen/…`, `/api/planer/…`, `/api/begleiter/…`, `/api/regal/…`, `/api/duelle/…`, `/api/anleitungen/…` |
 | Verwaltung | `/api/konten/…`, `/api/stammdaten/…`, `/api/abteilungen/…`, `/api/planvorlagen/…`, `/api/protokoll`, `/api/branding/…`, `/api/teams/…`, `/api/schulbloecke/…`, `/api/lernpakete/…`, `/api/lerninhalte/…` |
 | Rückmeldungen | `/api/fehlermeldungen/…`, `/api/rueckmeldungen/…`, `/api/meine-meldungen/…` |
 | Sonstiges | `/api/aktivitaeten/…` (Glocke), `/api/jahreskalender`, `/api/abo/…` (Kalender), `/api/health` |

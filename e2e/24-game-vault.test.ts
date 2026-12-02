@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { ANNA, HANDY, PC, PETRA, mitFoto, oeffne, startePortal, text, ueberlauf } from './hilfe';
+import { ANNA, BEN, HANDY, PC, PETRA, inTagen, mitFoto, oeffne, startePortal, text, ueberlauf } from './hilfe';
 import type { Grunddaten, Portal } from './hilfe';
 
 /** Game Vault: Super-Admin schaltet ein, Anna legt ihr Regal an, öffnet ein Samenpaket, kauft und gibt Dünger. Andere sehen nichts. */
@@ -100,9 +100,90 @@ test(
   }),
 );
 
+test(
+  'Duelle: Anna macht mit, fordert Ben zum Memory heraus und spielt; Ben spielt; nur die zwei sehen das Ergebnis, Ben bekommt einen Pokal',
+  mitFoto(() => p, 'duelle', async () => {
+    const petra = await p.api().als(PETRA);
+    // Ben im selben Beruf, mit Regal und bei Duellen dabei
+    await petra.ruf('PUT', `/api/azubis/${g.ben}/profil`, { ausbildungsbeginn: inTagen(-200), berufId: g.beruf, ausbilderId: g.petra, urlaubstage: 30 });
+    const ben = await p.api().als(BEN);
+    await ben.ruf('POST', '/api/regal', {});
+    await ben.ruf('PUT', '/api/duelle/teilnahme', { an: true });
+    const anna = await p.api().als(ANNA);
+
+    const s = await p.seite(ANNA, PC);
+    await oeffne(s, p.url, '/lernen/vault');
+    await s.click('a:has-text("Zu den Duellen")');
+    await s.locator('h1:has-text("Duelle")').waitFor();
+    assert.match(await text(s, 'main'), /Du machst gerade nicht mit/);
+    await s.locator('label:has-text("Ich mache bei Duellen mit") input').check();
+    await s.locator('button:has-text("Ben herausfordern")').waitFor();
+    await s.click('.filter button:has-text("Memory")');
+    await s.click('button:has-text("Ben herausfordern")');
+    await s.locator('.hinweis.gut[role=status]:has-text("Ben ist zu einem Memory herausgefordert")').waitFor();
+    // Ben hat eine Nachricht in der Glocke – ohne Namen
+    const glocke = (await ben.ruf('GET', '/api/aktivitaeten')).gruppen as { art: string; akteurName: string }[];
+    assert.deepEqual(glocke.filter((x) => x.art.startsWith('duell')).map((x) => [x.art, x.akteurName]), [['duell_neu', '']]);
+
+    // Anna spielt ihre Runde: erst alle Karten einmal ansehen, dann die Paare nehmen
+    await s.click('a:has-text("Runde spielen")');
+    await s.click('button:has-text("Memory starten")');
+    const paare = (await anna.ruf('GET', '/api/lernen/spiele/memory?feld=alle')).paare as { begriff: string; erklaerung: string }[];
+    const feld = s.locator('.memory-karte');
+    const n = await feld.count();
+    assert.equal(n, paare.length * 2, 'im Test-Lernpaket gibt es so viele Paare – alle liegen im Feld');
+    const lage = new Map<string, number>();
+    const beschriftung = async (i: number) => ((await feld.nth(i).getAttribute('aria-label')) ?? '').replace(/^(Begriff|Erklärung): /, '');
+    for (let i = 0; i < n; i += 2) {
+      await feld.nth(i).click();
+      lage.set(await beschriftung(i), i);
+      await feld.nth(i + 1).click();
+      lage.set(await beschriftung(i + 1), i + 1);
+    }
+    for (const paar of paare) {
+      const [a, b] = [lage.get(paar.begriff)!, lage.get(paar.erklaerung)!];
+      if (await feld.nth(a).evaluate((e) => e.classList.contains('weg'))) continue;
+      await feld.nth(a).click();
+      await feld.nth(b).click();
+    }
+    await s.locator('h2:has-text("Deine Runde ist gespielt")').waitFor();
+    assert.match(await text(s, 'main'), /Jetzt ist Ben dran/);
+
+    // Ben nimmt an und spielt fehlerfrei
+    const id = ((await ben.ruf('GET', '/api/duelle')).duelle as { id: number }[])[0].id;
+    await ben.ruf('POST', `/api/duelle/${id}/annehmen`, {});
+    const karten = (await ben.ruf('POST', `/api/duelle/${id}/start`, {})).karten as { paar: string; art: string }[];
+    const zuege = [...new Set(karten.map((k) => k.paar))].map((paar) => [karten.findIndex((k) => k.paar === paar && k.art === 'begriff'), karten.findIndex((k) => k.paar === paar && k.art === 'erklaerung')]);
+    const bens = await ben.ruf('POST', `/api/duelle/${id}/ergebnis`, { zuege });
+    assert.equal(bens.ergebnis.ausgang, 'sieg');
+
+    // Anna sieht das Ergebnis
+    await oeffne(s, p.url, '/lernen/vault/duelle');
+    await s.click('a:has-text("Ergebnis ansehen")');
+    await s.locator('.duell-ergebnis:has-text("Diesmal war Ben vorn")').waitFor();
+    assert.equal(await ueberlauf(s), 0);
+
+    // Ben am Handy und dunkel: Ergebnis, Pokal im Regal, ohne Überlauf
+    const h = await p.seite(BEN, { ...HANDY, dunkel: true });
+    await oeffne(h, p.url, `/lernen/vault/duelle/${id}`);
+    await h.locator('.duell-pokal:has-text("Memory-Pokal")').waitFor();
+    assert.equal(await ueberlauf(h), 0);
+    await oeffne(h, p.url, '/lernen/vault/regal');
+    await h.locator('.vault-pokal:has-text("Memory-Pokal")').waitFor();
+    assert.equal(await ueberlauf(h), 0);
+    await oeffne(h, p.url, '/lernen/vault/duelle');
+    await h.locator('h1:has-text("Duelle")').waitFor();
+    assert.equal(await ueberlauf(h), 0);
+    // beide haben es gesehen: das Duell ist gelöscht
+    await assert.rejects(ben.ruf('GET', `/api/duelle/${id}`));
+    assert.deepEqual(p.probleme, [], 'keine Fehler in der Konsole');
+  }),
+);
+
 test('Game Vault ist privat: Ausbilder kommt weder an die Seite noch an die Daten', async () => {
   const petra = await p.api().als(PETRA);
   await assert.rejects(petra.ruf('GET', '/api/regal'));
+  await assert.rejects(petra.ruf('GET', '/api/duelle'));
   const s = await p.seite(PETRA, PC);
   await oeffne(s, p.url, '/lernen/vault/regal');
   assert.equal(await s.locator('h1:has-text("Dein Pflanzenregal")').count(), 0);

@@ -92,6 +92,8 @@ interface RegalZeile {
   gadgets: string;
   vorrat: string;
   spiele: string;
+  duell_tropfen: number;
+  pokale: string;
 }
 interface PflanzenZeile {
   id: number;
@@ -104,8 +106,20 @@ interface PflanzenZeile {
   booster_bis: string | null;
 }
 
-const holeRegal = (db: DB, azubi: number) => db.prepare('SELECT an, tropfen_aus, funken_aus, karten, lern_max, funken_max, pakete, gadgets, vorrat, spiele FROM regal WHERE azubi_id = ?').get(azubi) as RegalZeile | undefined;
+const holeRegal = (db: DB, azubi: number) => db.prepare('SELECT an, tropfen_aus, funken_aus, karten, lern_max, funken_max, pakete, gadgets, vorrat, spiele, duell_tropfen, pokale FROM regal WHERE azubi_id = ?').get(azubi) as RegalZeile | undefined;
 const pflanzenVon = (db: DB, azubi: number) => db.prepare('SELECT id, platz, art, stufe, wuchs, gegossen, booster, booster_bis FROM regal_pflanze WHERE azubi_id = ? ORDER BY platz').all(azubi) as unknown as PflanzenZeile[];
+
+/** gewonnene Duell-Pokale je Spiel – nur die Zahl, ohne Gegner und ohne Datum */
+function pokaleVon(z: RegalZeile): { sprint: number; memory: number } {
+  let roh: Record<string, unknown> = {};
+  try {
+    roh = JSON.parse(z.pokale) as Record<string, unknown>;
+  } catch {
+    roh = {};
+  }
+  const n = (x: unknown) => (typeof x === 'number' && Number.isInteger(x) && x > 0 ? x : 0);
+  return { sprint: n(roh.sprint), memory: n(roh.memory) };
+}
 
 function vorratVon(z: RegalZeile): Record<Booster, number> {
   let roh: Record<string, unknown> = {};
@@ -181,10 +195,12 @@ function guthaben(db: DB, azubi: number, r: RegalZeile) {
   const ausKarten = r.karten * TROPFEN.karte;
   // Lernspiele: einmal je Spiel und Themenfeld
   const ausSpielen = r.spiele.split(',').filter(Boolean).length * TROPFEN.spiel;
+  // Duelle: fürs Mitmachen (nur die Summe)
+  const ausDuellen = r.duell_tropfen;
   return {
-    tropfen: Math.max(0, ausBerichten + lern + ausKarten + ausSpielen - r.tropfen_aus),
+    tropfen: Math.max(0, ausBerichten + lern + ausKarten + ausSpielen + ausDuellen - r.tropfen_aus),
     funken: Math.max(0, funken - r.funken_aus),
-    herkunft: { berichte: ausBerichten, lernen: lern, karten: ausKarten, spiele: ausSpielen, funken },
+    herkunft: { berichte: ausBerichten, lernen: lern, karten: ausKarten, spiele: ausSpielen, duelle: ausDuellen, funken },
   };
 }
 
@@ -245,6 +261,7 @@ function voll(k: Kontext, azubi: number, r: RegalZeile) {
     pflanzen,
     gewaechse: dauer ? gewaechse(db, azubi, dauer.beginn, dauer.ende, tag) : [],
     vorrat: vorratVon(r),
+    pokale: pokaleVon(r),
     gadgets: (Object.keys(GADGETS) as Gadget[]).map((id) => ({ id, ...GADGETS[id], meilensteinName: ms.find((m) => m.id === GADGETS[id].meilenstein)?.name ?? null, hat: hat(id) })),
     booster: (Object.keys(BOOSTER) as Booster[]).map((id) => ({ id, ...BOOSTER[id] })),
     pakete: erreicht.length - r.pakete,
@@ -343,11 +360,12 @@ export const REGAL_ROUTEN: Route[] = [
   },
 
   {
-    // alles löschen: Regal, Pflanzen, Vorrat
+    // alles löschen: Regal, Pflanzen, Vorrat, Pokale – und laufende Duelle
     m: 'DELETE',
     p: '/api/regal',
     wer: ['azubi'],
     h: (c) => {
+      c.k.db.prepare('DELETE FROM duell WHERE von = ? OR gegen = ?').run(c.b.id, c.b.id);
       c.k.db.prepare('DELETE FROM regal_pflanze WHERE azubi_id = ?').run(c.b.id);
       c.k.db.prepare('DELETE FROM regal WHERE azubi_id = ?').run(c.b.id);
       return { status: 200, body: ansicht(c.k, c.b.id) };

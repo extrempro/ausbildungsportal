@@ -90,6 +90,9 @@ const TEXT: Record<AktivitaetArt, [string, string, string, string]> = {
   wunsch_abgelehnt: ['Dein Einsatzwunsch wurde abgelehnt. Den Grund findest du im Portal.', '{n} deiner Einsatzwünsche wurden abgelehnt.', 'Ein Einsatzwunsch wurde abgelehnt.', '{n} Einsatzwünsche wurden abgelehnt.'],
   // persönlich: ohne Inhalt und ohne Namen – was fällig ist, steht im Portal
   erinnerung_faellig: ['Eine deiner Erinnerungen ist fällig. Du findest sie im Portal unter „Erinnerungen“.', '{n} deiner Erinnerungen sind fällig. Du findest sie im Portal unter „Erinnerungen“.', '', ''],
+  // gehen nie per Teams oder E-Mail hinaus (merkeDuell stellt nichts ein) – nur der Vollständigkeit halber
+  duell_neu: ['Jemand fordert dich im Game Vault zu einem Duell heraus.', 'Du hast {n} neue Duell-Herausforderungen im Game Vault.', '', ''],
+  duell_ergebnis: ['Ein Duell im Game Vault ist ausgewertet.', '{n} Duelle im Game Vault sind ausgewertet.', '', ''],
   urlaub_storniert: ['Dein genehmigter Urlaub wurde storniert.', '{n} deiner genehmigten Urlaube wurden storniert.', 'Ein genehmigter Urlaub wurde storniert.', '{n} genehmigte Urlaube wurden storniert.'],
 };
 

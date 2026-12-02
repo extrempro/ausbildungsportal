@@ -39,13 +39,16 @@ export type AktivitaetArt =
   | 'wunsch_genehmigt'
   | 'wunsch_abgelehnt'
   // eigene Erinnerung (Beauftragte oder Ausbilder) ist fällig – nur für diese Person
-  | 'erinnerung_faellig';
+  | 'erinnerung_faellig'
+  // Duell im Game Vault: neue Herausforderung bzw. Ergebnis da – nur für den Azubi selbst, nur in der Glocke, ohne Namen
+  | 'duell_neu'
+  | 'duell_ergebnis';
 
 /**
  * Persönliche Einträge: In `azubi_id` steht hier die Person, für die der Eintrag ist – sie allein sieht ihn,
  * egal welche Rolle sie hat. Alle anderen Einträge sieht, wer den Azubi sehen darf.
  */
-export const PERSOENLICH: AktivitaetArt[] = ['lernen_aktualisiert', 'anleitungen_aktualisiert', 'meldung_rueckfrage', 'meldung_erledigt', 'erinnerung_faellig'];
+export const PERSOENLICH: AktivitaetArt[] = ['lernen_aktualisiert', 'anleitungen_aktualisiert', 'meldung_rueckfrage', 'meldung_erledigt', 'erinnerung_faellig', 'duell_neu', 'duell_ergebnis'];
 const PERSOENLICH_SQL = PERSOENLICH.map((a) => `'${a}'`).join(', ');
 /** Einsatzwünsche entscheidet der Ausbilder – Beauftragte sehen sie nicht (auch nicht per Teams oder E-Mail) */
 export const NICHT_FUER_BEAUFTRAGTE: AktivitaetArt[] = ['wunsch_neu', 'wunsch_genehmigt', 'wunsch_abgelehnt'];
@@ -77,6 +80,16 @@ export function merkeLernAktualisierung(db: DB, jetzt: Date, art: 'lernen_aktual
 export function merkeErinnerung(db: DB, jetzt: Date, benutzerId: number, titel: string): void {
   const r = db.prepare("INSERT INTO aktivitaet (zeit, azubi_id, akteur_id, akteur_name, art, montag, titel, anzahl) VALUES (?, ?, NULL, '', 'erinnerung_faellig', NULL, ?, 1)").run(jetzt.toISOString(), benutzerId, titel.slice(0, 200));
   stelleEin(db, jetzt, Number(r.lastInsertRowid), 'erinnerung_faellig', benutzerId, null);
+}
+
+/**
+ * Duell im Game Vault: persönlicher Eintrag für den Azubi, ohne handelnde Person, ohne Namen und ohne Punkte –
+ * und ohne Teams oder E-Mail (ein freiwilliges Spiel soll niemanden außerhalb des Portals erreichen).
+ */
+export function merkeDuell(db: DB, jetzt: Date, art: 'duell_neu' | 'duell_ergebnis', azubiId: number): void {
+  const grenze = new Date(jetzt.getTime() - AUFBEWAHRUNG_TAGE * 86_400_000).toISOString();
+  db.prepare('DELETE FROM aktivitaet WHERE zeit < ?').run(grenze);
+  db.prepare("INSERT INTO aktivitaet (zeit, azubi_id, akteur_id, akteur_name, art, montag, titel, anzahl) VALUES (?, ?, NULL, '', ?, NULL, '', 1)").run(jetzt.toISOString(), azubiId, art);
 }
 
 export function merkeAktivitaet(

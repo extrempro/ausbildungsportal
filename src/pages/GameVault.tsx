@@ -6,6 +6,7 @@ import { HandbuchLink } from '../handbuchLink';
 import { LernReiter } from '../lernen/teile';
 import { geheZu, Link } from '../router';
 import { Pflanze, SELTENHEIT, wuchsVon } from '../vault/pflanzen';
+import { Pokal } from '../vault/pokale';
 
 /**
  * Game Vault: Spiele zum Lernen und Abschalten – freiwillig und privat. Das erste ist das Pflanzenregal:
@@ -31,7 +32,8 @@ interface Regal {
   an: boolean;
   tropfen?: number;
   funken?: number;
-  herkunft?: { berichte: number; lernen: number; karten: number; spiele: number; funken: number };
+  herkunft?: { berichte: number; lernen: number; karten: number; spiele: number; duelle: number; funken: number };
+  pokale?: { sprint: number; memory: number };
   plaetze?: number;
   pflanzen?: PflanzeDaten[];
   gewaechse?: { jahr: number; blaetter: number; luecken: number }[];
@@ -199,6 +201,18 @@ export function GameVault() {
               <p className="aktionen links">
                 <Link zu="/lernen/vault/sprint" className="knopf schlicht">
                   Sprint starten
+                </Link>
+              </p>
+            </div>
+          </section>
+          <section className="karte vault-kachel">
+            <Pokal spiel="sprint" groesse={64} />
+            <div>
+              <h2>Duelle</h2>
+              <p className="leise">Fordere jemanden aus deinem Beruf zu einem Sprint oder Memory heraus. Freiwillig – nur wer mitmacht, sieht andere. Wer gewinnt, bekommt einen Pokal fürs Regal.</p>
+              <p className="aktionen links">
+                <Link zu="/lernen/vault/duelle" className="knopf schlicht">
+                  Zu den Duellen
                 </Link>
               </p>
             </div>
@@ -423,6 +437,21 @@ export function PflanzenRegal() {
                   </span>
                 </div>
               ))}
+            </Brett>
+          )}
+          {r.pokale.sprint + r.pokale.memory > 0 && (
+            <Brett>
+              <div className="vault-platz vault-pokale" aria-label="Pokale aus Duellen">
+                {(['sprint', 'memory'] as const)
+                  .filter((s) => r.pokale[s] > 0)
+                  .map((s) => (
+                    <span key={s} className="vault-pokal">
+                      <Pokal spiel={s} />
+                      <strong>{s === 'sprint' ? 'Sprint-Pokal' : 'Memory-Pokal'}</strong>
+                      {r.pokale[s] > 1 && <span className="pille gelb">{r.pokale[s]}×</span>}
+                    </span>
+                  ))}
+              </div>
             </Brett>
           )}
           {reihen.map((reihe, i) => (
@@ -742,6 +771,11 @@ export function VaultTropfen() {
               <td data-label="Wie oft">je Spiel und Themenfeld einmal</td>
             </tr>
             <tr>
+              <td data-label="Wofür">Bei einem Duell mitgespielt</td>
+              <td data-label="Tropfen">+3</td>
+              <td data-label="Wie oft">je Duell, sobald beide gespielt haben – egal, wie es ausgeht</td>
+            </tr>
+            <tr>
               <td data-label="Wofür">Fällige Karteikarte wiederholt</td>
               <td data-label="Tropfen">+{t?.karte ?? 1}</td>
               <td data-label="Wie oft">jedes Mal, wenn sie dran ist</td>
@@ -750,7 +784,7 @@ export function VaultTropfen() {
         </table>
         {r && (
           <p className="leise klein">
-            Bei dir bisher: {r.herkunft.berichte} aus Berichten, {r.herkunft.lernen} aus Lernstand und Quiz, {r.herkunft.karten} aus Karteikarten, {r.herkunft.spiele} aus Lernspielen.
+            Bei dir bisher: {r.herkunft.berichte} aus Berichten, {r.herkunft.lernen} aus Lernstand und Quiz, {r.herkunft.karten} aus Karteikarten, {r.herkunft.spiele} aus Lernspielen, {r.herkunft.duelle} aus Duellen.
           </p>
         )}
       </section>
