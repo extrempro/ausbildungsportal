@@ -1,8 +1,9 @@
 import { Ladefehler, melde, rueckfrage } from '../dialoge';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api, ART_TEXT, berufName, PLAN_ARTEN } from '../api';
 import type { PlanArt, Planvorlage, VorlageEintrag } from '../api';
 import { Link, useUngespeichert } from '../router';
+import { DateiAblage } from '../dateiAblage';
 import { HandbuchLink } from '../handbuchLink';
 
 interface Berufe {
@@ -254,7 +255,7 @@ export function Vorlagen() {
   const [d, setD] = useState<{ vorlagen: Planvorlage[]; berufe: Berufe[] } | null>(null);
   const [fehler, setFehler] = useState('');
   const [meldung, setMeldung] = useState<Meldung>(null);
-  const datei = useRef<HTMLInputElement>(null);
+  const [importiert, setImportiert] = useState(false);
   const lade = useCallback(async (text?: string) => {
     setD(await api('GET', '/api/planvorlagen'));
     if (text) melde(text);
@@ -295,6 +296,7 @@ export function Vorlagen() {
     }
   };
   const importiere = async (f: File) => {
+    setImportiert(true);
     setMeldung(null);
     try {
       if (f.size > MAX_DATEI) throw new Error('Die Datei ist zu groß (höchstens 1 MB).');
@@ -320,7 +322,7 @@ export function Vorlagen() {
       await lade().catch(() => {});
       zeigeFehler(e);
     } finally {
-      if (datei.current) datei.current.value = '';
+      setImportiert(false);
     }
   };
 
@@ -364,17 +366,24 @@ export function Vorlagen() {
         <a className="knopf" href="#neue-vorlage">
           Neuer Baustein
         </a>
-        <button type="button" className="knopf schlicht" onClick={() => datei.current?.click()}>
-          Importieren
-        </button>
         <button type="button" className="knopf schlicht" disabled={d.vorlagen.length === 0} onClick={() => ladeHerunter('planbausteine.json', alsDatei(d.vorlagen, d.berufe))}>
           Alle exportieren
         </button>
-        <input ref={datei} type="file" accept="application/json,.json" hidden aria-label="Datei mit Bausteinen zum Importieren" onChange={(e) => e.target.files?.[0] && void importiere(e.target.files[0])} />
       </div>
       <p className="leise klein">
         Exportieren speichert Bausteine als Datei – zur Sicherung oder um sie in ein anderes Ausbildungsportal zu übernehmen. Importieren legt die Bausteine aus einer solchen Datei zusätzlich an; vorhandene werden nie überschrieben. Die Datei enthält keine Daten von Azubis. <HandbuchLink kapitel="import">Aufbau der Datei für den Import</HandbuchLink>
       </p>
+      <DateiAblage
+        accept="application/json,.json"
+        typen="JSON (eine exportierte Datei mit Bausteinen)"
+        maxBytes={MAX_DATEI}
+        titel="Datei mit Bausteinen hierher ziehen"
+        knopf="Bausteine importieren"
+        hinweis="JSON-Datei aus „Alle exportieren“ · höchstens 1 MB"
+        kompakt
+        beschaeftigt={importiert}
+        onDateien={([f]) => void importiere(f)}
+      />
       {meldung && (
         <p className={`hinweis ${meldung.fehler ? 'fehler' : 'gut'}`} role={meldung.fehler ? 'alert' : 'status'}>
           {meldung.text}

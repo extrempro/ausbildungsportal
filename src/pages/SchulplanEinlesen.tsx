@@ -1,7 +1,7 @@
 import { Ladefehler, melde } from '../dialoge';
 import { useCallback, useEffect, useState } from 'react';
-import type { ChangeEvent } from 'react';
-import { api, datum, ladeHoch } from '../api';
+import { api, ApiFehler, datum, ladeHoch } from '../api';
+import { DateiAblage, DateiZeile } from '../dateiAblage';
 import type { Stammdaten } from '../api';
 import { geheZu, Link, useUngespeichert } from '../router';
 import { HandbuchLink } from '../handbuchLink';
@@ -56,6 +56,8 @@ export function SchulplanEinlesen() {
   const [zeilen, setZeilen] = useState<Wahl[]>([]);
   const [fehler, setFehler] = useState('');
   const [laeuft, setLaeuft] = useState(false);
+  const [pdf, setPdf] = useState<{ name: string; anteil: number; abbruch: AbortController } | null>(null);
+  const [pdfFehler, setPdfFehler] = useState('');
   const [eigeneEntfernen, setEigeneEntfernen] = useState(false);
 
   const ladeStamm = useCallback(() => api<Stammdaten>('GET', '/api/stammdaten').then(setStamm), []);
@@ -102,12 +104,23 @@ export function SchulplanEinlesen() {
       setLaeuft(false);
     }
   };
-  const waehlePdf = (e: ChangeEvent<HTMLInputElement>) => {
-    const datei = e.target.files?.[0];
-    e.target.value = '';
-    if (!datei || !schule) return;
-    if (datei.size > 10 * 1024 * 1024) return setFehler(`Die Datei ist ${Math.round(datei.size / 1024 / 1024)} MB groß. Erlaubt sind höchstens 10 MB.`);
-    void lies(() => ladeHoch<Stand>(`/api/schulbloecke/einlesen?schule=${schule}`, datei, 'application/pdf'));
+  /** PDF hochladen – mit Prozent; danach liest der Dienst „import“ sie */
+  const ladePdf = async (datei: File) => {
+    if (!schule) return;
+    const abbruch = new AbortController();
+    setPdf({ name: datei.name, anteil: 0, abbruch });
+    setPdfFehler('');
+    setFehler('');
+    setZeilen([]);
+    setLaeuft(true);
+    try {
+      zeige(await ladeHoch<Stand>(`/api/schulbloecke/einlesen?schule=${schule}`, datei, 'application/pdf', { fortschritt: (anteil) => setPdf((x) => (x ? { ...x, anteil } : x)), abbruch: abbruch.signal }));
+    } catch (e) {
+      if (!(e instanceof ApiFehler && e.code === 'abgebrochen')) setPdfFehler(e instanceof Error ? e.message : 'Die PDF wurde nicht hochgeladen.');
+    } finally {
+      setPdf(null);
+      setLaeuft(false);
+    }
   };
   const verwerfe = async () => {
     if (stand?.id) await api('DELETE', `/api/schulbloecke/einlesen/${stand.id}`).catch(() => {});
@@ -204,15 +217,28 @@ export function SchulplanEinlesen() {
             Das Portal liest nur die Klassen, die unter <Link zu="/verwaltung/stammdaten">Stammdaten</Link> bei der Schule angelegt sind{klassen.length ? `: ${klassen.map((k) => k.name).join(', ')}` : ' – an dieser Schule gibt es noch keine'}.
           </p>
           <h2>PDF hochladen</h2>
-          {dienst === false && (
-            <p className="hinweis" role="note">
-              <strong>PDFs lesen geht gerade nicht:</strong> Der Dienst „import“, der PDFs und Scans liest, läuft in diesem Portal nicht. Das richtet der Betreiber des Portals ein. Den Text einzufügen geht immer.
-            </p>
-          )}
-          <label>
-            PDF wählen (höchstens 10 MB)
-            <input type="file" accept="application/pdf" disabled={!schule || !dienst || laeuft} onChange={waehlePdf} />
-          </label>
+          <DateiAblage
+            accept="application/pdf,.pdf"
+            typen="PDF"
+            maxBytes={10 * 1024 * 1024}
+            titel="PDF hierher ziehen"
+            knopf="PDF auswählen"
+            hinweis="Nur PDF · höchstens 10 MB"
+            gesperrt={
+              dienst === false ? (
+                <p>
+                  <strong>PDFs lesen geht gerade nicht:</strong> Der Dienst „import“, der PDFs und Scans liest, läuft in diesem Portal nicht. Das richtet der Betreiber des Portals ein. Den Text einzufügen geht immer.
+                </p>
+              ) : !schule ? (
+                <p>Erst oben die Berufsschule wählen – dann nimmt das Feld die PDF an.</p>
+              ) : undefined
+            }
+            beschaeftigt={dienst === null || laeuft}
+            fehler={pdfFehler || undefined}
+            onDateien={([d]) => void ladePdf(d)}
+          >
+            {pdf && <DateiZeile name={pdf.name} stand={pdf.anteil < 1 ? 'Wird hochgeladen …' : 'Wird an die Texterkennung gegeben …'} anteil={pdf.anteil} entfernen="Hochladen abbrechen" onEntfernen={() => pdf.abbruch.abort()} />}
+          </DateiAblage>
           <h2>Oder Text einfügen</h2>
           <label>
             Text aus dem Plan (aus PDF, Excel, Mail oder Webseite kopiert)

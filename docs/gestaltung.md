@@ -112,6 +112,7 @@ Kleine Wörter für einen Stand, 12 px: `gruen` (gut, erledigt), `gelb` (wartet,
 - **Hauptnavigation:** Symbol über dem Wort (`.nav-symbol`, `.nav-text`), am PC oben, sonst unten. Ein neuer Menüpunkt braucht ein Symbol aus `src/icons.tsx`.
 - **Reiter und Filter:** `.filter` mit Knöpfen bzw. `<Link>`.
 - **Fenster:** `.dialog` – am Handy kommt es von unten.
+- **Dateien hochladen:** immer `<DateiAblage>` aus `src/dateiAblage.tsx`, nie ein nacktes `<input type="file">`. Gestrichelter Rahmen (`--c-rand-feld`), beim Darüberziehen `--c-accent` auf `--c-accent-soft`, Fehler in der Ablage mit `--c-rot-…`. Groß (eigener Abschnitt) oder `kompakt` (eine Zeile in Formularen und Fenstern). Den Stand einer Datei – gewählt, wartet, Prozent, Fehler – zeigt `<DateiZeile>`. Gesperrt bleibt die Ablage sichtbar und sagt, was fehlt. Am Handy (grober Zeiger) entfällt „hierher ziehen“, „Foto aufnehmen“ (`kamera`) gibt es nur dort.
 
 ## Breiten
 

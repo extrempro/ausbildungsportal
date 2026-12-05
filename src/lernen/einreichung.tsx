@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, ApiFehler, ladeDatei, ladeHoch, zeit } from '../api';
 import { melde, rueckfrage } from '../dialoge';
+import { DateiAblage, DateiZeile } from '../dateiAblage';
 import { HandbuchLink } from '../handbuchLink';
 import { useUngespeichert } from '../router';
 
@@ -271,23 +272,24 @@ export function EinreichenFormular({ maxMb, fest, onEingereicht, onAbbrechen }: 
   const [kennung, setKennung] = useState(fest ?? '');
   const [notiz, setNotiz] = useState('');
   const [datei, setDatei] = useState<File | null>(null);
-  const [nr, setNr] = useState(0);
   const [fehler, setFehler] = useState('');
   const [liste, setListe] = useState<string[]>([]);
   const [laeuft, setLaeuft] = useState(false);
+  /** Anteil, der schon beim Server ist (0 bis 1) – null, solange nichts hochgeladen wird */
+  const [anteil, setAnteil] = useState<number | null>(null);
   useUngespeichert((!fest && kennung !== '') || notiz !== '' || datei !== null);
-  const zuGross = datei !== null && datei.size > maxMb * 1024 * 1024;
 
   const sende = async (ev: FormEvent) => {
     ev.preventDefault();
     if (!datei) return;
     setLaeuft(true);
+    setAnteil(0);
     setFehler('');
     setListe([]);
     const ziel = `/api/lernpakete/einreichungen?kennung=${encodeURIComponent(kennung)}&notiz=${encodeURIComponent(notiz)}`;
     try {
       try {
-        await ladeHoch(ziel, datei, 'application/zip');
+        await ladeHoch(ziel, datei, 'application/zip', { fortschritt: setAnteil });
       } catch (err) {
         // Die neue Fassung hat Folgen für vorhandene Daten (fehlende Kennungen, Paket kommt schon vom Server): erst nachfragen
         const achtung = err instanceof ApiFehler && Array.isArray(err.daten.achtung) ? (err.daten.achtung as string[]) : null;
@@ -298,12 +300,12 @@ export function EinreichenFormular({ maxMb, fest, onEingereicht, onAbbrechen }: 
           setListe(achtung);
           return;
         }
-        await ladeHoch(`${ziel}&bestaetigt=1`, datei, 'application/zip');
+        setAnteil(0);
+        await ladeHoch(`${ziel}&bestaetigt=1`, datei, 'application/zip', { fortschritt: setAnteil });
       }
       setKennung(fest ?? '');
       setNotiz('');
       setDatei(null);
-      setNr((n) => n + 1); // leert das Dateifeld
       melde('Lerninhalte eingereicht. Der Betreiber des Portals prüft sie.');
       await onEingereicht();
     } catch (err) {
@@ -312,14 +314,39 @@ export function EinreichenFormular({ maxMb, fest, onEingereicht, onAbbrechen }: 
       setListe(p?.fehler ?? []);
     } finally {
       setLaeuft(false);
+      setAnteil(null);
     }
   };
 
   const dateiFeld = (
-    <label>
-      ZIP-Datei (höchstens {maxMb} MB)
-      <input key={nr} type="file" accept=".zip,application/zip" required onChange={(ev) => setDatei(ev.target.files?.[0] ?? null)} />
-    </label>
+    <div className="einr-datei">
+      <span className="feld-titel">ZIP-Datei</span>
+      <DateiAblage
+        accept=".zip,application/zip,application/x-zip-compressed"
+        typen="ZIP"
+        maxBytes={maxMb * 1024 * 1024}
+        titel="ZIP-Datei hierher ziehen"
+        knopf={datei ? 'Andere Datei' : 'ZIP-Datei auswählen'}
+        hinweis={`Nur ZIP · höchstens ${maxMb} MB`}
+        beschaeftigt={laeuft}
+        onDateien={([d]) => {
+          setDatei(d);
+          setFehler('');
+          setListe([]);
+        }}
+      >
+        {datei && (
+          <DateiZeile
+            name={datei.name}
+            groesse={datei.size}
+            anteil={anteil ?? undefined}
+            stand={anteil === null ? undefined : anteil < 1 ? 'Wird hochgeladen …' : 'Wird geprüft …'}
+            entfernen={laeuft ? undefined : 'Datei entfernen'}
+            onEntfernen={laeuft ? undefined : () => setDatei(null)}
+          />
+        )}
+      </DateiAblage>
+    </div>
   );
   return (
     <>
@@ -334,25 +361,18 @@ export function EinreichenFormular({ maxMb, fest, onEingereicht, onAbbrechen }: 
           dateiFeld
         ) : (
           <>
-            <div className="reihe">
-              <label>
-                Kennung des Lernmoduls
-                <input value={kennung} onChange={(ev) => setKennung(ev.target.value.toLowerCase())} pattern="[a-z0-9][a-z0-9\-]{0,30}" maxLength={31} required placeholder="z. B. kaufleute-buero" autoComplete="off" />
-              </label>
-              {dateiFeld}
-            </div>
+            <label>
+              Kennung des Lernmoduls
+              <input value={kennung} onChange={(ev) => setKennung(ev.target.value.toLowerCase())} pattern="[a-z0-9][a-z0-9\-]{0,30}" maxLength={31} required placeholder="z. B. kaufleute-buero" autoComplete="off" />
+            </label>
             <p className="leise klein">Die Kennung ist der Ordnername: Kleinbuchstaben, Ziffern, Bindestriche. Sie lässt sich später nicht ändern. Gibt es das Lernmodul schon, nimm oben an seiner Karte „Lerninhalte aktualisieren“.</p>
+            {dateiFeld}
           </>
         )}
         <label>
           Notiz für die Prüfung (freiwillig)
           <input value={notiz} onChange={(ev) => setNotiz(ev.target.value)} maxLength={500} placeholder="z. B. Themenfeld Buchführung ergänzt" />
         </label>
-        {zuGross && (
-          <p className="hinweis fehler" role="alert">
-            Die Datei ist größer als {maxMb} MB.
-          </p>
-        )}
         {fehler && (
           <div className="hinweis fehler" role="alert">
             <p>{fehler}</p>
@@ -367,7 +387,7 @@ export function EinreichenFormular({ maxMb, fest, onEingereicht, onAbbrechen }: 
           </div>
         )}
         <p className="aktionen links">
-          <button className="knopf" disabled={laeuft || zuGross}>
+          <button className="knopf" disabled={laeuft || !datei}>
             {laeuft ? 'Wird hochgeladen und geprüft …' : fest ? 'Neue Fassung einreichen' : 'Lerninhalte einreichen'}
           </button>
           {onAbbrechen && (

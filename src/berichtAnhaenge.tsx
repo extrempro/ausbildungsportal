@@ -1,21 +1,24 @@
 import { useRef, useState } from 'react';
 import { api, ApiFehler, ladeDatei, ladeHoch } from './api';
 import type { BerichtAnhang } from './api';
+import { DateiAblage, DateiZeile, groesseText } from './dateiAblage';
 import { melde, rueckfrage } from './dialoge';
 import { Icon } from './icons';
+
+export { groesseText };
 
 /**
  * Anhänge an einem Bericht: Fotos und Dateien zu dem, was der Azubi gemacht hat.
  * - Tagesform: je Tag eine Liste (tag = Datum). Wochenform: eine Liste für den ganzen Bericht (tag = null).
  * - Ein Anhang wird sofort gespeichert und sofort gelöscht – unabhängig vom „Speichern“ des Berichts.
  * - Große Fotos verkleinert der Browser vor dem Hochladen, damit sie unter die Grenze passen.
+ * - Dateien lassen sich auf die ganze Karte ziehen; jede bekommt eine eigene Zeile mit Stand (wartet, Prozent, Fehler).
+ *   Eine Datei mit Fehler hält die anderen nicht auf.
  */
 const MAX = 5 * 1024 * 1024;
 const ERLAUBT = '.jpg,.jpeg,.png,.gif,.webp,.heic,.heif,.pdf,.docx,.xlsx,.pptx,.odt,.ods,.odp';
 const AB_HIER_VERKLEINERN = 1.5 * 1024 * 1024;
 const LANGE_SEITE = 2400;
-
-export const groesseText = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 
 /** Große JPEG-, PNG- und WebP-Fotos auf höchstens 2400 px an der langen Seite bringen. Klappt das nicht, bleibt die Datei, wie sie ist. */
 async function verkleinere(datei: File): Promise<{ blob: Blob; name: string }> {
@@ -42,6 +45,17 @@ async function verkleinere(datei: File): Promise<{ blob: Blob; name: string }> {
   }
 }
 
+interface Hochladen {
+  id: number;
+  datei: File;
+  stand: 'wartet' | 'verkleinern' | 'hochladen' | 'fehler';
+  anteil: number;
+  fehler?: string;
+  abbruch: AbortController;
+}
+
+const knopfText = (anzahl: number) => (anzahl > 0 ? 'Weitere Fotos oder Dateien' : 'Foto oder Datei auswählen');
+
 export function Anhaenge({
   pfad,
   liste,
@@ -65,30 +79,58 @@ export function Anhaenge({
 }) {
   const [laeuft, setLaeuft] = useState(false);
   const [fehler, setFehler] = useState('');
-  const datei = useRef<HTMLInputElement>(null);
-  const foto = useRef<HTMLInputElement>(null);
+  /** Dateien, die gerade dran sind oder warten – und solche, die nicht angehängt wurden */
+  const [warteschlange, setWarteschlange] = useState<Hochladen[]>([]);
+  const karte = useRef<HTMLDivElement>(null);
+  const zaehler = useRef(0);
   const eigene = liste.filter((a) => a.tag === tag);
   const adresse = (a: BerichtAnhang) => `${pfad}/anhaenge/${a.id}`;
+  const aendere = (id: number, teil: Partial<Hochladen>) => setWarteschlange((w) => w.map((x) => (x.id === id ? { ...x, ...teil } : x)));
+  const weg = (id: number) => setWarteschlange((w) => w.filter((x) => x.id !== id));
 
   const ladeHochAlle = async (dateien: File[]) => {
-    if (dateien.length === 0) return;
     setFehler('');
+    const neu: Hochladen[] = dateien.map((d) => ({ id: ++zaehler.current, datei: d, stand: 'wartet', anteil: 0, abbruch: new AbortController() }));
+    setWarteschlange((w) => [...w.filter((x) => x.stand === 'fehler'), ...neu]);
     setLaeuft(true);
+    let gespeichert = 0;
     try {
-      if (vorher && !(await vorher())) return;
-      let neu: BerichtAnhang[] | null = null;
-      for (const d of dateien) {
-        const { blob, name } = await verkleinere(d);
-        if (blob.size > MAX) throw new ApiFehler(413, `„${d.name}“ ist zu groß (${groesseText(blob.size)}). Höchstens 5 MB je Datei.`);
-        neu = (await ladeHoch<{ anhaenge: BerichtAnhang[] }>(`${pfad}/anhaenge?name=${encodeURIComponent(name)}${tag ? `&tag=${tag}` : ''}`, blob, 'application/octet-stream')).anhaenge;
-        onGeaendert?.(neu);
+      if (vorher && !(await vorher())) {
+        setWarteschlange((w) => w.filter((x) => !neu.includes(x)));
+        return;
       }
-      melde(dateien.length === 1 ? 'Anhang gespeichert.' : `${dateien.length} Anhänge gespeichert.`);
+      for (const h of neu) {
+        if (h.abbruch.signal.aborted) continue;
+        try {
+          aendere(h.id, { stand: 'verkleinern' });
+          const { blob, name } = await verkleinere(h.datei);
+          if (blob.size > MAX) throw new ApiFehler(413, `Zu groß: ${groesseText(blob.size)}. Je Datei gehen höchstens 5 MB.`);
+          if (h.abbruch.signal.aborted) continue;
+          aendere(h.id, { stand: 'hochladen', anteil: 0 });
+          const antwort = await ladeHoch<{ anhaenge: BerichtAnhang[] }>(`${pfad}/anhaenge?name=${encodeURIComponent(name)}${tag ? `&tag=${tag}` : ''}`, blob, 'application/octet-stream', {
+            fortschritt: (anteil) => aendere(h.id, { anteil }),
+            abbruch: h.abbruch.signal,
+          });
+          onGeaendert?.(antwort.anhaenge);
+          weg(h.id);
+          gespeichert++;
+        } catch (e) {
+          if (e instanceof ApiFehler && e.code === 'abgebrochen') weg(h.id);
+          else aendere(h.id, { stand: 'fehler', fehler: e instanceof Error ? e.message : 'Der Anhang wurde nicht gespeichert.' });
+        }
+      }
+      if (gespeichert > 0) melde(gespeichert === 1 ? 'Anhang gespeichert.' : `${gespeichert} Anhänge gespeichert.`);
     } catch (e) {
+      setWarteschlange((w) => w.filter((x) => !neu.includes(x)));
       setFehler(e instanceof Error ? e.message : 'Der Anhang wurde nicht gespeichert.');
     } finally {
       setLaeuft(false);
     }
+  };
+
+  const abbrechen = (h: Hochladen) => {
+    h.abbruch.abort();
+    weg(h.id);
   };
 
   const loesche = async (a: BerichtAnhang) => {
@@ -114,15 +156,9 @@ export function Anhaenge({
     }
   };
 
-  const gewaehlt = (feld: HTMLInputElement) => {
-    const dateien = [...(feld.files ?? [])];
-    feld.value = ''; // dieselbe Datei soll sich noch einmal wählen lassen
-    void ladeHochAlle(dateien);
-  };
-
   if (!schreibbar && eigene.length === 0) return null;
   return (
-    <div className="anhaenge">
+    <div className="anhaenge" ref={karte}>
       {eigene.length > 0 && (
         <ul className="anhang-liste" aria-label={`Anhänge zu ${wo}`}>
           {eigene.map((a) => (
@@ -161,18 +197,38 @@ export function Anhaenge({
           {fehler}
         </p>
       )}
+      {warteschlange.length > 0 && (
+        <ul className="anhang-warteschlange" aria-label={`Neue Anhänge zu ${wo}`}>
+          {warteschlange.map((h) => (
+            <li key={h.id}>
+              <DateiZeile
+                name={h.datei.name}
+                symbol={h.datei.type.startsWith('image/') ? 'bild' : 'datei'}
+                stand={h.stand === 'wartet' ? 'Wartet …' : h.stand === 'verkleinern' ? 'Wird verkleinert …' : h.stand === 'hochladen' ? 'Wird hochgeladen …' : undefined}
+                anteil={h.stand === 'hochladen' ? h.anteil : undefined}
+                fehler={h.stand === 'fehler' ? `Nicht angehängt. ${h.fehler ?? ''}`.trim() : undefined}
+                entfernen={h.stand === 'fehler' ? 'Hinweis schließen' : 'Hochladen abbrechen'}
+                onEntfernen={() => abbrechen(h)}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
       {schreibbar && (
-        <div className="aktionen links anhang-neu">
-          <input ref={foto} className="nur-vorleser" type="file" accept="image/*" capture="environment" tabIndex={-1} aria-hidden="true" onChange={(e) => gewaehlt(e.target)} />
-          <input ref={datei} className="nur-vorleser" type="file" accept={ERLAUBT} multiple tabIndex={-1} aria-hidden="true" onChange={(e) => gewaehlt(e.target)} />
-          <button type="button" className="knopf schlicht klein anhang-foto" disabled={laeuft} onClick={() => foto.current?.click()}>
-            Foto aufnehmen<span className="nur-vorleser"> für {wo}</span>
-          </button>
-          <button type="button" className="knopf schlicht klein" disabled={laeuft} onClick={() => datei.current?.click()}>
-            {laeuft ? 'Wird gespeichert …' : 'Foto oder Datei anhängen'}
-            <span className="nur-vorleser"> für {wo}</span>
-          </button>
-        </div>
+        <DateiAblage
+          accept={ERLAUBT}
+          typen="Bilder, PDF und Office-Dateien (Word, Excel, PowerPoint, OpenDocument)"
+          titel="Fotos oder Dateien hierher ziehen"
+          knopf={knopfText(eigene.length)}
+          kamera="Foto aufnehmen"
+          hinweis="Bilder, PDF, Word, Excel, PowerPoint, OpenDocument · je höchstens 5 MB · große Fotos werden verkleinert"
+          mehrere
+          kompakt
+          wozu={`für ${wo}`}
+          bereich={karte}
+          beschaeftigt={laeuft}
+          onDateien={(d) => void ladeHochAlle(d)}
+        />
       )}
     </div>
   );

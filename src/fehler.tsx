@@ -4,6 +4,7 @@ import { api } from './api';
 import type { Rolle } from './api';
 import { rueckfrage, useFensterFokus } from './dialoge';
 import { Link, useUngespeichert } from './router';
+import { DateiAblage } from './dateiAblage';
 import { HandbuchLink } from './handbuchLink';
 
 /**
@@ -138,7 +139,6 @@ export function RueckmeldungFenster({ version, rolle, onZu }: { version: string;
   const [bild, setBild] = useState<string | null>(null);
   // während der Aufnahme ist das Fenster unsichtbar, damit es nicht selbst auf dem Bild landet
   const [nimmtAuf, setNimmtAuf] = useState(false);
-  const datei = useRef<HTMLInputElement>(null);
   const flaeche = useRef<HTMLElement>(null);
   // Schließen fragt nach, sobald Text oder Bild da sind – ein versehentliches Escape kostet sonst die ganze Beschreibung
   const hatEingabe = useRef(false);
@@ -291,29 +291,22 @@ export function RueckmeldungFenster({ version, rolle, onZu }: { version: string;
               ) : (
                 <>
                   <p className="leise klein">Ein Bild zeigt oft schneller als Worte, was nicht stimmt. Du siehst es vor dem Senden und kannst es wieder entfernen.</p>
-                  <div className="aktionen links">
-                    {kannAufnehmen() && (
-                      <button type="button" className="knopf schlicht klein" onClick={() => void aufnehmen()}>
-                        Bildschirmfoto aufnehmen
-                      </button>
-                    )}
-                    <button type="button" className="knopf schlicht klein" onClick={() => datei.current?.click()}>
-                      Bild auswählen
-                    </button>
-                  </div>
-                  {kannAufnehmen() && <p className="leise klein">Beim Aufnehmen fragt der Browser, welches Fenster er zeigen darf – wähle dieses. Ein kopiertes Bild kannst du auch mit Strg + V einfügen.</p>}
-                  <input
-                    ref={datei}
-                    type="file"
+                  <DateiAblage
                     accept="image/*"
-                    hidden
-                    aria-label="Bild für die Fehlermeldung auswählen"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      e.target.value = '';
-                      if (f) void nimmBild(() => ausDatei(f));
-                    }}
+                    typen="Bilder (PNG, JPEG, WebP …)"
+                    titel="Bild hierher ziehen oder mit Strg + V einfügen"
+                    knopf="Bild auswählen"
+                    kompakt
+                    zusatz={
+                      kannAufnehmen() && (
+                        <button type="button" className="knopf schlicht klein" onClick={() => void aufnehmen()}>
+                          Bildschirmfoto aufnehmen
+                        </button>
+                      )
+                    }
+                    onDateien={([f]) => void nimmBild(() => ausDatei(f))}
                   />
+                  {kannAufnehmen() && <p className="leise klein">Beim Aufnehmen fragt der Browser, welches Fenster er zeigen darf – wähle dieses.</p>}
                 </>
               )}
             </fieldset>
