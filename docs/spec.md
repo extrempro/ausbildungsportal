@@ -1,6 +1,6 @@
 # Spezifikation Ausbildungsportal
 
-Stand: Version 0.91.2 · 05.12.2026
+Stand: Version 0.91.3 · 05.12.2026
 
 Diese Datei beschreibt in einem Dokument, **was** das Portal kann (Funktionen), **womit** es arbeitet (Datenmodell) und **wo** man es bedient (Screens). Einzelheiten stehen an anderer Stelle:
 
@@ -102,7 +102,7 @@ Eine Installation gehört zu **einem** Ausbildungsbetrieb. Das Portal führt Aus
 
 ### Verwaltung und Betrieb
 
-- **Stammdaten** (Ausbilder): Betrieb, Bundesland, Berichtsform, Berufe, Berufsschulen, Abteilungen mit Personen, Firmentermine, Mail an die Personalstelle, Lernmodul je Beruf, Paket für alle Berufe.
+- **Stammdaten** (Ausbilder): Betrieb, Bundesland, Berichtsform, Berufe, Berufsschulen, Abteilungen mit Personen (Personen ändert nur, wer alle dort eingesetzten Azubis verwaltet, oder ein Ausbilder mit Gesamtsicht), Firmentermine, Mail an die Personalstelle, Lernmodul je Beruf, Paket für alle Berufe.
 - **Erscheinungsbild** (Super-Admin): Logo hell und dunkel, Begleiter-Schalter, Teams-App (Stand, App-ID ändern, App-Paket zum Herunterladen – die Version steigt von selbst, wenn sich der Inhalt ändert –, ein- und ausschalten; mit `TEAMS_APP_ID` in der `.env` übernommen und gesperrt).
 - **Protokoll** (Super-Admin): Anmeldungen und Änderungen an Konten, Zuweisungen, Stammdaten, Profilen; Löschung nach 90 Tagen.
 - **Sicherung:** täglich (sieben bleiben), vor jeder Migration und auf Befehl (je zehn bleiben).

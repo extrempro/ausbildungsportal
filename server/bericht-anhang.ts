@@ -53,7 +53,8 @@ const ERLAUBT_TEXT = 'Erlaubt sind Bilder (JPG, PNG, GIF, WebP, HEIC), PDF und O
 
 /** Dateiname ohne Pfad und Steuerzeichen, höchstens 120 Zeichen – die Endung bleibt erhalten. */
 export function sichererName(roh: string): string {
-  const name = (roh.split(/[\\/]/).pop() ?? '').replace(/[\u0000-\u001f\u007f"<>|:*?]/g, '').replace(/\s+/g, ' ').trim().replace(/^\.+/, '');
+  // ohne Steuerzeichen – auch ohne die unsichtbaren Zeichen, die die Schreibrichtung drehen (aus „gnp.exe“ würde sonst sichtbar „exe.png“)
+  const name = (roh.split(/[\\/]/).pop() ?? '').replace(/[\u0000-\u001f\u007f"<>|:*?\u200e\u200f\u202a-\u202e\u2066-\u2069\u061c]/g, '').replace(/\s+/g, ' ').trim().replace(/^\.+/, '');
   if (name.length <= 120) return name;
   const punkt = name.lastIndexOf('.');
   const endung = punkt > 0 ? name.slice(punkt) : '';

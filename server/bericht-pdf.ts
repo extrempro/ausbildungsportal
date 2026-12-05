@@ -47,6 +47,28 @@ const woche = (b: BerichtFuerPdf) => `Woche ${b.kw}/${b.jahr} · ${b.montag.slic
 
 /** Das Berichtsheft als PDF: wahlweise ein Deckblatt, dann jeder Bericht auf einer eigenen Seite (lange Berichte laufen auf die nächste). */
 export function berichtsheftPdf(a: HeftAngaben): Buffer {
+  const schritte = heftInSchritten(a);
+  for (;;) {
+    const s = schritte.next();
+    if (s.done) return s.value;
+  }
+}
+
+/**
+ * Wie berichtsheftPdf, gibt aber nach jedem Bericht den Server für andere Anfragen frei. Ein ganzes Berichtsheft braucht
+ * einige Sekunden Rechenzeit; ohne Pausen stünde das Portal so lange für alle (Sicherheitsprüfung 05.12.2026, P10).
+ */
+export async function berichtsheftPdfMitPausen(a: HeftAngaben): Promise<Buffer> {
+  const schritte = heftInSchritten(a);
+  for (;;) {
+    const s = schritte.next();
+    if (s.done) return s.value;
+    await new Promise<void>((weiter) => setImmediate(weiter));
+  }
+}
+
+/** Baut das Dokument Bericht für Bericht; nach jedem Bericht ein Halt (yield). */
+function* heftInSchritten(a: HeftAngaben): Generator<void, Buffer, void> {
   const erster = a.berichte[0];
   const letzter = a.berichte[a.berichte.length - 1];
   const zeitraum = erster ? `${datum(erster.montag)} bis ${datum(letzter.sonntag)}` : '';
@@ -87,7 +109,10 @@ export function berichtsheftPdf(a: HeftAngaben): Buffer {
     s.text(mitte, y + 20, `Erstellt am ${datum(a.jetzt.toISOString())} im Ausbildungsportal`, { groesse: 9, farbe: GRAU, mitte: true });
   }
 
-  for (const b of a.berichte) zeichneBericht(dok, b, logo);
+  for (const b of a.berichte) {
+    zeichneBericht(dok, b, logo);
+    yield;
+  }
 
   // Fußzeile erst jetzt – die Gesamtzahl der Seiten steht fest
   dok.seiten.forEach((s, i) => {

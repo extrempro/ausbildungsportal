@@ -134,7 +134,7 @@ function entitaetenAufloesen(s: string): string {
   return s
     .replace(/&#x([0-9a-f]+);?/gi, (_, h: string) => String.fromCodePoint(Math.min(parseInt(h, 16), 0x10ffff)))
     .replace(/&#(\d+);?/g, (_, d: string) => String.fromCodePoint(Math.min(Number(d), 0x10ffff)))
-    .replace(/&([a-z]+);/gi, (ganz, n: string) => benannt[n.toLowerCase()] ?? ganz);
+    .replace(/&([a-z]+);/gi, (ganz, n: string) => (Object.hasOwn(benannt, n.toLowerCase()) ? benannt[n.toLowerCase()] : ganz));
 }
 
 /**
@@ -142,7 +142,8 @@ function entitaetenAufloesen(s: string): string {
  * Event-Attribute (on…), Verweise nach außen und Adressen mit javascript:, vbscript: oder data: –
  * auch wenn sie mit Zeichenreferenzen geschrieben sind (`java&#115;cript:`). Die Grafiken werden direkt ins HTML
  * eingebettet, damit sie die Farben von Hell- und Dunkelmodus übernehmen. Zusätzlich verbietet die CSP jedes Skript
- * im Seitentext – dieser Filter ist die erste von zwei Schutzschichten.
+ * im Seitentext – dieser Filter ist die erste von zwei Schutzschichten. Am Ende bleibt nur, was auf der Positivliste
+ * steht (`nurSvg`): ein <svg>-Element mit erlaubten Elementen und Attributen.
  *
  * Jede Regel läuft, bis sich nichts mehr ändert: Sonst ließe sich ein Verbot aus Teilen zusammensetzen,
  * die erst nach dem Entfernen zueinanderfinden (`<scr<script></script>ipt>`, `javajavascript:script:`).
@@ -176,7 +177,63 @@ export function bereinigeSvg(roh: string): string {
     // mit Zeichenreferenzen verschleiert: den ganzen Wert leeren
     s = s.replace(werte, (wert) => (wert.includes('&') && /(?:java|vb)script:|data:/i.test(gelesen(wert)) ? '=""' : wert.replace(gefaehrlich, '')));
   }
-  return s.trim();
+  return nurSvg(s);
+}
+
+/** Was in einer Grafik vorkommen darf – alles andere fällt weg (Positivliste, Sicherheitsprüfung 05.12.2026, P9). */
+const SVG_ELEMENTE = new Set(
+  'svg g defs symbol use path rect circle ellipse line polyline polygon text tspan title desc marker lineargradient radialgradient stop clippath mask pattern'.split(' '),
+);
+const SVG_ATTRIBUTE = new Set(
+  (
+    'id class x y x1 y1 x2 y2 cx cy r rx ry dx dy fx fy width height d points viewbox xmlns xmlns:xlink version preserveaspectratio transform ' +
+    'fill fill-opacity fill-rule stroke stroke-width stroke-dasharray stroke-dashoffset stroke-linecap stroke-linejoin stroke-miterlimit stroke-opacity opacity color ' +
+    'text-anchor dominant-baseline alignment-baseline baseline-shift font-family font-size font-weight font-style text-decoration letter-spacing word-spacing textlength lengthadjust rotate ' +
+    'marker-start marker-mid marker-end markerwidth markerheight markerunits refx refy orient offset stop-color stop-opacity gradientunits gradienttransform spreadmethod ' +
+    'clip-path clip-rule clippathunits mask maskunits maskcontentunits patternunits patterntransform patterncontentunits pathlength vector-effect paint-order shape-rendering text-rendering ' +
+    'display visibility href xlink:href role aria-label aria-hidden aria-labelledby aria-describedby focusable lang xml:space'
+  ).split(' '),
+);
+
+/**
+ * Lässt von einer Grafik nur übrig, was eine Grafik braucht: das eine <svg>-Element mit erlaubten Elementen und Attributen.
+ * Alles davor und danach, jedes andere Element (`<meta>`, `<form>`, `<a>`, `<img>` …) und jedes andere Attribut fällt weg;
+ * Text bleibt Text. Die Grafik wird aus den erkannten Teilen neu geschrieben – was sich nicht als Tag lesen lässt, kann
+ * deshalb im Browser auch keins werden.
+ */
+function nurSvg(roh: string): string {
+  const anfang = roh.search(/<svg[\s/>]/i);
+  const ende = roh.toLowerCase().lastIndexOf('</svg');
+  if (anfang < 0 || ende < anfang) return '';
+  const s = roh.slice(anfang, roh.indexOf('>', ende) < 0 ? roh.length : roh.indexOf('>', ende) + 1);
+  const text = (t: string) => t.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const tag = /<(\/?)([a-zA-Z][^\s/>]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/g;
+  const attribut = /([^\s"'<>/=]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s"'>]+))?/g;
+  let aus = '';
+  let pos = 0;
+  for (let m = tag.exec(s); m; m = tag.exec(s)) {
+    aus += text(s.slice(pos, m.index));
+    pos = m.index + m[0].length;
+    const [, zu, name, rest] = m;
+    if (!SVG_ELEMENTE.has(name.toLowerCase())) continue;
+    if (zu) {
+      aus += `</${name}>`;
+      continue;
+    }
+    let attribute = '';
+    for (let a = attribut.exec(rest); a; a = attribut.exec(rest)) {
+      const n = a[1].toLowerCase();
+      if (!SVG_ATTRIBUTE.has(n) || a[2] === undefined) continue;
+      const wert = /^["']/.test(a[2]) ? a[2].slice(1, -1) : a[2];
+      const gelesen = entitaetenAufloesen(wert).replace(/[\u0000-\u0020\u007f]+/g, '');
+      // Verweise nur auf Sprungmarken in der eigenen Grafik; url(…) ebenso
+      if ((n === 'href' || n === 'xlink:href') && !gelesen.startsWith('#')) continue;
+      if (/(?:java|vb)script:|data:/i.test(gelesen) || /url\((?!["']?#)/i.test(gelesen)) continue;
+      attribute += ` ${a[1]}="${wert.replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}"`;
+    }
+    aus += `<${name}${attribute}${/\/\s*$/.test(rest) ? '/' : ''}>`;
+  }
+  return (aus + text(s.slice(pos))).trim();
 }
 
 class BildCache {

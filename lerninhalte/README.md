@@ -14,6 +14,8 @@ lerninhalte/
     planer.md              freiwillig: Planer für die Prüfung (z. B. Abschlussprojekt)
 ```
 
+Von einer Grafik übernimmt das Portal nur die Zeichnung selbst (`<svg>` mit Formen, Linien, Text, Markern, Verläufen und `viewBox`). Skripte, Links, Bewegung, `style`-Angaben und alles vor oder nach dem `<svg>` fallen beim Laden weg. Farben kommen über die Klassen `sv-…`.
+
 Ein Paket kommt als Ordner auf den Server – **mit Unterordnern** (`cp -r` bzw. `scp -r`):
 
 ```bash

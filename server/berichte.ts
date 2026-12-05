@@ -1,6 +1,6 @@
 import { genehmigteTage } from './urlaub';
 import { anhaengeVon } from './bericht-anhang';
-import { berichtsheftPdf } from './bericht-pdf';
+import { berichtsheftPdfMitPausen } from './bericht-pdf';
 import type { BerichtFuerPdf } from './bericht-pdf';
 import { leseLogo } from './branding';
 import { merkeAktivitaet } from './aktivitaet';
@@ -70,6 +70,9 @@ interface BerichtZeile {
   abgezeichnet_von: number | null;
   geaendert: string;
 }
+
+/** Konten, für die gerade ein PDF entsteht (je Konto nur eins zur selben Zeit) */
+const pdfLaeuft = new Set<number>();
 
 const MAX_EINTRAEGE = 30;
 const MAX_TEXT = 2000;
@@ -392,7 +395,7 @@ export const BERICHT_ROUTEN: Route[] = [
     m: 'GET',
     p: '/api/azubis/:id/berichtsheft.pdf',
     wer: FACH,
-    h: (c) => {
+    h: async (c) => {
       const { db } = c.k;
       const azubi = sichtbarerAzubi(c);
       const q = c.a.query;
@@ -414,15 +417,23 @@ export const BERICHT_ROUTEN: Route[] = [
       const logoUrl = leseLogo(db, 'hell');
       const logo = logoUrl ? Buffer.from(logoUrl.slice(logoUrl.indexOf(',') + 1), 'base64') : null;
       const einzeln = woche !== null;
-      const inhalt = berichtsheftPdf({
-        azubi: azubi.anzeigename,
-        berichte: berichte as unknown as BerichtFuerPdf[],
-        deckblatt: !einzeln && q.get('deckblatt') !== '0',
-        ausbildungsjahr: jahr,
-        nurAbgezeichnete,
-        logo,
-        jetzt: c.k.jetzt(),
-      });
+      // je Konto nur ein PDF zur selben Zeit – ein ganzes Heft kostet einige Sekunden Rechenzeit
+      if (pdfLaeuft.has(c.b.id)) throw new Fehler(429, 'Für dich wird gerade schon ein PDF erstellt – bitte warte, bis es fertig ist');
+      pdfLaeuft.add(c.b.id);
+      let inhalt: Buffer;
+      try {
+        inhalt = await berichtsheftPdfMitPausen({
+          azubi: azubi.anzeigename,
+          berichte: berichte as unknown as BerichtFuerPdf[],
+          deckblatt: !einzeln && q.get('deckblatt') !== '0',
+          ausbildungsjahr: jahr,
+          nurAbgezeichnete,
+          logo,
+          jetzt: c.k.jetzt(),
+        });
+      } finally {
+        pdfLaeuft.delete(c.b.id);
+      }
       const erster = berichte[0];
       const letzter = berichte[berichte.length - 1];
       const dateiname = einzeln ? `Ausbildungsnachweis ${azubi.anzeigename} KW ${erster.kw}-${erster.jahr}.pdf` : `Berichtsheft ${azubi.anzeigename} ${erster.montag} bis ${letzter.sonntag}.pdf`;

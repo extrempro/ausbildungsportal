@@ -4,11 +4,16 @@ import type { DB } from './db';
 import { transaktion } from './db';
 import { plusTage } from './kalender';
 import { protokolliere } from './protokoll';
+import { darfAzubiVerwalten } from './rechte';
+import type { BenutzerZeile } from './typen';
 
 /**
  * Abteilungen: Stammdaten mit hinterlegten Beauftragten und freiwilliger Stellvertretung.
- * - Anlegen und Ändern: Ausbilder (wie die übrigen Stammdaten gelten Abteilungen für das ganze Portal).
- * - Hinterlegen lassen sich Ausbildungsbeauftragte und Ausbilder.
+ * - Anlegen und Umbenennen: Ausbilder (wie die übrigen Stammdaten gelten Abteilungen für das ganze Portal).
+ * - Hinterlegen lassen sich Ausbildungsbeauftragte und Ausbilder. Wer hinterlegt ist, bekommt Zugriff auf die Azubis, die dort
+ *   Einsätze haben – deshalb darf die Personen einer Abteilung nur ändern, wer alle diese Azubis verwaltet (zuständig, Azubi ohne
+ *   Ausbilder oder Gesamtsicht). Sonst könnte sich ein Ausbilder selbst Zugriff auf fremde Azubis geben
+ *   (Sicherheitsprüfung 05.12.2026, P8).
  * - Gehört ein Einsatz im Ausbildungsplan zu einer Abteilung, sind Beauftragte und Stellvertretung für die Dauer des Einsatzes
  *   automatisch zugewiesen (Zeilen in `zuweisung` mit einsatz_id). Sie haben damit genau die Rechte einer Zuweisung von Hand:
  *   Plan und Berichte sehen, Berichte der Wochen im Zeitraum abzeichnen, Urlaub bestätigen. Die Stellvertretung ist immer mit zuständig.
@@ -26,12 +31,18 @@ function personen(db: DB): PersonZeile[] {
   return db.prepare('SELECT p.abteilung_id, p.benutzer_id, p.art, b.anzeigename, b.rolle, b.status FROM abteilung_person p JOIN benutzer b ON b.id = p.benutzer_id ORDER BY b.anzeigename COLLATE NOCASE').all() as unknown as PersonZeile[];
 }
 
-export function alleAbteilungen(db: DB) {
+/** Gibt es in dieser Abteilung Einsätze von Azubis, die diese Person nicht verwaltet? Dann darf sie die Personen dort nicht ändern. */
+function personenFest(db: DB, wer: Pick<BenutzerZeile, 'id' | 'rolle'>, abteilungId: number): boolean {
+  const azubis = db.prepare("SELECT DISTINCT azubi_id AS id FROM plan_eintrag WHERE abteilung_id = ? AND art = 'einsatz'").all(abteilungId) as unknown as { id: number }[];
+  return azubis.some((a) => !darfAzubiVerwalten(db, wer, a.id));
+}
+
+export function alleAbteilungen(db: DB, wer?: Pick<BenutzerZeile, 'id' | 'rolle'>) {
   const leute = personen(db);
   const zeilen = db.prepare('SELECT a.id, a.name, (SELECT COUNT(*) FROM plan_eintrag e WHERE e.abteilung_id = a.id) AS einsaetze FROM abteilung a ORDER BY a.name COLLATE NOCASE').all() as unknown as { id: number; name: string; einsaetze: number }[];
   return zeilen.map((a) => {
     const von = (art: PersonZeile['art']) => leute.filter((p) => p.abteilung_id === a.id && p.art === art).map((p) => ({ id: p.benutzer_id, anzeigename: p.anzeigename, aktiv: p.status === 'aktiv' }));
-    return { id: a.id, name: a.name, einsaetze: a.einsaetze, beauftragte: von('beauftragt'), stellvertretung: von('stellvertretung') };
+    return { id: a.id, name: a.name, einsaetze: a.einsaetze, beauftragte: von('beauftragt'), stellvertretung: von('stellvertretung'), ...(wer?.rolle === 'ausbilder' ? { personenFest: personenFest(db, wer, a.id) } : {}) };
   });
 }
 
@@ -97,7 +108,7 @@ export const ABTEILUNG_ROUTEN: Route[] = [
     h: (c) => ({
       status: 200,
       body: {
-        abteilungen: alleAbteilungen(c.k.db),
+        abteilungen: alleAbteilungen(c.k.db, c.b),
         personen:
           c.b.rolle === 'ausbilder'
             ? (c.k.db.prepare("SELECT id, anzeigename, rolle FROM benutzer WHERE rolle IN ('ausbilder', 'beauftragter') AND status = 'aktiv' ORDER BY anzeigename COLLATE NOCASE").all() as unknown as { id: number; anzeigename: string; rolle: string }[]).map((p) => ({ id: p.id, anzeigename: p.anzeigename, rolle: p.rolle }))
@@ -120,7 +131,7 @@ export const ABTEILUNG_ROUTEN: Route[] = [
         protokolliere(db, c.k.jetzt(), 'fach', 'abteilung_angelegt', c.b, null, e.name);
         return neu;
       });
-      return { status: 201, body: { abteilung: alleAbteilungen(db).find((a) => a.id === id) } };
+      return { status: 201, body: { abteilung: alleAbteilungen(db, c.b).find((a) => a.id === id) } };
     },
   },
   {
@@ -136,12 +147,18 @@ export const ABTEILUNG_ROUTEN: Route[] = [
       if (!istObjekt(roh)) throw new Fehler(400, 'Angaben fehlen');
       const e = eingabe(db, roh);
       if (db.prepare('SELECT 1 FROM abteilung WHERE name = ? AND id <> ?').get(e.name, id)) throw new Fehler(409, `Die Abteilung „${e.name}“ gibt es schon`);
+      // Personen ändern heißt Zugriff auf Azubis geben oder nehmen – nur, wer alle betroffenen Azubis verwaltet
+      const bisher = (art: string) => (db.prepare('SELECT benutzer_id AS id FROM abteilung_person WHERE abteilung_id = ? AND art = ?').all(id, art) as unknown as { id: number }[]).map((x) => x.id).sort((a, b) => a - b).join();
+      const gleich = bisher('beauftragt') === [...e.beauftragte].sort((a, b) => a - b).join() && bisher('stellvertretung') === [...e.stellvertretung].sort((a, b) => a - b).join();
+      if (!gleich && personenFest(db, c.b, id)) {
+        throw new Fehler(403, 'In dieser Abteilung haben Azubis Einsätze, für die du nicht zuständig bist. Wer hier hinterlegt ist, bekommt Zugriff auf diese Azubis – die Personen ändern kann deshalb nur, wer für alle diese Azubis zuständig ist, oder ein Ausbilder mit Gesamtsicht.');
+      }
       transaktion(db, () => {
         db.prepare('UPDATE abteilung SET name = ? WHERE id = ?').run(e.name, id);
         speichere(db, id, e);
         protokolliere(db, c.k.jetzt(), 'fach', 'abteilung_geaendert', c.b, null, e.name);
       });
-      return { status: 200, body: { abteilung: alleAbteilungen(db).find((a) => a.id === id) } };
+      return { status: 200, body: { abteilung: alleAbteilungen(db, c.b).find((a) => a.id === id) } };
     },
   },
   {

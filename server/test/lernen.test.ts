@@ -180,6 +180,40 @@ test('Grafiken: Umgehungen aus zusammengesetzten oder ungewöhnlich geschriebene
   assert.ok(ok.includes('href="#pfeil"') && ok.includes('Metadata: Version'), ok);
 });
 
+test('Grafiken: nur das <svg> mit erlaubten Elementen und Attributen bleibt – kein HTML dahinter, davor oder darin (Sicherheitsprüfung 05.12.2026, P9)', () => {
+  const gut = '<svg viewBox="0 0 10 10"><rect class="sv-box" x="1" y="1" width="8" height="8"/></svg>';
+  const faelle = [
+    // HTML nach dem Ende der Grafik: Weiterleitung, Formular, Bild, Link
+    `${gut}<meta http-equiv="refresh" content="0;url=https://boese.example/weg">`,
+    `${gut}<form action="/api/x"><input type="password" name="p"></form>`,
+    `${gut}<img src="https://boese.example/z.png"><link rel="stylesheet" href="https://boese.example/a.css">`,
+    `${gut}<base href="https://boese.example/">`,
+    // dasselbe in der Grafik – <meta>, <img>, <p> … verlassen im Browser die Grafik
+    '<svg viewBox="0 0 10 10"><meta http-equiv="refresh" content="0;url=https://boese.example/"><rect class="sv-box" x="1" y="1" width="8" height="8"/></svg>',
+    '<svg viewBox="0 0 10 10"><p><form><input name="p"></form></p><rect class="sv-box" x="1" y="1" width="8" height="8"/></svg>',
+    // Verweis nach außen ohne Leerzeichen vor href; Link-Element überhaupt
+    '<svg viewBox="0 0 10 10"><a id="x"href="https://boese.example/anmelden">Sitzung abgelaufen – hier neu anmelden</a><rect class="sv-box" x="1" y="1" width="8" height="8"/></svg>',
+    '<svg viewBox="0 0 10 10"><use id="x"xlink:href="https://boese.example/a.svg#b"/><rect class="sv-box" x="1" y="1" width="8" height="8"/></svg>',
+    // HTML vor der Grafik; ein Tag ohne Ende am Schluss
+    `<meta http-equiv="refresh" content="0;url=https://boese.example/">${gut}`,
+    `${gut}<img src=https://boese.example/z.png`,
+    // Bewegung und Stil brauchen die Grafiken nicht
+    '<svg viewBox="0 0 10 10"><rect class="sv-box" x="1" y="1" width="8" height="8" style="position:fixed;inset:0" onclick="x()"><animate attributeName="x" to="5"/></rect></svg>',
+  ];
+  for (const roh of faelle) {
+    const s = bereinigeSvg(roh);
+    assert.ok(s.startsWith('<svg') && s.endsWith('</svg>'), `${roh} → ${s}`);
+    assert.ok(s.includes('<rect class="sv-box" x="1" y="1" width="8" height="8"'), `${roh} → ${s}`);
+    for (const verboten of ['<meta', '<form', '<input', '<img', '<link', '<base', '<a ', '<a>', '<p>', 'boese.example', 'http-equiv', 'style=', 'onclick', '<animate']) assert.equal(s.toLowerCase().includes(verboten), false, `${roh} → ${s} enthält ${verboten}`);
+  }
+  // ohne <svg> bleibt nichts
+  assert.equal(bereinigeSvg('<meta http-equiv="refresh" content="0;url=https://boese.example/">'), '');
+  // was eine Grafik braucht, bleibt unverändert: Marker, Verläufe, Verweise in der Grafik, Text mit Zeichen < und &
+  const voll =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50" role="img" aria-label="Ablauf"><defs><marker id="pf" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0 8 4 0 8z" class="sv-pfeil"/></marker><linearGradient id="v"><stop offset="0" stop-color="#fff"/></linearGradient></defs><g transform="translate(2 2)"><line x1="0" y1="0" x2="50" y2="0" marker-end="url(#pf)" stroke-dasharray="4 2"/><rect fill="url(#v)" width="5" height="5" rx="1"/><text x="4" y="20" text-anchor="middle"><tspan dy="4">a &lt; b &amp; c</tspan></text><use href="#pf"/></g></svg>';
+  assert.equal(bereinigeSvg(voll), voll);
+});
+
 test('Lernmodul ist je Beruf schaltbar; /api/ich sagt, ob es das Menü gibt', async () => {
   const w = await welt();
   const ich = async (wer: BenutzerZeile) => koerper(await ruf(w.u, 'GET', '/api/ich', { cookies: als(w, wer) })).lernen;
