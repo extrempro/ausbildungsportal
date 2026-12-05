@@ -109,6 +109,12 @@ test(
     await handy.goto(`${p.url}/anmelden?fehler=kein_zugang`);
     await handy.locator('[role=alert]:has-text("Kein Zugang")').waitFor();
     assert.equal(await ueberlauf(handy), 0);
+    // ein unbekannter Fehlercode – auch einer, der in jedem Objekt steckt – lässt die Anmeldeseite stehen, ohne Hinweis
+    for (const code of ['__proto__', 'constructor', 'gibt-es-nicht']) {
+      await handy.goto(`${p.url}/anmelden?fehler=${code}`);
+      await handy.locator('h2:has-text("Anmelden")').waitFor();
+      assert.equal(await handy.locator('[role=alert]').count(), 0, code);
+    }
     assert.deepEqual(p.probleme, [], 'keine Fehler in der Konsole');
   }),
 );

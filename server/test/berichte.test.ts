@@ -382,6 +382,13 @@ test('Berichtsheft als PDF: Deckblatt, Auswahl, einzelne Woche, lange Berichte; 
   assert.equal((await hole('', w.beauftragter)).status, 404);
   assert.equal((await hole('', w.admin)).status, 403);
   assert.equal((await ruf(w.u, 'GET', `/api/azubis/${w.azubi.id}/berichtsheft.pdf`)).status, 401);
+
+  // zwei PDFs desselben Kontos zur selben Zeit: das zweite wartet nicht in der Schlange, es wird abgelehnt (Sicherheitsprüfung 05.12.2026, P10);
+  // andere Konten sind davon nicht betroffen, und danach geht es wieder
+  const [erstes, zweites, andere] = await Promise.all([hole(), hole(), hole('', w.ausbilder)]);
+  assert.deepEqual([erstes.status, zweites.status, andere.status], [200, 429, 200]);
+  assert.match(koerper(zweites).fehler, /gerade schon ein PDF/);
+  assert.equal((await hole()).status, 200);
   // ohne Logo und mit einem Logo, das das PDF nicht aufnehmen kann (WebP), entsteht das Dokument trotzdem
   w.u.db.prepare("UPDATE einstellungen SET wert = 'data:image/webp;base64,UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==' WHERE schluessel = 'branding_logo'").run();
   const ohne = lies((await hole()).datei!.inhalt);

@@ -33,7 +33,11 @@ function raeumeAdresseAuf() {
  */
 export function Anmelden({ superAdmin = false, abgelaufen = false }: { superAdmin?: boolean; abgelaufen?: boolean }) {
   const [status, setStatus] = useState<{ entra: boolean; dev: boolean } | null>(null);
-  const [fehler, setFehler] = useState(() => FEHLER[ausAdresse('fehler')] ?? '');
+  // nur eigene Einträge: „?fehler=__proto__“ fände sonst ein Objekt und die Seite bliebe leer
+  const [fehler, setFehler] = useState(() => {
+    const code = ausAdresse('fehler');
+    return Object.hasOwn(FEHLER, code) ? FEHLER[code] : '';
+  });
   const [abgemeldet] = useState(() => !abgelaufen && ausAdresse('abgemeldet') === '1');
   const [laeuft, setLaeuft] = useState(false);
   const [logos, setLogos] = useState<Logos>({ logo: null, logoDunkel: null });

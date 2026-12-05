@@ -173,3 +173,19 @@ test('Game Vault ist privat: nur der Azubi selbst – fremde Pflanzen gibt es ni
   await w.r(w.chef, 'PUT', '/api/regal/einstellung', { an: false });
   assert.equal((await w.r(w.ben, 'POST', '/api/regal/paket', { sorte: 'gruen' })).status, 409);
 });
+
+test('Game Vault: Namen, die in jedem Objekt stecken (toString, constructor, __proto__), sind keine Sorte, kein Booster und kein Gadget', async () => {
+  const w = await welt();
+  await w.r(w.chef, 'PUT', '/api/regal/einstellung', { an: true });
+  await w.r(w.anna, 'POST', '/api/regal', {});
+  const pflanze = (await w.r(w.anna, 'POST', '/api/regal/paket', { sorte: 'gruen' })).b.pflanzen[0];
+  for (const name of ['toString', 'constructor', '__proto__', 'valueOf', 'hasOwnProperty']) {
+    assert.equal((await w.r(w.anna, 'POST', '/api/regal/kaufen', { was: name })).status, 400, `kaufen: ${name}`);
+    assert.equal((await w.r(w.anna, 'POST', '/api/regal/paket', { sorte: name })).status, 400, `Paket: ${name}`);
+    assert.equal((await w.r(w.anna, 'POST', `/api/regal/pflanzen/${pflanze.id}/booster`, { art: name })).status, 400, `Booster: ${name}`);
+  }
+  // nichts davon ist hängen geblieben
+  const z = w.u.db.prepare('SELECT vorrat, gadgets, funken_aus, tropfen_aus FROM regal WHERE azubi_id = ?').get(w.anna.id) as { vorrat: string; gadgets: string; funken_aus: number; tropfen_aus: number };
+  assert.deepEqual([z.vorrat, z.gadgets, z.funken_aus, z.tropfen_aus], ['{}', '', 0, 0]);
+  assert.equal((w.u.db.prepare('SELECT booster FROM regal_pflanze WHERE id = ?').get(pflanze.id) as { booster: string }).booster, '');
+});

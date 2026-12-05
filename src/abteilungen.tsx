@@ -16,6 +16,8 @@ export interface Abteilung {
   einsaetze: number;
   beauftragte: { id: number; anzeigename: string; aktiv: boolean }[];
   stellvertretung: { id: number; anzeigename: string; aktiv: boolean }[];
+  /** Hier haben Azubis Einsätze, für die du nicht zuständig bist – die Personen kannst du deshalb nicht ändern (nur für Ausbilder gesetzt) */
+  personenFest?: boolean;
 }
 interface Person {
   id: number;
@@ -46,6 +48,7 @@ function Formular({ a, personen, onFertig, onAbbruch }: { a: Abteilung | null; p
   const [fehler, setFehler] = useState('');
   const [laeuft, setLaeuft] = useState(false);
   useUngespeichert(name !== (a?.name ?? '') || JSON.stringify(bea) !== JSON.stringify(a?.beauftragte.map((p) => p.id) ?? []) || JSON.stringify(stv) !== JSON.stringify(a?.stellvertretung.map((p) => p.id) ?? []));
+  const fest = a?.personenFest === true;
   const schalte = (liste: number[], setze: (l: number[]) => void, id: number, an: boolean) => setze(an ? [...liste, id] : liste.filter((x) => x !== id));
 
   const sende = async (ev: FormEvent) => {
@@ -75,7 +78,7 @@ function Formular({ a, personen, onFertig, onAbbruch }: { a: Abteilung | null; p
           <legend>Beauftragte</legend>
           {personen.map((p) => (
             <label key={p.id} className="haken">
-              <input type="checkbox" checked={bea.includes(p.id)} onChange={(ev) => schalte(bea, setBea, p.id, ev.target.checked)} />
+              <input type="checkbox" checked={bea.includes(p.id)} disabled={fest} onChange={(ev) => schalte(bea, setBea, p.id, ev.target.checked)} />
               {p.anzeigename} <span className="leise klein">({ROLLE_TEXT[p.rolle]})</span>
             </label>
           ))}
@@ -84,14 +87,19 @@ function Formular({ a, personen, onFertig, onAbbruch }: { a: Abteilung | null; p
           <legend>Stellvertretung (freiwillig)</legend>
           {personen.map((p) => (
             <label key={p.id} className="haken">
-              <input type="checkbox" checked={stv.includes(p.id) && !bea.includes(p.id)} disabled={bea.includes(p.id)} onChange={(ev) => schalte(stv, setStv, p.id, ev.target.checked)} />
+              <input type="checkbox" checked={stv.includes(p.id) && !bea.includes(p.id)} disabled={fest || bea.includes(p.id)} onChange={(ev) => schalte(stv, setStv, p.id, ev.target.checked)} />
               {p.anzeigename} <span className="leise klein">({ROLLE_TEXT[p.rolle]})</span>
             </label>
           ))}
         </fieldset>
       </div>
       {personen.length === 0 && <p className="leise">Es gibt noch keine Ausbildungsbeauftragten oder weiteren Ausbilder.</p>}
-      {a && a.einsaetze > 0 && (
+      {fest && (
+        <p className="hinweis" role="note">
+          Die Personen dieser Abteilung kannst du nicht ändern: Hier haben Azubis Einsätze, für die du nicht zuständig bist – und wer hinterlegt ist, bekommt Zugriff auf diese Azubis. Ändern kann das, wer für alle diese Azubis zuständig ist, oder ein Ausbilder mit Gesamtsicht. Den Namen kannst du ändern.
+        </p>
+      )}
+      {a && a.einsaetze > 0 && !fest && (
         <p className="hinweis" role="note">
           Diese Abteilung steht in {a.einsaetze} {a.einsaetze === 1 ? 'Einsatz' : 'Einsätzen'}. Änderst du die Personen, ändern sich dort sofort die Zuweisungen.
         </p>

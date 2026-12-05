@@ -25,6 +25,7 @@ import { arbeitstage, genehmigteTage } from './urlaub';
  */
 
 // ---------- Regeln (in Zahlen) ----------
+// Eingaben gegen diese Tabellen immer mit Object.hasOwn prüfen, nie mit „in“: „toString“ oder „__proto__“ stecken in jedem Objekt.
 
 export const TROPFEN = { bericht: 5, gelb: 2, gruen: 5, quiz: 3, karte: 1, spiel: 2 } as const;
 export const FUNKEN = { zusatz: 1, abzeichen: 3 } as const;
@@ -240,7 +241,7 @@ function voll(k: Kontext, azubi: number, r: RegalZeile) {
   const dauer = dauerVon(db, leseProfil(db, azubi));
   const ms = meilensteine(dauer?.beginn ?? null, dauer?.ende ?? null);
   const erreicht = ms.filter((m) => m.am === null || m.am <= tag);
-  const gekauft = r.gadgets.split(',').filter((g) => g in GADGETS) as Gadget[];
+  const gekauft = r.gadgets.split(',').filter((g) => Object.hasOwn(GADGETS, g)) as Gadget[];
   const hat = (g: Gadget) => gekauft.includes(g) || erreicht.some((m) => m.id === GADGETS[g].meilenstein);
   const g = guthaben(db, azubi, r);
   const plaetze = hat('brett') ? 12 : 9;
@@ -401,7 +402,7 @@ export const REGAL_ROUTEN: Route[] = [
       const r = meinRegal(c);
       const p = meinePflanze(c);
       const art = koerper(c).art;
-      if (typeof art !== 'string' || !(art in BOOSTER)) throw new Fehler(400, 'Diesen Booster gibt es nicht');
+      if (typeof art !== 'string' || !Object.hasOwn(BOOSTER, art)) throw new Fehler(400, 'Diesen Booster gibt es nicht');
       const vorrat = vorratVon(r);
       if (vorrat[art as Booster] < 1) throw new Fehler(409, 'Diesen Booster hast du nicht im Vorrat');
       const tag = heute(c.k.jetzt());
@@ -442,13 +443,13 @@ export const REGAL_ROUTEN: Route[] = [
       const r = meinRegal(c);
       const was = koerper(c).was;
       const v = voll(c.k, c.b.id, r);
-      if (typeof was === 'string' && was in BOOSTER) {
+      if (typeof was === 'string' && Object.hasOwn(BOOSTER, was)) {
         const b = BOOSTER[was as Booster];
         if (v.funken < b.preis) throw new Fehler(409, 'Dafür hast du zu wenig Funken');
         const vorrat = vorratVon(r);
         vorrat[was as Booster]++;
         c.k.db.prepare('UPDATE regal SET funken_aus = funken_aus + ?, vorrat = ? WHERE azubi_id = ?').run(b.preis, JSON.stringify(vorrat), c.b.id);
-      } else if (typeof was === 'string' && was in GADGETS) {
+      } else if (typeof was === 'string' && Object.hasOwn(GADGETS, was)) {
         if (v.gadgets.find((g) => g.id === was)?.hat) throw new Fehler(409, 'Das hast du schon');
         if (v.tropfen < PREIS.gadget) throw new Fehler(409, 'Dafür hast du zu wenig Tropfen');
         const liste = r.gadgets.split(',').filter(Boolean).concat(was).join(',');
@@ -469,7 +470,7 @@ export const REGAL_ROUTEN: Route[] = [
       const selten = b.selten === true;
       const kauf = b.kauf === true;
       const sorte = b.sorte;
-      if (!selten && (typeof sorte !== 'string' || !(sorte in SORTEN))) throw new Fehler(400, 'Such dir eine Sorte aus');
+      if (!selten && (typeof sorte !== 'string' || !Object.hasOwn(SORTEN, sorte))) throw new Fehler(400, 'Such dir eine Sorte aus');
       const v = voll(c.k, c.b.id, r);
       if (!kauf && v.pakete < 1) throw new Fehler(409, 'Gerade wartet kein Samenpaket – das nächste gibt es beim nächsten Meilenstein');
       const preis = (kauf ? PREIS.extraPaket : 0) + (selten ? PREIS.seltenesPaket : 0);

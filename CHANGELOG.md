@@ -1,5 +1,22 @@
 # Änderungen
 
+## [0.91.3] – 2026-12-05
+
+Ergebnis der Sicherheitsprüfung vom 05.12.2026 (Einzelheiten in `docs/sicherheit.md`).
+
+### Geändert
+
+- **Abteilungen:** Die Personen einer Abteilung kann nur noch ändern, wer für alle Azubis zuständig ist, die dort Einsätze haben – oder ein Ausbilder mit Gesamtsicht. Wer bei einer Abteilung hinterlegt ist, bekommt Zugriff auf diese Azubis; bisher konnte sich jeder Ausbilder dort selbst eintragen. Sonst sind die Kästchen gesperrt, und ein Hinweis erklärt es. Umbenennen und neue Abteilungen bleiben für alle Ausbilder.
+- **Grafiken in Lerninhalten:** Das Portal übernimmt von einer SVG-Datei nur noch die Zeichnung selbst. Links, Bewegung, Stilangaben und alles vor oder nach der Grafik fallen beim Laden weg.
+- **Berichtsheft als PDF:** Je Konto entsteht nur ein PDF zur selben Zeit. Wer ein zweites anfordert, während das erste noch entsteht, bekommt einen Hinweis.
+
+### Behoben
+
+- Ein großes Berichtsheft als PDF hält das Portal nicht mehr für alle an.
+- Game Vault: Ungültige Namen für Sorte, Booster oder Zubehör führen nicht mehr zu „Interner Fehler“.
+- Die Anmeldeseite bleibt bei einem unbekannten Fehlercode in der Adresse nicht mehr leer.
+- Dateinamen von Anhängen: Unsichtbare Zeichen, die die Schreibrichtung drehen, fallen weg.
+
 ## [0.91.2] – 2026-12-05
 
 ### Behoben

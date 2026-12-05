@@ -1626,6 +1626,9 @@ const BETREUUNG = (rolle: 'ausbilder' | 'beauftragter'): Kapitel[] => [
             <>
               <li>Änderst du den Zeitraum des Einsatzes, die Abteilung oder die Personen der Abteilung, ändern sich die Zuweisungen sofort mit. Löschst du den Einsatz, enden sie.</li>
               <li>Im Profil des Azubis stehen diese Zuweisungen unter „Aus Einsätzen in Abteilungen (automatisch)“. Zuweisungen von Hand gibt es weiterhin – für alles, was nicht an einer Abteilung hängt.</li>
+              <li>
+                Die Personen einer Abteilung ändern kann nur, wer für <strong>alle</strong> Azubis zuständig ist, die dort Einsätze haben – oder ein Ausbilder mit Gesamtsicht. Der Grund: Wer hinterlegt ist, bekommt Zugriff auf diese Azubis. Sonst sind die Kästchen gesperrt, und ein Hinweis erklärt es. Den Namen der Abteilung kann jeder Ausbilder ändern.
+              </li>
               <li>Eine Abteilung lässt sich erst löschen, wenn kein Einsatz sie mehr verwendet.</li>
               <li>Ein Einsatz ohne Abteilung bleibt möglich, zum Beispiel für einen Lehrgang.</li>
             </>
@@ -2198,7 +2201,7 @@ const BETREUUNG = (rolle: 'ausbilder' | 'beauftragter'): Kapitel[] => [
                   Die Themenfelder in der Reihenfolge, in der sie erscheinen sollen. Je Themenfeld: <code>id</code> (so heißt auch die Datei unter <code>themen/</code>), <code>lernfelder</code> und <code>pruefung</code> (beides Listen kurzer Texte, die als Marken am Themenfeld stehen).
                 </Begriff>
                 <Begriff wort="themen/">Je Themenfeld eine Textdatei im Format Markdown – siehe unten.</Begriff>
-                <Begriff wort="bilder/">Grafiken, nur im Format SVG. Dateinamen nur mit Kleinbuchstaben, Ziffern und Bindestrich.</Begriff>
+                <Begriff wort="bilder/">Grafiken, nur im Format SVG. Dateinamen nur mit Kleinbuchstaben, Ziffern und Bindestrich. Das Portal übernimmt nur die Zeichnung selbst: Formen, Linien, Text, Marker und Verläufe. Skripte, Links, Bewegung, Stilangaben und alles außerhalb der Grafik fallen weg.</Begriff>
                 <Begriff wort="zusatz/">Nur für Abläufe Schritt für Schritt im Zusatzwissen. Das Format ist aufwendiger – dafür am besten Hilfe holen.</Begriff>
               </dl>
               <h3>Eine Themen-Datei</h3>

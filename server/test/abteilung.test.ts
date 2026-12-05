@@ -119,3 +119,51 @@ test('Urlaub: Aus einer Abteilung genügt eine Bestätigung – von Beauftragten
   assert.equal(koerper(await tue(w.carla, 'bestaetigen')).antrag.stufe, 'ausbilder');
   assert.equal(koerper(await tue(w.petra, 'genehmigen')).antrag.status, 'genehmigt');
 });
+
+test('Personen einer Abteilung ändert nur, wer alle Azubis verwaltet, die dort Einsätze haben (Sicherheitsprüfung 05.12.2026, P8)', async () => {
+  const w = await welt();
+  const put = (wer: BenutzerZeile, id: number, body: unknown) => ruf(w.u, 'PUT', `/api/abteilungen/${id}`, { cookies: als(w, wer), body });
+  const liste = async (wer: BenutzerZeile) => koerper(await ruf(w.u, 'GET', '/api/abteilungen', { cookies: als(w, wer) })).abteilungen as { id: number; name: string; personenFest?: boolean; stellvertretung: unknown[] }[];
+  const lager = koerper(await lege(w, w.petra, { name: 'Lager', beauftragte: [w.bea.id] })).abteilung.id as number;
+
+  // ohne Einsatz: jeder Ausbilder darf – es gibt niemanden, auf den jemand Zugriff bekäme
+  assert.equal((await liste(w.olaf))[0].personenFest, false);
+  assert.equal((await put(w.olaf, lager, { name: 'Lager', beauftragte: [w.bea.id], stellvertretung: [w.bodo.id] })).status, 200);
+
+  // Petra plant ihre Azubi Anna ins Lager. Olaf ist für Anna nicht zuständig und sieht sie nicht.
+  assert.equal((await ruf(w.u, 'POST', `/api/azubis/${w.anna.id}/plan`, { cookies: als(w, w.petra), body: { art: 'einsatz', von: '2026-11-09', bis: '2026-12-14', abteilungId: lager } })).status, 201);
+  assert.equal(await sieht(w, w.olaf), 404);
+
+  // Olaf trägt sich selbst ein – oder jemand anderen, oder nimmt jemanden heraus: abgelehnt, nichts ändert sich
+  for (const body of [
+    { name: 'Lager', beauftragte: [w.bea.id], stellvertretung: [w.bodo.id, w.olaf.id] },
+    { name: 'Lager', beauftragte: [w.bea.id, w.olaf.id], stellvertretung: [w.bodo.id] },
+    { name: 'Lager', beauftragte: [w.bea.id, w.carla.id], stellvertretung: [w.bodo.id] },
+    { name: 'Lager', beauftragte: [], stellvertretung: [] },
+    { name: 'Lager' },
+  ]) {
+    const r = await put(w.olaf, lager, body);
+    assert.equal(r.status, 403, JSON.stringify(body));
+    assert.match(koerper(r).fehler, /nicht zuständig/);
+  }
+  assert.equal(await sieht(w, w.olaf), 404, 'Olaf sieht Anna weiterhin nicht');
+  assert.deepEqual([await sieht(w, w.bea), await sieht(w, w.bodo), await sieht(w, w.carla)], [200, 200, 404], 'die Zuweisungen sind unverändert');
+  assert.equal((await liste(w.olaf))[0].personenFest, true);
+  assert.equal((await liste(w.bea))[0].personenFest, undefined, 'nur für Ausbilder');
+
+  // umbenennen darf Olaf – mit denselben Personen, auch in anderer Reihenfolge
+  const umbenannt = await put(w.olaf, lager, { name: 'Lager Nord', stellvertretung: [w.bodo.id], beauftragte: [w.bea.id] });
+  assert.equal(umbenannt.status, 200);
+  assert.equal(koerper(umbenannt).abteilung.name, 'Lager Nord');
+
+  // Petra ist für Anna zuständig: Sie darf die Personen ändern
+  assert.equal((await liste(w.petra))[0].personenFest, false);
+  assert.equal((await put(w.petra, lager, { name: 'Lager Nord', beauftragte: [w.bea.id, w.carla.id] })).status, 200);
+  assert.equal(await sieht(w, w.carla), 200);
+
+  // mit Gesamtsicht darf auch Olaf
+  w.u.db.prepare('UPDATE benutzer SET alle_azubis = 1 WHERE id = ?').run(w.olaf.id);
+  assert.equal((await liste(w.olaf))[0].personenFest, false);
+  assert.equal((await put(w.olaf, lager, { name: 'Lager Nord', beauftragte: [w.bea.id] })).status, 200);
+  assert.equal(await sieht(w, w.carla), 404);
+});

@@ -82,6 +82,9 @@ test('Anhänge: hochladen erst nach dem Speichern; erlaubt sind Bilder, PDF und 
   // Dateinamen werden entschärft
   assert.equal(sichererName('../../etc/passwd'), 'passwd');
   assert.equal(sichererName('a\r\nb"<x>.pdf'), 'abx.pdf');
+  // Zeichen, die die Schreibrichtung drehen, bleiben nicht im Namen (Sicherheitsprüfung 05.12.2026, P11)
+  assert.equal(sichererName('bericht\u202egnp.exe.pdf'), 'berichtgnp.exe.pdf');
+  assert.equal(sichererName('a\u2066b\u2069\u200fc.png'), 'abc.png');
   assert.equal(sichererName(`${'x'.repeat(200)}.pdf`).length, 120);
   assert.ok(sichererName(`${'x'.repeat(200)}.pdf`).endsWith('.pdf'));
 });
