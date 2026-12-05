@@ -712,7 +712,8 @@ export function App() {
               <Avatar name={konto.anzeigename} bild={konto.bild} />
               <span className="ich-name">
                 {konto.anzeigename}
-                <small>{ROLLE_TEXT[konto.rolle]}</small>
+                {/* weiches Trennzeichen: in der Kopfzeile darf das lange Wort umbrechen (siehe .leiste .ich-name small) */}
+                <small>{konto.rolle === 'beauftragter' ? 'Ausbildungs\u00ADbeauftragte' : ROLLE_TEXT[konto.rolle]}</small>
               </span>
               {zahlKnopf(summe(persoenlich))}
               <Icon name="unten" groesse={16} />
