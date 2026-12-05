@@ -2522,7 +2522,7 @@ const ADMIN: Kapitel[] = [
     gruppe: 'Verwaltung',
     inhalt: (
       <p>
-        Unter <Link zu="/verwaltung/erscheinungsbild">Erscheinungsbild</Link> (am Handy unter „Mehr“) hinterlegst du das Logo des Betriebs (PNG, JPEG oder WebP, höchstens 150 KB) – eines für die helle und, wenn du möchtest, eines für die dunkle Darstellung. Es steht in der Kopfzeile und auf der Anmeldeseite; „Ausbildungsportal“ bleibt klein daneben stehen.
+        Unter <Link zu="/verwaltung/erscheinungsbild">Erscheinungsbild</Link> (am Handy unter „Mehr“) hinterlegst du das Logo des Betriebs (PNG, JPEG oder WebP, höchstens 150 KB) – eines für die helle und, wenn du möchtest, eines für die dunkle Darstellung. Es steht in der Kopfzeile und auf der Anmeldeseite; „Ausbildungsportal“ bleibt klein daneben stehen. Die Kopfzeile ist in beiden Darstellungen dunkel (Indigo) – dort steht deshalb das Logo für die dunkle Darstellung. Gibt es nur das helle, steht es in der Kopfzeile auf einem kleinen weißen Schild.
       </p>
     ),
   },

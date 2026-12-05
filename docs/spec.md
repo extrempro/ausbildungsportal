@@ -1,6 +1,6 @@
 # Spezifikation Ausbildungsportal
 
-Stand: Version 0.90.0 · 05.12.2026
+Stand: Version 0.91.0 · 05.12.2026
 
 Diese Datei beschreibt in einem Dokument, **was** das Portal kann (Funktionen), **womit** es arbeitet (Datenmodell) und **wo** man es bedient (Screens). Einzelheiten stehen an anderer Stelle:
 
@@ -217,7 +217,7 @@ Dazu, nicht privat: `lern_paket_stand` (Prüfsumme je Unterthema, für „Lernin
 
 ## 4. Screens
 
-Pfade des eigenen Routers (`src/App.tsx`). Navigation: ab 1024 px Kopfzeile mit Gruppen, darunter Leiste unten mit „Mehr“. Rechts in der Kopfzeile auf jeder Seite: „Volle Breite“ (ab 1300 px), „Rückmeldung geben“, Glocke, Menü am Namen.
+Pfade des eigenen Routers (`src/App.tsx`). Navigation: ab 1024 px Kopfzeile mit Gruppen, darunter Leiste unten mit „Mehr“. Rechts in der Kopfzeile auf jeder Seite: „Volle Breite“ (ab 1300 px), „Rückmeldung geben“, Glocke, Menü am Namen. Die Kopfzeile ist in beiden Darstellungen dunkles Indigo wie die Anmeldeseite (aktiver Bereich mit gelbem Strich); Akzentfarbe Indigo (`docs/gestaltung.md`).
 
 Uploads sehen überall gleich aus (`src/dateiAblage.tsx`): Datei hineinziehen oder auswählen, erlaubte Formate und Größe darunter, Prüfung schon im Browser, Fortschritt in Prozent (Upload über XMLHttpRequest), gesperrt mit Grund. Verwendet bei Anhängen am Bericht, Alte Berichte einlesen, Plan der Schule einlesen, Lerninhalte einreichen, Logo, Planbausteine importieren und dem Bildschirmfoto bei „Rückmeldung geben“.
 
