@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, ROLLE_TEXT } from '../api';
 import { AzubiKarte } from '../AzubiKarte';
 import type { AzubiKurz, Konto, OffenerBericht } from '../api';
+import { Icon } from '../icons';
 import { Link } from '../router';
 
 export function Start({ konto }: { konto: Konto }) {
@@ -23,21 +24,33 @@ export function Start({ konto }: { konto: Konto }) {
       {betreut && (
         <div className="kacheln">
           <Link zu="/abzeichnen" className={`kachel${wartend ? ' warnung' : ''}`}>
+            <span className="kachel-symbol gelb" aria-hidden="true">
+              <Icon name="heft" />
+            </span>
             <span className="kachel-wert">{wartend ?? '–'}</span>
             <span className="kachel-text">{wartend === 1 ? 'Bericht wartet' : 'Berichte warten'}</span>
             <span className="kachel-zusatz">auf deine Unterschrift</span>
           </Link>
           <Link zu="/urlaub" className={`kachel${urlaub ? ' warnung' : ''}`}>
+            <span className="kachel-symbol rosa" aria-hidden="true">
+              <Icon name="urlaub" />
+            </span>
             <span className="kachel-wert">{urlaub ?? '–'}</span>
             <span className="kachel-text">{urlaub === 1 ? 'Urlaubsantrag wartet' : 'Urlaubsanträge warten'}</span>
             <span className="kachel-zusatz">{konto.rolle === 'ausbilder' ? 'auf deine Entscheidung' : 'auf deine Bestätigung'}</span>
           </Link>
           <Link zu="/azubis" className="kachel">
+            <span className="kachel-symbol lila" aria-hidden="true">
+              <Icon name="azubis" />
+            </span>
             <span className="kachel-wert">{azubis?.length ?? '–'}</span>
             <span className="kachel-text">{azubis?.length === 1 ? 'Azubi' : 'Azubis'}</span>
             <span className="kachel-zusatz">{konto.rolle === 'ausbilder' ? 'im Betrieb' : 'dir zugewiesen'}</span>
           </Link>
           <Link zu="/jahreskalender" className="kachel">
+            <span className="kachel-symbol himmel" aria-hidden="true">
+              <Icon name="uebersicht" />
+            </span>
             <span className="kachel-wert">12</span>
             <span className="kachel-text">Monate im Blick</span>
             <span className="kachel-zusatz">Jahreskalender: Schule, Einsätze, Urlaub</span>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { api, eingebettet, logoFuer, pruefeAufNeueVersion, ROLLE_TEXT, setzeAbmeldung } from './api';
+import { api, eingebettet, pruefeAufNeueVersion, ROLLE_TEXT, setzeAbmeldung } from './api';
 import type { Konto, Logos, Theme } from './api';
 import { Anmelden } from './pages/Anmelden';
 import { AzubiDetail } from './pages/AzubiDetail';
@@ -74,8 +74,8 @@ type Menue = 'verwaltung' | 'planung' | 'ich' | 'mehr' | 'glocke' | null;
 function wendeThemeAn(theme: Theme): boolean {
   const dunkel = theme === 'dark' || (theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.classList.toggle('dark', dunkel);
-  // Farbe der Browser- und Statusleiste (Android) passend zur Kopfzeile
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dunkel ? '#1e293b' : '#ffffff');
+  // Farbe der Browser- und Statusleiste (Android) passend zur Kopfzeile – die ist hell und dunkel Indigo (--c-kopf)
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#1e1b4b');
   // fürs nächste Laden merken, damit die Seite nicht erst hell aufblitzt (siehe main.tsx)
   try {
     localStorage.setItem('theme', theme);
@@ -547,7 +547,9 @@ export function App() {
   const inGruppe = (g: { punkte: Punkt[] }) => g.punkte.some((p) => p.zu === pfad || (!!p.aktivAb && pfad.startsWith(`${p.aktivAb}/`)));
   const hauptMehr = haupt.filter((p) => p.mehr);
   const inMehr = gruppen.some(inGruppe) || persoenlich.some((p) => p.zu === pfad) || hauptMehr.some((p) => p.zu === pfad || (!!p.aktivAb && pfad.startsWith(`${p.aktivAb}/`)));
-  const logo = logoFuer(logos, dunkel);
+  // die Kopfzeile ist immer dunkel: das Logo für dunklen Grund – gibt es nur das helle, steht es auf einem weißen Schild
+  const logo = logos.logoDunkel ?? logos.logo;
+  const logoAufHell = !logos.logoDunkel;
   const schalte = (m: Menue) => setMenue((alt) => (alt === m ? null : m));
   // Was in einem Menü offen ist, zeigt der Knopf davor als Summe – sonst merkt man es erst beim Aufklappen
   const summe = (punkte: Punkt[]) => punkte.reduce((n, p) => n + (p.zahl ?? 0), 0);
@@ -629,7 +631,7 @@ export function App() {
           <Link zu={start} className="marke" aria-label="Ausbildungsportal – zur Startseite">
             {logo ? (
               <>
-                <img src={logo} alt="Logo des Betriebs" className="logo" />
+                <img src={logo} alt="Logo des Betriebs" className={`logo${logoAufHell ? ' auf-hell' : ''}`} />
                 <span className="marke-klein">Ausbildungsportal</span>
               </>
             ) : (
