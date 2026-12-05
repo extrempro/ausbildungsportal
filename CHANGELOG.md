@@ -1,5 +1,15 @@
 # Änderungen
 
+## [0.91.0] – 2026-12-05
+
+### Geändert
+
+- **Neue Farben – wie auf der Anmeldeseite:** Die Kopfzeile ist jetzt dunkles Indigo, in heller und dunkler Darstellung. Der Bereich, in dem du gerade bist, ist hervorgehoben und hat einen gelben Strich darunter – wie die Quaste am Hut im Zeichen des Portals.
+- **Indigo statt Blau:** Knöpfe, Links, Fortschrittsbalken und die Auswahl sind jetzt Indigo. Die dunkle Darstellung ist leicht violett statt grau-blau. Die Farben für einen Stand (gelb, rot, grün), die Berufsschule und die Ferien bleiben, wie sie waren.
+- **Startseite für Ausbilder und Beauftragte:** Die vier Kacheln haben kleine Symbole in den Farben der Zettel von der Pinnwand.
+- **Logo des Betriebs:** In der Kopfzeile steht jetzt das Logo für die dunkle Darstellung. Gibt es nur das helle, steht es dort auf einem kleinen weißen Schild.
+- Die Statusleiste am Handy hat dasselbe Indigo wie die Kopfzeile.
+
 ## [0.90.0] – 2026-12-05
 
 ### Neu

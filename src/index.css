@@ -2,15 +2,33 @@
 :root {
   /* Abstand zum unteren Rand des Handys; in der Teams-App liegt dort die Leiste von Teams (main.tsx: .in-teams) */
   --rand-unten: env(safe-area-inset-bottom);
-  --c-bg: #f8fafc;
+  --c-bg: #f6f6fb;
   --c-card: #ffffff;
   --c-text: #0f172a;
   --c-muted: #475569;
   /* gedämpfter Text auf farbig getönten Karten – dunkel heller als --c-muted, sonst unter 4,5 : 1 (WCAG 1.4.3) */
   --c-muted-getoent: #475569;
-  --c-border: #e2e8f0;
-  --c-accent: #2563eb;
-  --c-accent-soft: #eff6ff;
+  --c-border: #e4e4f0;
+  /* Indigo aus dem Zeichen des Portals (public/favicon.svg) */
+  --c-accent: #4338ca;
+  --c-accent-soft: #eef2ff;
+  /* Kopfzeile: die dunkle Fläche der Anmeldeseite – in beiden Darstellungen gleich; der gelbe Strich ist die Quaste am Hut */
+  --c-kopf: #1e1b4b;
+  --c-kopf-linie: #1e1b4b;
+  --c-kopf-text: #c7d2fe;
+  --c-kopf-hell: #ffffff;
+  --c-kopf-aktiv: #312e81;
+  --c-kopf-ueber: rgba(199, 210, 254, 0.14);
+  --c-kopf-strich: #fde68a;
+  /* Zettelfarben der Pinnwand: nur für Symbole (Startseite), nie für einen Stand */
+  --c-zettel-gelb: #fef9c3;
+  --c-zettel-gelb-fg: #854d0e;
+  --c-zettel-rosa: #fce7f3;
+  --c-zettel-rosa-fg: #be185d;
+  --c-zettel-lila: #e0e7ff;
+  --c-zettel-lila-fg: #4338ca;
+  --c-zettel-himmel: #e0f2fe;
+  --c-zettel-himmel-fg: #0369a1;
   /* dunkle Fläche links auf der Anmeldeseite – in beiden Darstellungen gleich */
   --c-anmelde-flaeche: #1e1b4b;
   --c-anmelde-text: #ffffff;
@@ -28,28 +46,43 @@
   --c-schule-soft: #ede9fe;
   --c-ferien: #0f766e;
   --c-ferien-soft: #ccfbf1;
-  --c-track: #e2e8f0;
+  --c-track: #e0e7ff;
   /* Rand von Eingabefeldern: mindestens 3:1 zum Hintergrund, damit das Feld als Feld erkennbar ist */
   --c-rand-feld: #7c8ba1;
-  --c-schatten: 0 1px 2px rgba(15, 23, 42, 0.05), 0 12px 28px -16px rgba(15, 23, 42, 0.18);
+  --c-schatten: 0 1px 2px rgba(30, 27, 75, 0.05), 0 12px 28px -16px rgba(30, 27, 75, 0.2);
   color-scheme: light;
 }
 
 html.dark {
-  --c-bg: #0f172a;
-  --c-card: #1e293b;
-  --c-text: #f1f5f9;
-  --c-muted: #94a3b8;
-  --c-muted-getoent: #cbd5e1;
-  --c-border: #334155;
-  --c-accent: #60a5fa;
-  --c-accent-soft: #172554;
+  --c-bg: #110f2a;
+  --c-card: #1b1838;
+  --c-text: #eef2ff;
+  --c-muted: #b8bce0;
+  --c-muted-getoent: #c7d2fe;
+  --c-border: #2e2a5e;
+  --c-accent: #a5b4fc;
+  --c-accent-soft: #262357;
+  --c-kopf: #1e1b4b;
+  --c-kopf-linie: #312e81;
+  --c-kopf-text: #c7d2fe;
+  --c-kopf-hell: #ffffff;
+  --c-kopf-aktiv: #312e81;
+  --c-kopf-ueber: rgba(199, 210, 254, 0.14);
+  --c-kopf-strich: #fde68a;
+  --c-zettel-gelb: rgba(250, 204, 21, 0.16);
+  --c-zettel-gelb-fg: #fde68a;
+  --c-zettel-rosa: rgba(236, 72, 153, 0.2);
+  --c-zettel-rosa-fg: #f9a8d4;
+  --c-zettel-lila: #262357;
+  --c-zettel-lila-fg: #c7d2fe;
+  --c-zettel-himmel: rgba(14, 165, 233, 0.2);
+  --c-zettel-himmel-fg: #7dd3fc;
   --c-anmelde-flaeche: #1e1b4b;
   --c-anmelde-text: #ffffff;
   --c-anmelde-leise: #c7d2fe;
-  --c-on-accent: #0f172a;
-  --c-chip: #0f172a;
-  --c-code: #0f172a;
+  --c-on-accent: #1e1b4b;
+  --c-chip: #14122f;
+  --c-code: #14122f;
   --c-warn-bg: rgba(245, 158, 11, 0.14);
   --c-warn-fg: #fcd34d;
   --c-rot-bg: rgba(220, 38, 38, 0.25);
@@ -60,8 +93,8 @@ html.dark {
   --c-schule-soft: rgba(124, 58, 237, 0.28);
   --c-ferien: #2dd4bf;
   --c-ferien-soft: rgba(13, 148, 136, 0.25);
-  --c-track: #334155;
-  --c-rand-feld: #8493a8;
+  --c-track: #2e2a5e;
+  --c-rand-feld: #8a8fc0;
   --c-schatten: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 28px -16px rgba(0, 0, 0, 0.6);
   color-scheme: dark;
 }
@@ -1865,6 +1898,36 @@ a.kachel:hover {
   border-color: var(--c-accent);
 }
 
+.kachel-symbol {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 6px;
+  border-radius: 12px;
+}
+
+.kachel-symbol.gelb {
+  background: var(--c-zettel-gelb);
+  color: var(--c-zettel-gelb-fg);
+}
+
+.kachel-symbol.rosa {
+  background: var(--c-zettel-rosa);
+  color: var(--c-zettel-rosa-fg);
+}
+
+.kachel-symbol.lila {
+  background: var(--c-zettel-lila);
+  color: var(--c-zettel-lila-fg);
+}
+
+.kachel-symbol.himmel {
+  background: var(--c-zettel-himmel);
+  color: var(--c-zettel-himmel-fg);
+}
+
 .kachel-wert {
   font-size: 34px;
   font-weight: 700;
@@ -2528,7 +2591,7 @@ td.aktion {
   align-items: center;
   gap: 8px;
   padding: 10px 16px;
-  background: #1d4ed8;
+  background: #4338ca;
   color: #ffffff;
   font-size: 14px;
   font-weight: 700;
@@ -2545,7 +2608,7 @@ td.aktion {
 
 .fuehrung-fortschritt {
   height: 4px;
-  background: #bfdbfe;
+  background: #c7d2fe;
 }
 
 .fuehrung-fortschritt span {
@@ -3099,6 +3162,82 @@ td.aktion {
 
 .leiste-rechts + .menue.ich {
   margin-left: 0;
+}
+
+/* ---------- Kopfzeile in Indigo: die Fläche der Anmeldeseite, hell und dunkel gleich ---------- */
+.leiste {
+  background: var(--c-kopf);
+  border-bottom-color: var(--c-kopf-linie);
+  backdrop-filter: none;
+}
+
+.leiste :focus-visible {
+  outline-color: var(--c-kopf-strich);
+}
+
+.leiste .marke,
+.leiste .marke-klein,
+.leiste .menue.ich .menue-knopf,
+.leiste .glocke-knopf {
+  color: var(--c-kopf-hell);
+}
+
+.leiste .haupt-nav > a,
+.leiste .menue-knopf,
+.leiste .ich-name small {
+  color: var(--c-kopf-text);
+}
+
+.leiste .haupt-nav > a:hover,
+.leiste .menue-knopf:hover {
+  background: var(--c-kopf-ueber);
+  color: var(--c-kopf-hell);
+}
+
+.leiste .haupt-nav > a[aria-current='page'],
+.leiste .menue-knopf.aktiv,
+.leiste .menue-knopf[aria-expanded='true'] {
+  background: var(--c-kopf-aktiv);
+  color: var(--c-kopf-hell);
+}
+
+/* der aktive Bereich: ein gelber Strich darunter – wie die Quaste am Hut im Zeichen des Portals */
+@media (min-width: 1024px) {
+  .leiste .haupt-nav > a[aria-current='page']::after,
+  .leiste .haupt-nav .menue-knopf.aktiv::after {
+    content: '';
+    position: absolute;
+    right: 30%;
+    bottom: 3px;
+    left: 30%;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--c-kopf-strich);
+  }
+}
+
+.leiste .avatar {
+  background: var(--c-kopf-text);
+  color: var(--c-kopf);
+}
+
+.leiste .glocke-zahl,
+.leiste .nav-zahl {
+  border-color: var(--c-kopf);
+}
+
+.leiste .glocke-knopf[aria-expanded='true'] {
+  background: var(--c-kopf-text);
+  color: var(--c-kopf);
+}
+
+/* ein Logo des Betriebs nur für hellen Grund steht auf einem weißen Schild */
+.leiste .marke .logo.auf-hell {
+  height: 34px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: #ffffff;
+  box-sizing: border-box;
 }
 
 @media (max-width: 699px) {

@@ -69,7 +69,7 @@ function LogoFeld({ schema, logo, ersatz, onGeaendert }: { schema: Schema; logo:
         onDateien={([d]) => waehle(d)}
       />
       <p className="leise klein">
-        {schema === 'hell' ? 'Für hellen Hintergrund: am besten dunkle Schrift oder ein farbiges Logo.' : 'Für dunklen Hintergrund: am besten die helle oder weiße Fassung des Logos. Ohne eigenes Bild wird das Logo der hellen Darstellung verwendet.'}
+        {schema === 'hell' ? 'Für hellen Hintergrund – die Anmeldeseite in heller Darstellung: am besten dunkle Schrift oder ein farbiges Logo.' : 'Für dunklen Hintergrund – die Kopfzeile und die dunkle Darstellung: am besten die helle oder weiße Fassung des Logos. Ohne eigenes Bild steht das helle Logo dort auf einem weißen Schild.'}
       </p>
       {logo && (
         <button type="button" className="knopf schlicht gefahr" onClick={() => void entferne()}>
@@ -86,7 +86,7 @@ export function Erscheinungsbild({ logos, onGeaendert }: { logos: Logos; onGeaen
     <>
       <h1>Erscheinungsbild</h1>
       <p className="leise">
-        Das Logo des Betriebs steht in der Kopfzeile und auf der Anmeldeseite. Der Name „Ausbildungsportal“ bleibt klein daneben stehen. PNG, JPEG oder WebP, höchstens 150 KB; am besten im Querformat mit durchsichtigem
+        Das Logo des Betriebs steht in der Kopfzeile und auf der Anmeldeseite. Der Name „Ausbildungsportal“ bleibt klein daneben stehen. Die Kopfzeile ist immer dunkel: Dort steht das Logo für die dunkle Darstellung – gibt es nur das helle, steht es auf einem weißen Schild. PNG, JPEG oder WebP, höchstens 150 KB; am besten im Querformat mit durchsichtigem
         Hintergrund. Es wird 32 Pixel hoch dargestellt.{' '}
         <HandbuchLink kapitel="logo">Logo</HandbuchLink>
       </p>

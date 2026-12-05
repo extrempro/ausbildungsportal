@@ -19,7 +19,7 @@ Farben stehen nur einmal fest: als Variablen am Anfang von `src/index.css`, je e
 | `--c-muted-getoent` | Nebentext auf farbig getönten Karten (Firmentermin, Prüfung, Lernpunkt) – dunkel heller, damit 4,5 : 1 erreicht wird |
 | `--c-border` | Linien und Rahmen |
 | `--c-rand-feld` | Rahmen von Eingabefeldern (dunkler, damit das Feld als Feld erkennbar ist) |
-| `--c-accent`, `--c-on-accent` | Hauptknopf, Links, aktive Auswahl – und die Schrift darauf |
+| `--c-accent`, `--c-on-accent` | Hauptknopf, Links, aktive Auswahl – und die Schrift darauf. Indigo aus dem Zeichen des Portals: hell `#4338ca`, dunkel `#a5b4fc` |
 | `--c-accent-soft` | leicht getönte Fläche: aktuelle Woche, aktiver Menüpunkt, eingeklappte Bereiche |
 | `--c-chip`, `--c-code` | neutrale kleine Flächen: graue Marken, Code |
 | `--c-track` | Schiene von Fortschrittsbalken |
@@ -29,6 +29,8 @@ Farben stehen nur einmal fest: als Variablen am Anfang von `src/index.css`, je e
 | `--c-schule`, `--c-schule-soft` | Berufsschule |
 | `--c-ferien`, `--c-ferien-soft` | Schulferien |
 | `--c-schatten` | Schatten von Karten |
+| `--c-kopf`, `--c-kopf-linie`, `--c-kopf-text`, `--c-kopf-hell`, `--c-kopf-aktiv`, `--c-kopf-ueber`, `--c-kopf-strich` | Kopfzeile: die dunkle Indigo-Fläche der Anmeldeseite, in beiden Darstellungen gleich. Menüpunkte `--c-kopf-text`, aktiv `--c-kopf-aktiv` mit gelbem Strich `--c-kopf-strich` (die Quaste am Hut im Zeichen), Fokusrahmen in der Kopfzeile gelb |
+| `--c-zettel-gelb`, `-rosa`, `-lila`, `-himmel` (je mit `…-fg`) | Zettelfarben der Pinnwand – nur für Symbole (Kacheln der Startseite), nie für einen Stand |
 
 Regeln dazu:
 
@@ -39,6 +41,8 @@ Regeln dazu:
 - **Grafiken (SVG):** Farben über die Klassen `sv-…` in `src/index.css`, damit auch sie umschalten.
 
 **Ausnahme Pflanzenregal:** Die Pflanzen im Game Vault (`src/vault/pflanzen.tsx`) haben eigene Farben `--pf-…` (Blätter, Blüten, Topf je Seltenheit), das Regal `--vault-…` (Wand, Holz, hell und dunkel), Tropfen, Funken und die Pokale aus Duellen (`.pokal-…`, `src/vault/pokale.tsx`) feste Farben. Sie gelten nur dort.
+
+**Kopfzeile:** immer `--c-kopf`, auch in der hellen Darstellung. Ein Logo des Betriebs nur für hellen Grund steht dort auf einem weißen Schild (`.logo.auf-hell`). Die Farbe der Statusleiste (`theme-color`) ist dasselbe Indigo.
 
 **Ausnahme Anmeldeseite:** Das Bild der Pinnwand (`src/anmeldeBild.tsx`) hat feste Farben, weil es in beiden Darstellungen auf derselben dunklen Fläche steht (`--c-anmelde-flaeche`, `--c-anmelde-text`, `--c-anmelde-leise`).
 
