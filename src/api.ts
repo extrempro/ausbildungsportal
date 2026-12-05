@@ -123,7 +123,7 @@ export interface SitzungsEnde {
 }
 let sitzungEnde: SitzungsEnde | null = null;
 const sitzungsHoerer = new Set<() => void>();
-function merkeSitzung(r: Response): void {
+function merkeSitzung(r: { headers: { get(name: string): string | null } }): void {
   const kopf = r.headers.get('X-Sitzung-Ende');
   if (!kopf) return;
   const [iso, art] = kopf.split(';');
@@ -198,17 +198,47 @@ export async function ladeDatei(pfad: string): Promise<void> {
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-/** Lädt eine Datei zum Server hoch (der Körper ist die Datei selbst) und gibt die Antwort als JSON zurück. */
-export async function ladeHoch<T>(pfad: string, datei: Blob, typ: string): Promise<T> {
-  let r: Response;
-  try {
-    r = await fetch(pfad, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': typ }, body: datei });
-  } catch {
-    throw new ApiFehler(0, 'Der Server ist nicht erreichbar');
+/**
+ * Lädt eine Datei zum Server hoch (der Körper ist die Datei selbst) und gibt die Antwort als JSON zurück.
+ * Mit `fortschritt` geht der Upload über XMLHttpRequest – nur so meldet der Browser, wie viel schon gesendet ist
+ * (`fetch` kann das beim Hochladen nicht). `abbruch` bricht den Upload ab; dann kommt ein ApiFehler mit dem Code „abgebrochen“.
+ */
+export async function ladeHoch<T>(pfad: string, datei: Blob, typ: string, mehr: { fortschritt?: (anteil: number) => void; abbruch?: AbortSignal } = {}): Promise<T> {
+  const { fortschritt, abbruch } = mehr;
+  let r: { status: number; ok: boolean; headers: { get(name: string): string | null }; text: string };
+  if (fortschritt) {
+    r = await new Promise((fertig, fehlschlag) => {
+      const x = new XMLHttpRequest();
+      x.open('POST', pfad);
+      x.withCredentials = true;
+      x.setRequestHeader('Content-Type', typ);
+      x.upload.onprogress = (e) => {
+        if (e.lengthComputable && e.total > 0) fortschritt(Math.min(1, e.loaded / e.total));
+      };
+      x.onload = () => fertig({ status: x.status, ok: x.status >= 200 && x.status < 300, headers: { get: (n) => x.getResponseHeader(n) }, text: x.responseText });
+      x.onerror = () => fehlschlag(new ApiFehler(0, 'Der Server ist nicht erreichbar'));
+      x.onabort = () => fehlschlag(new ApiFehler(0, 'Hochladen abgebrochen', 'abgebrochen'));
+      if (abbruch?.aborted) return x.abort();
+      abbruch?.addEventListener('abort', () => x.abort(), { once: true });
+      x.send(datei);
+    });
+  } else {
+    let antwort: Response;
+    try {
+      antwort = await fetch(pfad, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': typ }, body: datei, signal: abbruch });
+    } catch {
+      throw abbruch?.aborted ? new ApiFehler(0, 'Hochladen abgebrochen', 'abgebrochen') : new ApiFehler(0, 'Der Server ist nicht erreichbar');
+    }
+    r = { status: antwort.status, ok: antwort.ok, headers: antwort.headers, text: await antwort.text().catch(() => '') };
   }
   pruefeVersion(r.headers.get('X-App-Version'));
   merkeSitzung(r);
-  const daten = (await r.json().catch(() => ({}))) as { fehler?: string; code?: string };
+  let daten: { fehler?: string; code?: string } = {};
+  try {
+    daten = JSON.parse(r.text) as typeof daten;
+  } catch {
+    // keine JSON-Antwort (z. B. vom Proxy) – dann zählt nur der Status
+  }
   if (!r.ok) {
     if (r.status === 401 && daten.code === 'anmeldung') beiAbmeldung();
     throw new ApiFehler(r.status, daten.fehler ?? (r.status === 413 ? 'Die Datei ist zu groß' : `Fehler ${r.status}`), daten.code, daten as Record<string, unknown>);

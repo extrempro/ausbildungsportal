@@ -1,5 +1,21 @@
 # Änderungen
 
+## [0.90.0] – 2026-12-05
+
+### Neu
+
+- **Dateien hineinziehen:** Überall, wo das Portal eine Datei annimmt, steht jetzt dasselbe Feld mit gestricheltem Rahmen. Am PC ziehst du die Datei einfach hinein, sonst wählst du sie über den Knopf. Darunter steht, welche Dateien erlaubt sind und wie groß sie sein dürfen.
+- **Fortschritt beim Hochladen:** Beim Hochladen siehst du, wie viel schon oben ist – in Prozent. Abbrechen geht mit dem Kreuz.
+- **Mehrere Anhänge auf einmal:** Am Bericht ziehst du mehrere Fotos und Dateien auf die Karte „Anhänge“. Jede bekommt eine eigene Zeile: wartet, wird verkleinert, wird hochgeladen oder warum sie nicht angehängt wurde. Eine Datei mit Fehler hält die anderen nicht auf.
+
+### Geändert
+
+- **Fehler sofort an der Stelle:** Ist eine Datei zu groß oder im falschen Format, sagt das Feld es sofort – noch bevor etwas hochgeladen wird.
+- **Gesperrt mit Grund:** Geht das Hochladen gerade nicht (zum Beispiel weil der Dienst zum Lesen von PDFs fehlt oder noch keine Berufsschule gewählt ist), bleibt das Feld sichtbar und sagt, was fehlt.
+- **Am Handy** steht nur der Knopf – ohne „hierher ziehen“. „Foto aufnehmen“ gibt es bei den Anhängen weiterhin am Handy und Tablet.
+- **Planbausteine:** „Importieren“ heißt jetzt „Bausteine importieren“ und steht im neuen Feld unter der Erklärung.
+- Lässt man eine Datei neben dem Feld fallen, öffnet der Browser sie nicht mehr und nichts Ungespeichertes geht verloren.
+
 ## [0.89.0] – 2026-12-05
 
 ### Geändert

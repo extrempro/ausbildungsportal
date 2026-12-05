@@ -33,6 +33,12 @@ const PFADE = {
   pdf: 'M12 3.5v10M7.5 9.5 12 14l4.5-4.5M5 17v3h14v-3',
   stern: 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.3 2.8 1-5.9-4.3-4.1 5.9-.8z',
   haken: 'M5 12.5l4.5 4.5L19 7.5',
+  // Dateiablage: Pfeil nach oben in eine Schale, Blatt mit Ecke, Schloss, Kamera, Ausrufezeichen im Kreis
+  hochladen: 'M12 15V3.5M7.5 8 12 3.5 16.5 8M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4',
+  datei: 'M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5',
+  schloss: 'M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3',
+  kamera: 'M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',
+  warnung: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5v6M12 16.5h.01',
   urlaub: 'M4 8.5h16V19H4zM9 8.5V5.5h6v3M4 13h16M12 12v2',
   glocke: 'M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2.2 2.2 0 0 0 4 0',
   // Volle Breite: Pfeile nach links und rechts

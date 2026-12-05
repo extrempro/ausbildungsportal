@@ -1,6 +1,6 @@
 # Spezifikation Ausbildungsportal
 
-Stand: Version 0.89.0 · 05.12.2026
+Stand: Version 0.90.0 · 05.12.2026
 
 Diese Datei beschreibt in einem Dokument, **was** das Portal kann (Funktionen), **womit** es arbeitet (Datenmodell) und **wo** man es bedient (Screens). Einzelheiten stehen an anderer Stelle:
 
@@ -54,7 +54,7 @@ Eine Installation gehört zu **einem** Ausbildungsbetrieb. Das Portal führt Aus
 - Ein Bericht je Woche (Wochen- oder Tagesform, vom Betrieb festgelegt, je Azubi abweichend). In der Tagesform Montag bis Freitag; Samstag und Sonntag schaltet der Ausbilder je Azubi im Profil frei (ohne Freischaltung lehnt der Server neue Einträge am Wochenende ab, schon gespeicherte bleiben; Soll je Tag weiter Wochenstunden ÷ 5): betriebliche Tätigkeiten, Unterweisungen, Berufsschule, je mit Stunden; Abwesenheit mit Urlaub, Feiertag oder „Abwesend“ (ohne Grund). Feiertage und genehmigter Urlaub sind vorbelegt.
 - **Speichern von selbst:** Der Bericht speichert 2 s nach der letzten Eingabe, vor einem Wochenwechsel, vor dem Einreichen und beim Verlassen der Seite (`keepalive`); ein leerer neuer Bericht wird nicht angelegt. Bei Verbindungsfehlern neuer Versuch nach 15 s; erst dann fragt das Portal beim Verlassen nach. Kein eigener Speichern-Knopf.
 - **Zwischen Wochen blättern:** vorherige und nächste Woche mit Stand (`nachbarn` in der Antwort), begrenzt auf die Ausbildungszeit. Schreiben geht bis eine Woche im Voraus (`VORAUS_WOCHEN`, sonst 400), einreichen erst ab dem Montag der Woche (`kommend`, sonst 409).
-- Fotos und Dateien anhängen (Bilder, PDF, Office ohne Makros; 5 MB je Datei, 12 je Bericht; Typ am Dateianfang geprüft).
+- Fotos und Dateien anhängen (Bilder, PDF, Office ohne Makros; 5 MB je Datei, 12 je Bericht; Typ am Dateianfang geprüft). Am PC auch mehrere auf einmal auf die Karte „Anhänge“ ziehen; jede Datei mit eigener Zeile (wartet, wird verkleinert, Prozent, Fehler), abbrechbar.
 - Ablauf: Entwurf (nur Azubi) → eingereicht (mit Unterschrift) → abgezeichnet (mit Unterschrift) oder zurückgegeben mit Kommentar; Abzeichnung kann ein Ausbilder mit Begründung aufheben. Jeder Schritt steht im Verlauf des Berichts.
 - Ausgabe als PDF (einzeln oder alle) und als Druckansicht.
 - **Azubi wechseln:** Auf den Seiten eines Azubis (Profil, Plan, Berichtsheft, Bericht, Urlaub, Zeitleiste) wechseln Ausbilder und Beauftragte zum vorherigen oder nächsten Azubi ihrer Liste oder wählen einen aus; die Seite bleibt dieselbe.
@@ -218,6 +218,8 @@ Dazu, nicht privat: `lern_paket_stand` (Prüfsumme je Unterthema, für „Lernin
 ## 4. Screens
 
 Pfade des eigenen Routers (`src/App.tsx`). Navigation: ab 1024 px Kopfzeile mit Gruppen, darunter Leiste unten mit „Mehr“. Rechts in der Kopfzeile auf jeder Seite: „Volle Breite“ (ab 1300 px), „Rückmeldung geben“, Glocke, Menü am Namen.
+
+Uploads sehen überall gleich aus (`src/dateiAblage.tsx`): Datei hineinziehen oder auswählen, erlaubte Formate und Größe darunter, Prüfung schon im Browser, Fortschritt in Prozent (Upload über XMLHttpRequest), gesperrt mit Grund. Verwendet bei Anhängen am Bericht, Alte Berichte einlesen, Plan der Schule einlesen, Lerninhalte einreichen, Logo, Planbausteine importieren und dem Bildschirmfoto bei „Rückmeldung geben“.
 
 ### Alle Rollen
 

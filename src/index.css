@@ -8413,6 +8413,312 @@ fieldset.benach-bereich p {
   }
 }
 
+/* ---------- Dateiablage: der eine Baustein für Uploads (src/dateiAblage.tsx) ---------- */
+.ablage {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 20px 16px;
+  border: 2px dashed var(--c-rand-feld);
+  border-radius: 12px;
+  background: var(--c-card);
+}
+
+.ablage-leer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.ablage-symbol {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+  flex: none;
+}
+
+.ablage-titel {
+  margin: 4px 0 0;
+  font-weight: 600;
+}
+
+.ablage-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.ablage-knoepfe .knopf {
+  gap: 8px;
+}
+
+.ablage-hinweis,
+.ablage-grund {
+  margin: 0;
+  max-width: 44ch;
+}
+
+.ablage-grund p {
+  margin: 0;
+}
+
+form .ablage {
+  margin: 0;
+}
+
+/* Überschrift über einer Ablage im Formular – sieht aus wie ein label */
+.feld-titel {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.einr-datei {
+  display: grid;
+  gap: 4px;
+}
+
+/* Datei wird darübergezogen */
+.ablage.darueber {
+  border-style: solid;
+  border-color: var(--c-accent);
+  background: var(--c-accent-soft);
+}
+
+.ablage.darueber .ablage-symbol {
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+}
+
+.ablage.darueber .ablage-titel {
+  color: var(--c-accent);
+}
+
+.ablage.mit-fehler {
+  border-color: var(--c-rot-fg);
+}
+
+/* gesperrt: bleibt sichtbar und sagt, was fehlt */
+.ablage.gesperrt {
+  border-color: var(--c-border);
+  background: var(--c-bg);
+}
+
+.ablage.gesperrt .ablage-symbol {
+  background: var(--c-chip);
+  color: var(--c-muted);
+}
+
+.ablage.gesperrt .ablage-grund {
+  color: var(--c-muted);
+  font-size: 14px;
+}
+
+/* eine Datei ist gewählt oder läuft: Knöpfe links unter der Datei */
+.ablage.belegt {
+  border-style: solid;
+  border-color: var(--c-border);
+}
+
+.ablage.belegt .ablage-leer {
+  align-items: flex-start;
+}
+
+.ablage.belegt .ablage-symbol {
+  display: none;
+}
+
+.ablage.belegt .ablage-knoepfe {
+  justify-content: flex-start;
+}
+
+.ablage.darueber.belegt .ablage-symbol {
+  display: flex;
+}
+
+.ablage.darueber.belegt .ablage-leer {
+  align-items: center;
+}
+
+/* kompakt: eine Zeile – für Formulare und Fenster */
+.ablage.kompakt {
+  padding: 10px 12px;
+  border-radius: 10px;
+}
+
+.ablage.kompakt .ablage-leer {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  text-align: left;
+}
+
+.ablage.kompakt .ablage-symbol {
+  width: 32px;
+  height: 32px;
+}
+
+.ablage.kompakt .ablage-titel {
+  flex: 1 1 12em;
+  margin: 0;
+  font-weight: 400;
+}
+
+.ablage.kompakt .ablage-knoepfe {
+  justify-content: flex-start;
+}
+
+.ablage.kompakt .ablage-hinweis {
+  flex-basis: 100%;
+  max-width: none;
+}
+
+.ablage.kompakt .ablage-grund {
+  flex: 1 1 16em;
+}
+
+.ablage-fehler {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--c-rot-bg);
+  color: var(--c-rot-fg);
+  font-size: 14px;
+}
+
+.ablage-fehler > svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.ablage-fehler p {
+  margin: 0;
+}
+
+.ablage-fehler p + p {
+  margin-top: 4px;
+}
+
+.ablage-datei {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 4px 8px 10px;
+  border: 1px solid var(--c-border);
+  border-radius: 10px;
+  background: var(--c-card);
+  text-align: left;
+}
+
+.ablage-datei.fehler {
+  border-color: var(--c-rot-fg);
+  background: var(--c-rot-bg);
+  color: var(--c-rot-fg);
+}
+
+.ablage-datei-symbol {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: var(--c-chip);
+  color: var(--c-muted);
+  flex: none;
+}
+
+.ablage-datei.fehler .ablage-datei-symbol {
+  background: transparent;
+  color: inherit;
+}
+
+.ablage-datei-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.ablage-datei-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ablage-balken {
+  display: block;
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 3px;
+  background: var(--c-track);
+  overflow: hidden;
+}
+
+.ablage-balken > span {
+  display: block;
+  height: 100%;
+  background: var(--c-accent);
+  transition: width 0.2s;
+}
+
+.ablage-weg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  flex: none;
+}
+
+.ablage-weg:hover {
+  background: var(--c-chip);
+}
+
+/* „Foto aufnehmen“ öffnet die Kamera – nur dort zeigen, wo es eine gibt (Handy, Tablet) */
+.ablage-kamera {
+  display: none;
+}
+
+@media (max-width: 1023px), (pointer: coarse) {
+  .knopf.ablage-kamera {
+    display: inline-flex;
+  }
+}
+
+/* ohne Maus gibt es kein Ziehen: nur die Knöpfe, ohne „hierher ziehen“ */
+@media (pointer: coarse) {
+  .ablage-ziehen,
+  .ablage:not(.gesperrt):not(.darueber) .ablage-symbol {
+    display: none;
+  }
+
+  .ablage.kompakt .ablage-leer {
+    justify-content: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ablage-balken > span {
+    transition: none;
+  }
+}
+
 /* ---------- Berichtsheft: Fotos und Dateien an Berichten ---------- */
 .anhaenge {
   margin-top: 12px;
@@ -8473,14 +8779,12 @@ fieldset.benach-bereich p {
   gap: 8px;
 }
 
-.anhang-neu {
-  flex-wrap: wrap;
+.anhang-warteschlange {
+  display: grid;
   gap: 8px;
-}
-
-/* „Foto aufnehmen“ öffnet die Kamera – nur dort zeigen, wo es eine gibt (Handy, Tablet) */
-.anhang-foto {
-  display: none;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
 }
 
 .bericht-anhang-hinweis {
@@ -8489,12 +8793,6 @@ fieldset.benach-bereich p {
 
 .anhang-tag h3 {
   margin: 16px 0 8px;
-}
-
-@media (max-width: 1023px) {
-  .anhang-foto {
-    display: inline-flex;
-  }
 }
 
 @media (max-width: 640px) {

@@ -190,6 +190,9 @@ const BEDIENUNG: Kapitel = {
         <li>
           <strong>Anmelden und abmelden:</strong> Du meldest dich mit deinem Microsoft-Firmenkonto an; das Portal sieht dein Passwort nie. Abmelden geht im Menü an deinem Namen bzw. unter „Mehr“. Danach steht auf der Anmeldeseite „Du bist abgemeldet“ – bei Microsoft bist du dann noch angemeldet, an einem gemeinsam genutzten Gerät meldest du dich dort auch ab. Ist deine Sitzung abgelaufen, während das Portal offen war, sagt es die Anmeldeseite dazu.
         </li>
+        <li>
+          <strong>Dateien hochladen:</strong> Wo das Portal eine Datei annimmt, steht ein Feld mit gestricheltem Rahmen. Am PC ziehst du die Datei hinein, sonst wählst du sie über den Knopf. Darunter steht, welche Dateien erlaubt sind und wie groß sie sein dürfen. Passt eine nicht, sagt das Feld sofort, warum. Ist es gesperrt, steht dort, was fehlt.
+        </li>
         <li>Hell oder dunkel: im Menü an deinem Namen bzw. unter „Mehr“. „Automatisch“ stellst du unter „Konto“ ein.</li>
         <li>
           <strong>Volle Breite:</strong> Auf einem großen Bildschirm nutzt das Portal sonst nur die Mitte. Mit dem Knopf „Volle Breite“ oben in der Leiste (zwei Pfeile nach außen, neben „Rückmeldung geben“) geht jede Seite über das ganze Fenster; ein zweiter Klick schaltet zurück. Dasselbe findest du im Menü an deinem Namen. Dein Browser merkt sich die Einstellung. Bei kleinen Fenstern gibt es den Knopf nicht, da ist die Seite ohnehin voll.
@@ -681,8 +684,9 @@ const AZUBI: Kapitel[] = [
         <p>Manchmal sagt ein Foto mehr als ein Satz: der fertig verkabelte Schrank, das Werkstück, die Skizze. Solche Dinge kannst du an den Bericht hängen.</p>
         <ul className="punkte">
           <li>
-            Wähle <strong>„Foto oder Datei anhängen“</strong>. Am Handy und Tablet gibt es zusätzlich <strong>„Foto aufnehmen“</strong> – das öffnet die Kamera.
+            Am PC ziehst du Fotos und Dateien einfach auf den Bereich mit den Anhängen – auch mehrere auf einmal. Oder du wählst <strong>„Foto oder Datei auswählen“</strong>. Am Handy und Tablet gibt es zusätzlich <strong>„Foto aufnehmen“</strong> – das öffnet die Kamera.
           </li>
+          <li>Jede Datei bekommt eine eigene Zeile: Sie wartet, wird verkleinert oder hochgeladen (mit Prozent) – oder sagt, warum sie nicht angehängt wurde. Eine Datei mit Fehler hält die anderen nicht auf. Mit dem Kreuz brichst du das Hochladen ab.</li>
           <li>Schreibst du Tag für Tag, hängt der Anhang am jeweiligen Tag. Sonst gehört er zum ganzen Bericht (Teil „Fotos und Dateien“).</li>
           <li>Erlaubt sind Bilder (JPG, PNG, GIF, WebP, HEIC), PDF und Office-Dateien (DOCX, XLSX, PPTX, ODT, ODS, ODP). Je Datei höchstens 5 MB, je Bericht höchstens 12 Anhänge. Große Fotos macht das Portal vor dem Hochladen kleiner.</li>
           <li>Alte Office-Formate (DOC, XLS, PPT) und Dateien mit Makros nimmt das Portal nicht an. Speichere sie als DOCX, XLSX, PPTX oder PDF.</li>
@@ -1855,7 +1859,7 @@ const BETREUUNG = (rolle: 'ausbilder' | 'beauftragter'): Kapitel[] => [
           inhalt: (
             <>
               <p>
-                Unter <Link zu="/planung/bausteine">Planung → Planbausteine</Link> liest „Importieren“ eine Datei mit Bausteinen ein. <strong>Am einfachsten:</strong> Einen vorhandenen Baustein mit „Exportieren“ speichern, die Datei in einem Texteditor ändern und wieder importieren. So stimmt der Aufbau von selbst.
+                Unter <Link zu="/planung/bausteine">Planung → Planbausteine</Link> liest „Bausteine importieren“ eine Datei mit Bausteinen ein – oder du ziehst die Datei auf das gestrichelte Feld. <strong>Am einfachsten:</strong> Einen vorhandenen Baustein mit „Exportieren“ speichern, die Datei in einem Texteditor ändern und wieder importieren. So stimmt der Aufbau von selbst.
               </p>
               <h3>Die Datei</h3>
               <ul className="punkte">

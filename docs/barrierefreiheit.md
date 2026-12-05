@@ -1,6 +1,6 @@
 # Barrierefreiheit nach WCAG 2.2
 
-Stand: 13.11.2026 · Prüfung an Version 0.61.0, Maßnahmen in 0.61.1 (Tastatur), 0.61.2 (Darstellung) 0.62.0 (Zeitbegrenzung), 0.64.0 (Unterschrift) und 0.65.0 (Erklärung im Handbuch)
+Stand: 13.11.2026 · Prüfung an Version 0.61.0, Maßnahmen in 0.61.1 (Tastatur), 0.61.2 (Darstellung) 0.62.0 (Zeitbegrenzung), 0.64.0 (Unterschrift), 0.65.0 (Erklärung im Handbuch) und 0.90.0 (Dateiablage)
 
 ## Ziel
 
@@ -36,6 +36,7 @@ Neue Funktionen halten sich an die Punkte „Tastatur“, „Jedes Gerät“ und
 | Hilfe (Handbuch, Rückmeldung geben) in jeder Ansicht an derselben Stelle | 3.2.6 |
 | Zeitbegrenzung: fünf Minuten vor dem Abmelden ein Fenster mit „Angemeldet bleiben“ (`src/sitzung.tsx`); wer mit ungespeicherten Eingaben abgemeldet wird, behält sie und meldet sich im neuen Tab an – ab 0.62.0 | 2.2.1 |
 | Unterschrift ohne Zeichnen: „Unterschrift aus meinem Namen erzeugen“ unter Konto, auch nur mit der Tastatur (`src/unterschriftErzeugen.ts`) – ab 0.64.0 | 2.1.1, 2.5.7 |
+| Dateien hochladen: Hineinziehen ist nie der einzige Weg, jede Ablage hat einen Knopf; Fehler stehen in der Ablage (`role="alert"`), der Stand des Hochladens wird angesagt, der Balken ist ein `progressbar` mit Wert (`src/dateiAblage.tsx`) – ab 0.90.0 | 2.1.1, 2.5.7, 4.1.3 |
 
 ## Offen
 

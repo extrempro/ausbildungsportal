@@ -2,9 +2,9 @@ import { BegleiterSchalter } from '../begleiter';
 import { VaultSchalter } from './GameVault';
 import { melde, rueckfrage } from '../dialoge';
 import { useState } from 'react';
-import type { ChangeEvent } from 'react';
 import { api } from '../api';
 import type { Logos } from '../api';
+import { DateiAblage } from '../dateiAblage';
 import { HandbuchLink } from '../handbuchLink';
 import { TeamsApp } from '../teamsApp';
 
@@ -15,11 +15,8 @@ function LogoFeld({ schema, logo, ersatz, onGeaendert }: { schema: Schema; logo:
   const [meldung, setMeldung] = useState<{ text: string; fehler: boolean } | null>(null);
   const name = schema === 'hell' ? 'helle' : 'dunkle';
 
-  const waehle = (e: ChangeEvent<HTMLInputElement>) => {
-    const datei = e.target.files?.[0];
-    e.target.value = '';
-    if (!datei) return;
-    if (datei.size > MAX) return setMeldung({ text: `Die Datei ist ${Math.round(datei.size / 1024)} KB groß. Erlaubt sind höchstens 150 KB – bitte das Bild verkleinern.`, fehler: true });
+  const waehle = (datei: File) => {
+    setMeldung(null);
     const leser = new FileReader();
     leser.onerror = () => setMeldung({ text: 'Die Datei ließ sich nicht lesen.', fehler: true });
     leser.onload = async () => {
@@ -59,15 +56,18 @@ function LogoFeld({ schema, logo, ersatz, onGeaendert }: { schema: Schema; logo:
           <span>Kein Logo hinterlegt – es wird das Standard-Symbol gezeigt.</span>
         )}
       </div>
-      {meldung && (
-        <p className={`hinweis ${meldung.fehler ? 'fehler' : 'gut'}`} role={meldung.fehler ? 'alert' : 'status'}>
-          {meldung.text}
-        </p>
-      )}
-      <label>
-        {logo ? 'Anderes Bild wählen' : 'Bild wählen'}
-        <input type="file" accept="image/png,image/jpeg,image/webp" onChange={waehle} />
-      </label>
+      <DateiAblage
+        accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+        typen="PNG, JPEG oder WebP"
+        maxBytes={MAX}
+        titel="Bild hierher ziehen"
+        knopf={logo ? 'Anderes Bild wählen' : 'Bild wählen'}
+        hinweis="PNG, JPEG oder WebP · höchstens 150 KB – größere Bilder bitte vorher verkleinern"
+        kompakt
+        wozu={`für die ${name} Darstellung`}
+        fehler={meldung?.fehler ? meldung.text : undefined}
+        onDateien={([d]) => waehle(d)}
+      />
       <p className="leise klein">
         {schema === 'hell' ? 'Für hellen Hintergrund: am besten dunkle Schrift oder ein farbiges Logo.' : 'Für dunklen Hintergrund: am besten die helle oder weiße Fassung des Logos. Ohne eigenes Bild wird das Logo der hellen Darstellung verwendet.'}
       </p>

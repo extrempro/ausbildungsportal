@@ -1,6 +1,6 @@
+import { DateiAblage, DateiZeile } from '../dateiAblage';
 import { Ladefehler, melde } from '../dialoge';
 import { useCallback, useEffect, useState } from 'react';
-import type { ChangeEvent } from 'react';
 import { api, ApiFehler, datum, h, ladeHoch, plusTage } from '../api';
 import { Link, useUngespeichert } from '../router';
 import { HandbuchLink } from '../handbuchLink';
@@ -68,6 +68,8 @@ export function BerichteEinlesen({ azubiId }: { azubiId: number }) {
   const [einreichen, setEinreichen] = useState<Set<string>>(new Set());
   const [fehler, setFehler] = useState<{ text: string; unterschrift?: boolean; ort?: 'einreichen' } | null>(null);
   const [laeuft, setLaeuft] = useState(false);
+  const [pdf, setPdf] = useState<{ name: string; anteil: number; abbruch: AbortController } | null>(null);
+  const [pdfFehler, setPdfFehler] = useState('');
 
   const ladeEntwuerfe = useCallback(
     () =>
@@ -116,12 +118,21 @@ export function BerichteEinlesen({ azubiId }: { azubiId: number }) {
       setLaeuft(false);
     }
   };
-  const waehlePdf = (e: ChangeEvent<HTMLInputElement>) => {
-    const datei = e.target.files?.[0];
-    e.target.value = '';
-    if (!datei) return;
-    if (datei.size > 10 * 1024 * 1024) return setFehler({ text: `Die Datei ist ${Math.round(datei.size / 1024 / 1024)} MB groß. Erlaubt sind höchstens 10 MB – teil sie auf und lies sie nacheinander ein.` });
-    void lies(() => ladeHoch<Stand>(basis, datei, 'application/pdf'));
+  /** PDF hochladen – mit Prozent; danach liest der Dienst „import“ sie (siehe „Berichte werden gelesen“) */
+  const ladePdf = async (datei: File) => {
+    const abbruch = new AbortController();
+    setPdf({ name: datei.name, anteil: 0, abbruch });
+    setPdfFehler('');
+    setFehler(null);
+    setLaeuft(true);
+    try {
+      zeige(await ladeHoch<Stand>(basis, datei, 'application/pdf', { fortschritt: (anteil) => setPdf((x) => (x ? { ...x, anteil } : x)), abbruch: abbruch.signal }));
+    } catch (e) {
+      if (!(e instanceof ApiFehler && e.code === 'abgebrochen')) setPdfFehler(e instanceof Error ? e.message : 'Die PDF wurde nicht hochgeladen.');
+    } finally {
+      setPdf(null);
+      setLaeuft(false);
+    }
   };
   const verwerfe = async () => {
     if (stand?.id) await api('DELETE', `${basis}/${stand.id}`).catch(() => {});
@@ -222,15 +233,26 @@ export function BerichteEinlesen({ azubiId }: { azubiId: number }) {
       {!stand && (
         <section className="karte">
           <h2>PDF hochladen</h2>
-          {dienst === false && (
-            <p className="hinweis" role="note">
-              <strong>PDFs lesen geht gerade nicht:</strong> Der Dienst „import“, der PDFs und Scans liest, läuft in diesem Portal nicht. Das richtet der Betreiber des Portals ein. Den Text einzufügen geht immer.
-            </p>
-          )}
-          <label>
-            PDF wählen (höchstens 10 MB, 40 Seiten)
-            <input type="file" accept="application/pdf" disabled={!dienst || laeuft} onChange={waehlePdf} />
-          </label>
+          <DateiAblage
+            accept="application/pdf,.pdf"
+            typen="PDF"
+            maxBytes={10 * 1024 * 1024}
+            titel="PDF hierher ziehen"
+            knopf="PDF auswählen"
+            hinweis="Nur PDF · höchstens 10 MB, 40 Seiten · größere Hefte aufteilen und nacheinander einlesen"
+            gesperrt={
+              dienst === false ? (
+                <p>
+                  <strong>PDFs lesen geht gerade nicht:</strong> Der Dienst „import“, der PDFs und Scans liest, läuft in diesem Portal nicht. Das richtet der Betreiber des Portals ein. Den Text einzufügen geht immer.
+                </p>
+              ) : undefined
+            }
+            beschaeftigt={dienst === null || laeuft}
+            fehler={pdfFehler || undefined}
+            onDateien={([d]) => void ladePdf(d)}
+          >
+            {pdf && <DateiZeile name={pdf.name} stand={pdf.anteil < 1 ? 'Wird hochgeladen …' : 'Wird an die Texterkennung gegeben …'} anteil={pdf.anteil} entfernen="Hochladen abbrechen" onEntfernen={() => pdf.abbruch.abort()} />}
+          </DateiAblage>
           <p className="leise klein">Handschrift liest die Texterkennung oft nur teilweise. Die Originalseite hängt danach am Bericht – du verbesserst den Text im Entwurf.</p>
           <h2>Oder Text einfügen</h2>
           <label>
