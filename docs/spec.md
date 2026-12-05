@@ -1,6 +1,6 @@
 # Spezifikation Ausbildungsportal
 
-Stand: Version 0.88.0 · 02.12.2026
+Stand: Version 0.89.0 · 05.12.2026
 
 Diese Datei beschreibt in einem Dokument, **was** das Portal kann (Funktionen), **womit** es arbeitet (Datenmodell) und **wo** man es bedient (Screens). Einzelheiten stehen an anderer Stelle:
 
@@ -223,7 +223,7 @@ Pfade des eigenen Routers (`src/App.tsx`). Navigation: ab 1024 px Kopfzeile mit 
 
 | Pfad | Seite | Inhalt |
 | --- | --- | --- |
-| `/anmelden`, `/super` | Anmelden | Microsoft-Anmeldung; `/super` lokal für den Super-Admin |
+| `/anmelden`, `/super` | Anmelden | links Bild des Portals (Pinnwand), rechts Microsoft-Anmeldung mit Logo des Betriebs; Hinweise bei Fehlern, nach dem Abmelden (`?abgemeldet=1`, danach aus der Adresse entfernt) und bei abgelaufener Sitzung; `/super` lokal für den Super-Admin |
 | `/konto` | Konto | Unterschrift, Profilbild, Darstellung, Benachrichtigungen, Kalender-Abo, Ausbildungsdaten, angemeldete Geräte |
 | `/handbuch` | Handbuch | Kapitel je Rolle, Suche, Lesemodus, Führung neu starten |
 | `/versionen` | Versionshinweise | Änderungen je Version |

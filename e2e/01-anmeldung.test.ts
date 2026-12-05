@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { ADMIN, ANNA, BEN, mitFoto, oeffne, PETRA, startePortal, text } from './hilfe';
+import { ADMIN, ANNA, BEN, mitFoto, oeffne, PETRA, startePortal, text, ueberlauf } from './hilfe';
 import type { Grunddaten, Portal } from './hilfe';
 
 let p: Portal;
@@ -96,8 +96,19 @@ test(
     await s.click('.menue.ich .menue-knopf');
     await s.click('button:has-text("Abmelden"), a:has-text("Abmelden")');
     await s.waitForSelector('summary:has-text("Entwicklung")');
+    // die Anmeldeseite sagt, dass die Sitzung beendet ist – der Hinweis steht danach nicht mehr in der Adresse
+    await s.locator('h2:has-text("Du bist abgemeldet")').waitFor();
+    await s.locator('[role=status]:has-text("Deine Sitzung im Ausbildungsportal ist beendet")').waitFor();
+    assert.equal(new URL(s.url()).search, '', 'Hinweis aus der Adresse entfernt');
     await s.goto(`${p.url}/berichtsheft`);
     await s.waitForSelector('summary:has-text("Entwicklung")');
+    await s.locator('h2:has-text("Anmelden")').waitFor();
+
+    // am Handy: das Bild als Band über der Anmeldung, nichts läuft waagerecht über; Fehler aus der Anmeldung steht an der Stelle
+    const handy = await p.leer({ breite: 390, hoehe: 844 });
+    await handy.goto(`${p.url}/anmelden?fehler=kein_zugang`);
+    await handy.locator('[role=alert]:has-text("Kein Zugang")').waitFor();
+    assert.equal(await ueberlauf(handy), 0);
     assert.deepEqual(p.probleme, [], 'keine Fehler in der Konsole');
   }),
 );

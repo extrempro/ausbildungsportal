@@ -11,6 +11,10 @@
   --c-border: #e2e8f0;
   --c-accent: #2563eb;
   --c-accent-soft: #eff6ff;
+  /* dunkle Fläche links auf der Anmeldeseite – in beiden Darstellungen gleich */
+  --c-anmelde-flaeche: #1e1b4b;
+  --c-anmelde-text: #ffffff;
+  --c-anmelde-leise: #c7d2fe;
   --c-on-accent: #ffffff;
   --c-chip: #f1f5f9;
   --c-code: #f1f5f9;
@@ -40,6 +44,9 @@ html.dark {
   --c-border: #334155;
   --c-accent: #60a5fa;
   --c-accent-soft: #172554;
+  --c-anmelde-flaeche: #1e1b4b;
+  --c-anmelde-text: #ffffff;
+  --c-anmelde-leise: #c7d2fe;
   --c-on-accent: #0f172a;
   --c-chip: #0f172a;
   --c-code: #0f172a;
@@ -1904,18 +1911,182 @@ a.kachel:hover {
   font-weight: 600;
 }
 
+/* Anmeldeseite: links das Bild auf dunkler Fläche, rechts die Anmeldung; unter 820 px rückt das Bild als Band darüber */
+.anmelde-seite {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  background: var(--c-bg);
+}
+
+.anmelde-seite-bild {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 36px 40px 40px;
+  overflow: hidden;
+  background: var(--c-anmelde-flaeche);
+  color: var(--c-anmelde-text);
+}
+
+.anmelde-marke {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.anmelde-bild-rahmen {
+  align-self: center;
+  width: min(520px, 92%);
+}
+
+.anmelde-bild {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.anmelde-wiege {
+  transform-box: view-box;
+  animation: anmelde-wiege 5.6s ease-in-out infinite;
+}
+
+.anmelde-wiege2 {
+  animation-duration: 7s;
+  animation-delay: -2s;
+}
+
+@keyframes anmelde-wiege {
+  0%,
+  100% {
+    transform: rotate(3deg);
+  }
+
+  50% {
+    transform: rotate(-3deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anmelde-wiege {
+    animation: none;
+  }
+}
+
+.anmelde-leitsatz {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 460px;
+}
+
+.anmelde-leitsatz p {
+  margin: 0;
+  font-size: 15px;
+  color: var(--c-anmelde-leise);
+}
+
+.anmelde-leitsatz .anmelde-leitsatz-gross {
+  font-size: 26px;
+  line-height: 1.2;
+  font-weight: 800;
+  color: var(--c-anmelde-text);
+}
+
+.anmelde-haupt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 40px 24px max(28px, var(--rand-unten));
+}
+
+.anmelde-karte {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.anmelde-karte .hinweis {
+  margin: 0;
+}
+
+.anmelde-karte p {
+  margin: 0;
+}
+
 .anmelde-logo {
   display: block;
   max-width: 220px;
   max-height: 72px;
-  margin: 0 0 20px;
   object-fit: contain;
 }
 
-.anmelde-logo.symbol {
-  width: 56px;
-  height: 56px;
-  border-radius: 14px;
+.anmelde-titel {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.15;
+}
+
+.anmelde-unter {
+  margin-top: 4px;
+  color: var(--c-muted);
+}
+
+.anmelde-h2 {
+  margin: 6px 0 0;
+  font-size: 20px;
+}
+
+.anmelde-knopf {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+}
+
+.anmelde-formular {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.anmelde-fuss {
+  max-width: 420px;
+  text-align: center;
+}
+
+@media (max-width: 820px) {
+  .anmelde-seite {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+
+  .anmelde-seite-bild {
+    gap: 12px;
+    padding: 16px 20px;
+  }
+
+  .anmelde-bild-rahmen {
+    width: min(300px, 88%);
+  }
+
+  .anmelde-leitsatz {
+    display: none;
+  }
+
+  .anmelde-haupt {
+    justify-content: flex-start;
+    padding-top: 28px;
+  }
 }
 
 .logo-vorschau {

@@ -40,6 +40,8 @@ Regeln dazu:
 
 **Ausnahme Pflanzenregal:** Die Pflanzen im Game Vault (`src/vault/pflanzen.tsx`) haben eigene Farben `--pf-…` (Blätter, Blüten, Topf je Seltenheit), das Regal `--vault-…` (Wand, Holz, hell und dunkel), Tropfen, Funken und die Pokale aus Duellen (`.pokal-…`, `src/vault/pokale.tsx`) feste Farben. Sie gelten nur dort.
 
+**Ausnahme Anmeldeseite:** Das Bild der Pinnwand (`src/anmeldeBild.tsx`) hat feste Farben, weil es in beiden Darstellungen auf derselben dunklen Fläche steht (`--c-anmelde-flaeche`, `--c-anmelde-text`, `--c-anmelde-leise`).
+
 **Ausnahme Begleiter:** Die fünf Figuren des Begleiters (`src/begleiter/figuren.tsx`) haben eigene Farben `--bf-…` (Fell, Bauch, Schnabel, Zubehör …), festgelegt an `.bf` und für dunkel an `html.dark .bf`. Sie gelten nur innerhalb der Figur. Neue Figuren oder Teile werden selbst gezeichnet (SVG, Strichstärke wie die vorhandenen) und nehmen diese Variablen.
 
 ## Schrift und Abstände
