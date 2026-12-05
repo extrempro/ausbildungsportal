@@ -1,5 +1,11 @@
 # Änderungen
 
+## [0.91.1] – 2026-12-05
+
+### Behoben
+
+- **Kopfzeile am PC:** Der hervorgehobene Menüpunkt hat mehr Luft um Symbol und Wort. Der gelbe Strich steht jetzt frei unter dem Wort statt daran zu kleben und ist bei jedem Punkt gleich lang.
+
 ## [0.91.0] – 2026-12-05
 
 ### Geändert
