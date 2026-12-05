@@ -1,5 +1,11 @@
 # Änderungen
 
+## [0.91.2] – 2026-12-05
+
+### Behoben
+
+- **Kopfzeile am PC:** Zwischen den Menüpunkten ist jetzt eine kleine Lücke. Der hervorgehobene und der gerade überfahrene Punkt stoßen nicht mehr aneinander. Der Trennstrich hinter dem Zeichen des Portals ist jetzt in der Farbe der Kopfzeile statt hellgrau.
+
 ## [0.91.1] – 2026-12-05
 
 ### Behoben
