@@ -177,10 +177,15 @@ export function App() {
   // `still`: Nachfragen im laufenden Betrieb – ein Fehler (z. B. kurz kein Netz) meldet dabei niemanden ab
   // abgelaufen, während ungespeicherte Eingaben auf der Seite stehen: Seite stehen lassen, nicht gleich zur Anmeldung
   const [abgemeldet, setAbgemeldet] = useState(false);
+  // Sitzung abgelaufen, während das Portal offen war: Die Anmeldeseite sagt es dazu
+  const [abgelaufen, setAbgelaufen] = useState(false);
+  const kontoDa = useRef(false);
   const hole = useCallback(async (still: boolean) => {
     try {
       const r = await api<{ konto: Konto; version: string; lernen?: boolean; vault?: boolean; anleitungen?: string | null; planer?: string | null; profilbild?: boolean }>('GET', '/api/ich');
       setKonto(r.konto);
+      kontoDa.current = true;
+      setAbgelaufen(false);
       setProfilbild(r.profilbild === true);
       setLernen(r.lernen === true);
       setVault(r.vault === true);
@@ -194,7 +199,11 @@ export function App() {
   const lade = useCallback(() => hole(false), [hole]);
 
   useEffect(() => {
-    setzeAbmeldung(() => (hatUngespeichertes() ? setAbgemeldet(true) : setKonto(null)));
+    setzeAbmeldung(() => {
+      if (hatUngespeichertes()) return setAbgemeldet(true);
+      if (kontoDa.current) setAbgelaufen(true);
+      setKonto(null);
+    });
     void lade();
     api<Logos>('GET', '/api/branding').then(setLogos, () => {});
   }, [lade]);
@@ -329,7 +338,7 @@ export function App() {
       window.location.replace(`/teams/app?ziel=${encodeURIComponent(pfad)}`);
       return null;
     }
-    return <Anmelden superAdmin={pfad === '/super'} />;
+    return <Anmelden superAdmin={pfad === '/super'} abgelaufen={abgelaufen} />;
   }
 
   // Schalter in der Kopfzeile: wechselt fest auf hell oder dunkel; „automatisch“ gibt es unter Konto
@@ -346,8 +355,10 @@ export function App() {
     // in der Teams-App zurück zum Einstieg – dort steht „Wieder anmelden“
     if (eingebettet()) return window.location.replace('/teams/app?abgemeldet=1');
     const ziel = konto.rolle === 'admin' ? '/super' : '/anmelden';
+    kontoDa.current = false;
+    setAbgelaufen(false);
     setKonto(null);
-    geheZu(ziel);
+    geheZu(`${ziel}?abgemeldet=1`);
   };
 
   if (konto.passwortWechsel) {
@@ -768,6 +779,7 @@ export function App() {
           }}
           onVerwerfen={() => {
             setAbgemeldet(false);
+            setAbgelaufen(true);
             setKonto(null);
           }}
         />

@@ -1,5 +1,12 @@
 # Änderungen
 
+## [0.89.0] – 2026-12-05
+
+### Geändert
+
+- **Neue Anmeldeseite:** Links steht auf dunkler Fläche eine Pinnwand mit Wochenplan, Berichtsheft, Urlaubszettel, Glocke, Karteikarte und einer Checkliste zur Prüfung, darunter „Deine Ausbildung an einem Ort.“ Rechts steht die Anmeldung, darüber das Logo des Betriebs, wenn eines hinterlegt ist. Am Handy rückt das Bild als Band über die Anmeldung. Bei „Bewegung reduzieren“ steht das Bild still.
+- **Hinweise beim Anmelden:** Nach dem Abmelden steht „Du bist abgemeldet“ da – mit dem Hinweis, sich an gemeinsam genutzten Geräten auch bei Microsoft abzumelden. Ist die Sitzung abgelaufen, während das Portal offen war, sagt die Anmeldeseite das ebenfalls.
+
 ## [0.88.0] – 2026-12-02
 
 ### Neu
