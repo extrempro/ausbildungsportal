@@ -3219,8 +3219,21 @@ td.aktion {
   }
 
   .leiste .leiste-innen {
+    column-gap: 16px;
     padding-top: 4px;
     padding-bottom: 4px;
+  }
+
+  /* zwischen den Menüpunkten eine kleine Lücke: hervorgehobener und überfahrener Punkt stoßen nicht aneinander */
+  .leiste .haupt-nav {
+    gap: 4px;
+  }
+
+  /* dafür etwas weniger Abstand hinter dem Zeichen; der Trennstrich in der Farbe der Kopfzeile statt hellgrau */
+  .leiste .marke {
+    margin-right: 0;
+    padding-right: 16px;
+    border-right-color: var(--c-kopf-aktiv);
   }
 
   .leiste .haupt-nav > a[aria-current='page']::after,
