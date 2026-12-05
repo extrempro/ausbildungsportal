@@ -1,5 +1,12 @@
 # Änderungen
 
+## [0.91.1] – 2026-12-05
+
+### Behoben
+
+- **Kopfzeile am PC:** Der hervorgehobene Menüpunkt hat mehr Luft um Symbol und Wort. Der gelbe Strich steht jetzt frei unter dem Wort statt daran zu kleben und ist bei jedem Punkt gleich lang.
+- **Kopfzeile bei Ausbildungsbeauftragten:** Das lange Wort „Ausbildungsbeauftragte“ unter dem Namen bricht jetzt in zwei Zeilen um. Vorher konnte die Navigation bei breiten Fenstern unter die Knöpfe rechts rutschen und „Rückmeldung geben“ verdecken.
+
 ## [0.91.0] – 2026-12-05
 
 ### Geändert

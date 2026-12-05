@@ -3203,16 +3203,37 @@ td.aktion {
 
 /* der aktive Bereich: ein gelber Strich darunter – wie die Quaste am Hut im Zeichen des Portals */
 @media (min-width: 1024px) {
+  /* Luft um Symbol und Wort – unten etwas mehr, damit der Strich frei unter dem Wort steht */
+  .leiste .haupt-nav > a,
+  .leiste .haupt-nav .menue-knopf {
+    gap: 3px;
+    min-height: 52px;
+    padding: 5px 10px 9px;
+  }
+
+  /* „Ausbildungsbeauftragte“ ist lang: In der Kopfzeile bricht es an der Trennstelle um, statt der Navigation den Platz zu nehmen */
+  .leiste .ich-name small {
+    max-width: 7.5em;
+    line-height: 1.2;
+    white-space: normal;
+  }
+
+  .leiste .leiste-innen {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+
   .leiste .haupt-nav > a[aria-current='page']::after,
   .leiste .haupt-nav .menue-knopf.aktiv::after {
     content: '';
     position: absolute;
-    right: 30%;
     bottom: 3px;
-    left: 30%;
+    left: 50%;
+    width: 22px;
     height: 3px;
     border-radius: 2px;
     background: var(--c-kopf-strich);
+    transform: translateX(-50%);
   }
 }
 
