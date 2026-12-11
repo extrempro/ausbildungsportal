@@ -98,9 +98,10 @@ function sitzungsAntwort(k: Kontext, a: Anfrage, b: BenutzerZeile, antwort: Antw
 
 /**
  * Konto zu einer Microsoft-Anmeldung: über die Objekt-ID – bei der ersten Anmeldung über den Anmeldenamen, dann fest an die
- * Objekt-ID gebunden. Ein geänderter Anmeldename in Entra wird nachgezogen. Gilt für die Anmeldung im Browser und in Teams.
+ * Objekt-ID gebunden. Ein geänderter Anmeldename in Entra wird nachgezogen, ebenso der Anzeigename (Entra ist dafür die Quelle –
+ * z. B. nach einer Heirat). Gilt für die Anmeldung im Browser und in Teams.
  */
-function entraKonto(db: DB, jetzt: Date, wer: { oid: string; anmeldename: string }): { b: BenutzerZeile } | { fehler: 'kein_zugang' | 'gesperrt' } {
+function entraKonto(db: DB, jetzt: Date, wer: { oid: string; anmeldename: string; name?: string }): { b: BenutzerZeile } | { fehler: 'kein_zugang' | 'gesperrt' } {
   let b = db.prepare("SELECT * FROM benutzer WHERE anmeldung = 'entra' AND entra_oid = ?").get(wer.oid) as BenutzerZeile | undefined;
   if (!b) {
     // erste Anmeldung: vorab angelegtes Konto über den Anmeldenamen finden und fest an die Objekt-ID binden
@@ -125,7 +126,20 @@ function entraKonto(db: DB, jetzt: Date, wer: { oid: string; anmeldename: string
     protokolliere(db, jetzt, 'konto', 'anmeldung_fehlgeschlagen', null, b, 'Konto gesperrt');
     return { fehler: 'gesperrt' };
   }
+  const name = entraAnzeigename(wer.name);
+  if (name && name !== b.anzeigename) {
+    // Unterschriften unter alten Berichten tragen eine Kopie des Namens (bericht_signatur) und bleiben unverändert
+    db.prepare('UPDATE benutzer SET anzeigename = ? WHERE id = ?').run(name, b.id);
+    protokolliere(db, jetzt, 'konto', 'konto_geaendert', b, b, `Anzeigename laut Entra jetzt ${name}`);
+    b = { ...b, anzeigename: name };
+  }
   return { b };
+}
+
+/** Anzeigename aus Microsoft: ohne Steuerzeichen, Leerraum zusammengezogen, höchstens 120 Zeichen; leer, wenn nichts Brauchbares kommt */
+export function entraAnzeigename(x: unknown): string {
+  if (typeof x !== 'string') return '';
+  return x.replace(/[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ').trim().slice(0, 120);
 }
 
 // ---------- Konten ----------

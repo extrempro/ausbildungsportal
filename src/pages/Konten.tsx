@@ -278,7 +278,7 @@ export function Konten({ ich }: { ich: Konto }) {
             <p className="leise klein">
               {lokal
                 ? 'Weitere Super-Admins melden sich lokal mit Passwort an und verwalten ausschließlich Konten.'
-                : 'Der Anmeldename muss so geschrieben sein wie in Microsoft Entra („User principal name“). Bei der ersten Anmeldung wird das Konto fest mit dem Microsoft-Konto verknüpft.'}
+                : 'Der Anmeldename muss so geschrieben sein wie in Microsoft Entra („User principal name“). Bei der ersten Anmeldung wird das Konto fest mit dem Microsoft-Konto verknüpft, und der Anzeigename kommt dann aus Microsoft.'}
             </p>
           </>
         )}

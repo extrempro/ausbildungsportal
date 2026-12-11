@@ -96,7 +96,9 @@ export function MehrereKonten({ ich, rollen, suche, onAngelegt }: { ich: Konto; 
     const abt = mitAbteilung && r === 'beauftragter' ? (w.abteilung ?? abteilung) : '';
     const gefunden = !z.adresse && suche ? treffer[z.name] : undefined;
     const konto = z.adresse || w.konto || (gefunden?.length === 1 ? gefunden[0].anmeldename : '');
-    return { ...z, i, w, rolle: r, abteilung: abt, konto, gefunden };
+    // kommt das Konto aus der Suche, gilt der Name aus Microsoft – so, wie er auch bei jeder Anmeldung übernommen wird
+    const ausEntra = gefunden?.find((t) => t.anmeldename === konto)?.anzeigename ?? '';
+    return { ...z, i, w, rolle: r, abteilung: abt, konto, gefunden, anzeigename: ausEntra || z.name };
   });
 
   // Suche in Microsoft für Namen ohne Adresse – kurz nach dem Tippen, jeder Name nur einmal
@@ -119,7 +121,7 @@ export function MehrereKonten({ ich, rollen, suche, onAngelegt }: { ich: Konto; 
     return () => window.clearTimeout(t);
   }, [zeilen, suche, zuViele]);
 
-  const anfrage = wirksam.map((z) => ({ anzeigename: z.name, anmeldename: z.konto, rolle: z.rolle, abteilung: z.abteilung ? Number(z.abteilung) : null, als }));
+  const anfrage = wirksam.map((z) => ({ anzeigename: z.anzeigename, anmeldename: z.konto, rolle: z.rolle, abteilung: z.abteilung ? Number(z.abteilung) : null, als }));
   const anfrageText = JSON.stringify(anfrage);
 
   // Prüfen auf dem Server, sobald sich etwas ändert – speichert nichts
@@ -169,7 +171,7 @@ export function MehrereKonten({ ich, rollen, suche, onAngelegt }: { ich: Konto; 
     try {
       const r = await api<{ zeilen: Pruefung[]; angelegt: number }>('POST', '/api/konten/mehrere', { zeilen: anfrage });
       const angelegt = r.zeilen.flatMap((p, i) => (p.status === 'angelegt' && p.konto ? [{ konto: p.konto, rolle: wirksam[i].rolle, abteilung: abteilungName(wirksam[i].abteilung) }] : []));
-      const uebersprungen = r.zeilen.flatMap((p, i) => (p.status === 'angelegt' ? [] : [{ name: wirksam[i].name || wirksam[i].konto || `Zeile ${i + 1}`, grund: !wirksam[i].konto ? 'kein Anmeldename' : p.status === 'vorhanden' ? 'gibt es schon' : (p.grund ?? 'Fehler') }]));
+      const uebersprungen = r.zeilen.flatMap((p, i) => (p.status === 'angelegt' ? [] : [{ name: wirksam[i].anzeigename || wirksam[i].konto || `Zeile ${i + 1}`, grund: !wirksam[i].konto ? 'kein Anmeldename' : p.status === 'vorhanden' ? 'gibt es schon' : (p.grund ?? 'Fehler') }]));
       setErgebnis({ angelegt, uebersprungen });
       // nur die übersprungenen Zeilen bleiben zum Korrigieren stehen
       const roh = text.split(/\r?\n/).filter((z) => z.trim());
@@ -343,7 +345,8 @@ export function MehrereKonten({ ich, rollen, suche, onAngelegt }: { ich: Konto; 
                         {i + 1}
                       </td>
                       <td className="kopf mehrere-name">
-                        <strong>{z.name || '(ohne Name)'}</strong>
+                        <strong>{z.anzeigename || '(ohne Name)'}</strong>
+                        {z.anzeigename !== z.name && z.name && <span className="leise klein"> (eingegeben: {z.name})</span>}
                       </td>
                       <td data-label="Microsoft-Konto">
                         {z.adresse ? (

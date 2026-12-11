@@ -1,6 +1,6 @@
 # Spezifikation Ausbildungsportal
 
-Stand: Version 0.92.0 · 11.12.2026
+Stand: Version 0.93.0 · 11.12.2026
 
 Diese Datei beschreibt in einem Dokument, **was** das Portal kann (Funktionen), **womit** es arbeitet (Datenmodell) und **wo** man es bedient (Screens). Einzelheiten stehen an anderer Stelle:
 
@@ -30,13 +30,13 @@ Eine Installation gehört zu **einem** Ausbildungsbetrieb. Das Portal führt Aus
 
 ### Anmeldung und Konten
 
-- Anmeldung über Microsoft Entra ID (OpenID Connect mit PKCE, `state`, `nonce`); Zugang nur mit vorher angelegtem Konto. Rollen kommen aus dem Portal, nicht aus Entra.
+- Anmeldung über Microsoft Entra ID (OpenID Connect mit PKCE, `state`, `nonce`); Zugang nur mit vorher angelegtem Konto. Rollen kommen aus dem Portal, nicht aus Entra. Anmeldename und Anzeigename kommen aus Entra und werden bei jeder Anmeldung (Browser und Teams) angeglichen, mit Eintrag im Protokoll; Unterschriften unter Berichten behalten den Namen von damals.
 - Super-Admin lokal unter `/super`: Passwort mindestens 14 Zeichen, nach fünf Fehlversuchen 15 Minuten Pause.
 - Sitzung: Ende nach 8 Stunden ohne Anfrage, spätestens nach 24 Stunden; fünf Minuten vorher eine Warnung mit „Angemeldet bleiben“. Wer mit ungespeicherten Eingaben abgemeldet wird, meldet sich im neuen Tab an und speichert danach.
 - Angemeldete Geräte (unter „Konto“, jede Rolle): die eigenen Sitzungen mit Browser und System, Beginn und letzter Anfrage; andere Geräte einzeln oder alle auf einmal abmelden. Niemand sieht die Geräte anderer.
 - Konten anlegen, ändern, sperren, löschen: Ausbilder für Azubis und Beauftragte, Super-Admin für alle. Gesamtsicht für einzelne Ausbilder (alle Azubis). Letzte Anmeldung sieht nur der Super-Admin.
 - **Mehrere Konten auf einmal** (Ausbilder, Super-Admin): bis zu 50 Microsoft-Konten aus eingefügten Zeilen (Name und Anmeldename, auch aus Excel). Vorschau mit Prüfung je Zeile (`POST /api/konten/mehrere` mit `pruefen`, speichert nichts); Rolle und – nur Ausbilder, nur für Ausbildungsbeauftragte – Abteilung (Beauftragte oder Stellvertretung) als Vorgabe, je Zeile änderbar. Fehlerhafte, doppelte und vorhandene Zeilen werden übersprungen; jede gültige Zeile wird für sich gespeichert, Konto und Abteilung zusammen. Abteilungen, deren Personen der Ausbilder nicht ändern darf, sind gesperrt. Super-Admins nur einzeln.
-- **Suche in Microsoft** (freiwillig, `ENTRA_SUCHE`): beim Anlegen mehrerer Konten genügt der Name; das Portal sucht als Anwendung (`User.ReadBasic.All`) in Entra, ohne Gäste und abgeschaltete Konten, genaue Namen zuerst, höchstens fünf Treffer. Mehrere Treffer wählt die Person aus. Gespeichert wird von der Suche nichts.
+- **Suche in Microsoft** (freiwillig, `ENTRA_SUCHE`): beim Anlegen mehrerer Konten genügt der Name; das Portal sucht als Anwendung (`User.ReadBasic.All`) in Entra, ohne Gäste und abgeschaltete Konten, genaue Namen zuerst, höchstens fünf Treffer. Mehrere Treffer wählt die Person aus; der Anzeigename kommt dann aus Entra. Gespeichert wird von der Suche nichts.
 - Konto-Seite: Unterschrift zeichnen oder aus dem Namen erzeugen, Profilbild aus Microsoft 365 (wenn eingeschaltet), Darstellung hell/dunkel, Hinweis auf neue Versionen, Benachrichtigungen, Kalender-Abo, eigene Ausbildungsdaten.
 
 ### Ausbildungsplan

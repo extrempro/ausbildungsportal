@@ -69,6 +69,8 @@ function teil<T>(s: string, was: string): T {
 export interface TeamsPerson {
   oid: string;
   anmeldename: string;
+  /** Anzeigename aus dem Token (Claim „name“), leer, wenn er fehlt */
+  name: string;
 }
 
 /** Prüft das Token von Teams; wirft TeamsSsoFehler mit verständlicher Meldung. */
@@ -94,5 +96,5 @@ export async function pruefeTeamsToken(token: string, e: { tenantId: string; cli
   const oid = typeof p.oid === 'string' ? p.oid : '';
   if (!oid) throw new TeamsSsoFehler('Dem Token fehlt die Objekt-ID der Person.');
   const anmeldename = String(p.preferred_username ?? p.upn ?? '').toLowerCase();
-  return { oid, anmeldename };
+  return { oid, anmeldename, name: typeof p.name === 'string' ? p.name : '' };
 }
