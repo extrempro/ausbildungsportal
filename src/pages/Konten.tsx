@@ -5,6 +5,7 @@ import { api, ROLLE_TEXT, zeit } from '../api';
 import type { Konto, Rolle } from '../api';
 import { Icon } from '../icons';
 import { HandbuchLink } from '../handbuchLink';
+import { MehrereKonten } from './KontenMehrere';
 
 const HILFE = 'konten-hilfe';
 function hilfeOffen(): boolean {
@@ -18,6 +19,8 @@ function hilfeOffen(): boolean {
 interface Antwort {
   konten: Konto[];
   rollen: Rolle[];
+  /** Suche nach Personen in Microsoft beim Anlegen mehrerer Konten eingerichtet? */
+  suche: boolean;
 }
 
 export function Konten({ ich }: { ich: Konto }) {
@@ -27,6 +30,7 @@ export function Konten({ ich }: { ich: Konto }) {
   const [rolle, setRolle] = useState<Rolle>('azubi');
   const [hilfe, setHilfe] = useState(hilfeOffen);
   const [meldung, setMeldung] = useState('');
+  const [mehrere, setMehrere] = useState(false);
   const schalteHilfe = () => {
     setHilfe(!hilfe);
     try {
@@ -224,40 +228,60 @@ export function Konten({ ich }: { ich: Konto }) {
       </section>
 
       <section className="karte">
-        <h2>Neues Konto</h2>
-        <form className="reihe" onSubmit={anlegen}>
-          <label>
-            Rolle
-            <select value={rolle} onChange={(e) => setRolle(e.target.value as Rolle)}>
-              {(daten?.rollen ?? ['azubi']).map((r) => (
-                <option key={r} value={r}>
-                  {ROLLE_TEXT[r]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {lokal ? 'Benutzername (lokal)' : 'Microsoft-Anmeldename'}
-            <input
-              key={lokal ? 'lokal' : 'entra'}
-              name="anmeldename"
-              type={lokal ? 'text' : 'email'}
-              placeholder={lokal ? 'z. B. vertretung' : 'vorname.nachname@firma.de'}
-              autoCapitalize="none"
-              required
-            />
-          </label>
-          <label>
-            Anzeigename
-            <input name="anzeigename" placeholder="Vorname Nachname" maxLength={120} required />
-          </label>
-          <button className="knopf">Konto anlegen</button>
-        </form>
-        <p className="leise klein">
-          {lokal
-            ? 'Weitere Super-Admins melden sich lokal mit Passwort an und verwalten ausschließlich Konten.'
-            : 'Der Anmeldename muss so geschrieben sein wie in Microsoft Entra („User principal name“). Bei der ersten Anmeldung wird das Konto fest mit dem Microsoft-Konto verknüpft.'}
-        </p>
+        <div className="karte-kopf neue-konten-kopf">
+          <h2>{mehrere ? 'Neue Konten' : 'Neues Konto'}</h2>
+          <div role="group" aria-label="Wie viele Personen anlegen?" className="umschalter">
+            <button type="button" aria-pressed={!mehrere} onClick={() => setMehrere(false)}>
+              Eine Person
+            </button>
+            <button type="button" aria-pressed={mehrere} onClick={() => setMehrere(true)}>
+              Mehrere Personen
+            </button>
+          </div>
+        </div>
+        {mehrere && (
+          <p className="leise klein">
+            Mehrere Azubis oder Ausbildungsbeauftragte in einem Rutsch anlegen. <HandbuchLink kapitel="mehrere-konten">Mehrere Konten anlegen</HandbuchLink>
+          </p>
+        )}
+        {mehrere && daten && <MehrereKonten ich={ich} rollen={daten.rollen} suche={daten.suche} onAngelegt={() => void lade()} />}
+        {!mehrere && (
+          <>
+            <form className="reihe" onSubmit={anlegen}>
+              <label>
+                Rolle
+                <select value={rolle} onChange={(e) => setRolle(e.target.value as Rolle)}>
+                  {(daten?.rollen ?? ['azubi']).map((r) => (
+                    <option key={r} value={r}>
+                      {ROLLE_TEXT[r]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                {lokal ? 'Benutzername (lokal)' : 'Microsoft-Anmeldename'}
+                <input
+                  key={lokal ? 'lokal' : 'entra'}
+                  name="anmeldename"
+                  type={lokal ? 'text' : 'email'}
+                  placeholder={lokal ? 'z. B. vertretung' : 'vorname.nachname@firma.de'}
+                  autoCapitalize="none"
+                  required
+                />
+              </label>
+              <label>
+                Anzeigename
+                <input name="anzeigename" placeholder="Vorname Nachname" maxLength={120} required />
+              </label>
+              <button className="knopf">Konto anlegen</button>
+            </form>
+            <p className="leise klein">
+              {lokal
+                ? 'Weitere Super-Admins melden sich lokal mit Passwort an und verwalten ausschließlich Konten.'
+                : 'Der Anmeldename muss so geschrieben sein wie in Microsoft Entra („User principal name“). Bei der ersten Anmeldung wird das Konto fest mit dem Microsoft-Konto verknüpft.'}
+            </p>
+          </>
+        )}
       </section>
 
       <div className="karte tabelle-rahmen">

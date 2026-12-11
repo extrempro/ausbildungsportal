@@ -65,6 +65,8 @@ test('die Rechtetabelle der Routen entspricht dem Kontext-Dokument', () => {
     'PUT /api/ich/versionshinweis': 'alle',
     'GET /api/konten': 'admin,ausbilder',
     'POST /api/konten': 'admin,ausbilder',
+    'POST /api/konten/mehrere': 'admin,ausbilder',
+    'POST /api/konten/suche': 'admin,ausbilder',
     'PATCH /api/konten/:id': 'admin,ausbilder',
     'POST /api/konten/:id/entra-loesen': 'admin,ausbilder',
     'POST /api/konten/:id/passwort-zuruecksetzen': 'admin',

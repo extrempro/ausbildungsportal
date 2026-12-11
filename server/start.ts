@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { ersterStart } from './api';
-import { erzeugeGraph, uebernimmTeamsAusEnv } from './teams';
+import { graphZugang, uebernimmTeamsAusEnv } from './teams';
 import { microsoftSchluessel } from './teams-sso';
 import type { Kontext } from './api';
 import type { Config } from './config';
@@ -31,7 +31,7 @@ export function appVersion(): string {
 export async function erzeugeKontext(
   db: DB,
   cfg: Config,
-  optionen: { log?: (t: string) => void; jetzt?: () => Date; entra?: Entra | null; sende?: Kontext['sende']; mail?: Kontext['mail']; graph?: Kontext['graph']; teamsSchluessel?: Kontext['teamsSchluessel'] } = {},
+  optionen: { log?: (t: string) => void; jetzt?: () => Date; entra?: Entra | null; sende?: Kontext['sende']; mail?: Kontext['mail']; graph?: Kontext['graph']; graphLesen?: Kontext['graphLesen']; teamsSchluessel?: Kontext['teamsSchluessel'] } = {},
 ): Promise<Kontext> {
   const jetzt = optionen.jetzt ?? (() => new Date());
   const entra =
@@ -47,6 +47,8 @@ export async function erzeugeKontext(
               profilbild: cfg.entraProfilbild,
             })
         : null;
+  const graph = cfg.entra ? graphZugang(cfg.entra) : null;
+  const ohneEntra = () => Promise.reject(new Error('Die Anmeldung mit Microsoft ist nicht eingerichtet'));
   const k: Kontext = {
     db,
     cfg,
@@ -59,7 +61,8 @@ export async function erzeugeKontext(
     gemeldeteHerkunft: new Set(),
     mail: optionen.mail ?? ((m) => (cfg.smtp ? sendeMail(cfg.smtp, m, jetzt()) : Promise.reject(new MailFehler('Der Mailversand ist nicht eingerichtet')))),
     teamsSchluessel: optionen.teamsSchluessel ?? (cfg.entra ? microsoftSchluessel(cfg.entra.tenantId) : async () => null),
-    graph: optionen.graph ?? (cfg.entra ? erzeugeGraph(cfg.entra) : () => Promise.reject(new Error('Die Anmeldung mit Microsoft ist nicht eingerichtet'))),
+    graph: optionen.graph ?? graph?.senden ?? ohneEntra,
+    graphLesen: optionen.graphLesen ?? graph?.lesen ?? ohneEntra,
     sende:
       optionen.sende ??
       (async (url, body) => {

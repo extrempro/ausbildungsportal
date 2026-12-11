@@ -473,6 +473,55 @@ const GLOCKE = (rolle: Rolle): Kapitel => ({
   ),
 });
 
+const MEHRERE_KONTEN = (rolle: Rolle): Kapitel => ({
+  id: 'mehrere-konten',
+  titel: 'Mehrere Konten auf einmal anlegen',
+  gruppe: 'Verwaltung',
+  inhalt: (
+    <>
+      <p>
+        Kommen mehrere neue Azubis oder Ausbildungsbeauftragte auf einmal, legst du ihre Konten in einem Rutsch an – statt jede Person einzeln. Das geht unter <Link zu="/verwaltung/konten">Konten</Link> mit „Mehrere Personen“.
+      </p>
+      <h3>So geht's</h3>
+      <ol className="schritte">
+        <li>Unter „Neues Konto“ auf „Mehrere Personen“ umschalten.</li>
+        <li>Oben die Vorgabe für alle wählen: die Rolle{rolle === 'ausbilder' ? ' und bei Ausbildungsbeauftragten auf Wunsch eine Abteilung – als Beauftragte oder als Stellvertretung' : ''}.</li>
+        <li>Die Personen einfügen, eine je Zeile: Name und Microsoft-Anmeldename, getrennt mit Semikolon, Komma oder Tabulator. Zwei oder drei Spalten aus Excel (Vorname, Nachname, Adresse) lassen sich direkt hineinkopieren. Ist die Suche in Microsoft eingerichtet, genügt der Name.</li>
+        <li>In der Vorschau jede Zeile ansehen. Rolle{rolle === 'ausbilder' ? ' und Abteilung' : ''} lassen sich dort je Person ändern. Gelb hinterlegte Zeilen brauchen dich: ein Konto auswählen oder die Adresse eintragen.</li>
+        <li>„… Konten anlegen“ drücken. Danach steht da, wer angelegt wurde und was übersprungen wurde.</li>
+      </ol>
+      <h3>Begriffe</h3>
+      <dl className="begriffe">
+        <dt>gibt es schon</dt>
+        <dd>Für diesen Anmeldenamen gibt es schon ein Konto. Die Zeile wird übersprungen.</dd>
+        <dt>doppelt</dt>
+        <dd>Dieselbe Person steht zweimal in der Liste. Angelegt wird sie nur einmal.</dd>
+        <dt>nicht möglich</dt>
+        <dd>In der Zeile stimmt etwas nicht, zum Beispiel ein unvollständiger Anmeldename. Daneben steht, was.</dd>
+        <dt>Suche in Microsoft</dt>
+        <dd>
+          Das Portal sucht den Namen im Verzeichnis von Microsoft (Entra) und trägt den Anmeldenamen ein. Gibt es den Namen mehrmals, wählst du das richtige Konto aus – nie das Portal. Gastkonten erscheinen nicht. Einschalten kann die Suche nur der Betreiber des Portals; bis dahin steht ein Hinweis über dem Eingabefeld.
+        </dd>
+      </dl>
+      <h3>Gut zu wissen</h3>
+      <ul className="punkte">
+        <li>Höchstens 50 Personen auf einmal. Es wird keine E-Mail verschickt – gib den Personen selbst Bescheid.</li>
+        <li>Fehlerhafte, doppelte und schon vorhandene Zeilen werden übersprungen, die übrigen trotzdem angelegt. Die übersprungenen bleiben im Eingabefeld stehen, damit du sie korrigieren kannst.</li>
+        {rolle === 'ausbilder' && (
+          <>
+            <li>Für Azubis, die du anlegst, bist du gleich als Ausbilder zuständig – wie beim einzelnen Anlegen.</li>
+            <li>
+              Konto und Abteilung werden zusammen gespeichert: entweder beides oder nichts. Eine Abteilung ist <strong>gesperrt</strong>, wenn dort Azubis Einsätze haben, für die du nicht zuständig bist. Wer in einer Abteilung steht, bekommt Zugriff auf diese Azubis – deshalb ändert die Personen dort nur, wer alle diese Azubis verwaltet.
+            </li>
+          </>
+        )}
+        {rolle === 'admin' && <li>Super-Admins legst du weiter einzeln an (wegen des Startpassworts). Abteilungen pflegen die Ausbilder in den Stammdaten – du trägst hier keine ein.</li>}
+        <li>Jedes angelegte Konto steht wie gewohnt im Protokoll.</li>
+      </ul>
+    </>
+  ),
+});
+
 const PROFILBILD = (rolle: Rolle): Kapitel => ({
   id: 'profilbild',
   titel: 'Dein Profilbild',
@@ -2393,6 +2442,7 @@ const BETREUUNG = (rolle: 'ausbilder' | 'beauftragter'): Kapitel[] => [
             </>
           ),
         },
+        MEHRERE_KONTEN(rolle),
       ] satisfies Kapitel[])
     : []),
   {
@@ -2450,6 +2500,7 @@ const ADMIN: Kapitel[] = [
       </>
     ),
   },
+  MEHRERE_KONTEN('admin'),
   {
     id: 'protokoll',
     titel: 'Das Protokoll lesen',

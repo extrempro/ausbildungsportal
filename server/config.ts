@@ -26,6 +26,8 @@ export interface Config {
   entra: EntraEinstellung | null;
   /** Profilbild der Konten bei der Anmeldung aus Microsoft Graph holen (braucht die Berechtigung User.Read) */
   entraProfilbild: boolean;
+  /** Beim Anlegen mehrerer Konten Personen in Microsoft Entra suchen (braucht die Anwendungsberechtigung User.ReadBasic.All) */
+  entraSuche: boolean;
   /** Anmeldung als Testkonto ohne Entra – nie in Produktion */
   devAnmeldung: boolean;
   /** Adresse eines Teams-Workflows (Webhook), der bei jeder neuen Fehlermeldung benachrichtigt wird */
@@ -111,6 +113,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, argv: string[] 
     trustProxy: env.TRUST_PROXY === 'true',
     entra,
     entraProfilbild: entra !== null && env.ENTRA_PROFILBILD === 'true',
+    entraSuche: entra !== null && env.ENTRA_SUCHE === 'true',
     devAnmeldung: !production && env.DEV_ANMELDUNG === 'true',
     fehlerWebhook,
     fehlerWebhookMitText: env.FEHLER_WEBHOOK_MIT_TEXT === 'true',

@@ -32,7 +32,7 @@ function personen(db: DB): PersonZeile[] {
 }
 
 /** Gibt es in dieser Abteilung Einsätze von Azubis, die diese Person nicht verwaltet? Dann darf sie die Personen dort nicht ändern. */
-function personenFest(db: DB, wer: Pick<BenutzerZeile, 'id' | 'rolle'>, abteilungId: number): boolean {
+export function personenFest(db: DB, wer: Pick<BenutzerZeile, 'id' | 'rolle'>, abteilungId: number): boolean {
   const azubis = db.prepare("SELECT DISTINCT azubi_id AS id FROM plan_eintrag WHERE abteilung_id = ? AND art = 'einsatz'").all(abteilungId) as unknown as { id: number }[];
   return azubis.some((a) => !darfAzubiVerwalten(db, wer, a.id));
 }
@@ -97,6 +97,23 @@ function speichere(db: DB, id: number, e: ReturnType<typeof eingabe>): void {
   for (const b of e.beauftragte) einfuegen.run(id, b, 'beauftragt');
   for (const s of e.stellvertretung) einfuegen.run(id, s, 'stellvertretung');
   gleicheZuweisungenAb(db, { abteilungId: id });
+}
+
+/** So viele Personen je Art höchstens in einer Abteilung – wie beim Ändern in den Stammdaten */
+export const HOECHST_PERSONEN = 20;
+
+/** Wie viele Personen dieser Art sind schon in der Abteilung hinterlegt? */
+export function personenZahl(db: DB, abteilungId: number, art: PersonZeile['art']): number {
+  return (db.prepare('SELECT COUNT(*) AS n FROM abteilung_person WHERE abteilung_id = ? AND art = ?').get(abteilungId, art) as { n: number }).n;
+}
+
+/**
+ * Trägt eine Person zusätzlich in eine Abteilung ein (beim Anlegen mehrerer Konten) und zieht die Zuweisungen der Einsätze nach.
+ * Prüft nicht, ob der Aufrufer das darf – das tut der Aufrufer vorher mit personenFest().
+ */
+export function tragePersonEin(db: DB, abteilungId: number, benutzerId: number, art: PersonZeile['art']): void {
+  db.prepare('INSERT OR REPLACE INTO abteilung_person (abteilung_id, benutzer_id, art) VALUES (?, ?, ?)').run(abteilungId, benutzerId, art);
+  gleicheZuweisungenAb(db, { abteilungId });
 }
 
 export const ABTEILUNG_ROUTEN: Route[] = [

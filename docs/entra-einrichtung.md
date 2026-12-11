@@ -1,6 +1,6 @@
 # Anmeldung über Microsoft Entra ID einrichten
 
-Stand: 23.11.2026 · passt zu Version 0.91.3
+Stand: 11.12.2026 · passt zu Version 0.92.0
 
 Diese Anleitung beschreibt, wie das Ausbildungsportal im eigenen Entra-Mandanten als Anwendung angelegt wird, damit sich Azubis, Ausbildungsbeauftragte und Ausbilder mit ihrem Microsoft-Konto anmelden können. Der Super-Admin meldet sich weiterhin lokal an und braucht nichts davon.
 
@@ -58,9 +58,9 @@ Der Schlüssel gehört nur in die `.env` auf dem Server – nie ins Git, nie in 
 
 ## Schritt 4 – Berechtigungen
 
-Unter **Manage → API permissions** steht standardmäßig „Microsoft Graph → User.Read (Delegated)“. Mehr ist nicht nötig: Die App fordert bei der Anmeldung nur `openid`, `profile` und `email` an und ruft Microsoft Graph nicht auf – außer, die Profilbilder sind eingeschaltet (nächster Abschnitt).
+Unter **Manage → API permissions** steht standardmäßig „Microsoft Graph → User.Read (Delegated)“. Mehr ist nicht nötig: Die App fordert bei der Anmeldung nur `openid`, `profile` und `email` an und ruft Microsoft Graph nicht auf – außer, die Profilbilder, die Teams-App oder die Suche nach Personen sind eingeschaltet (Abschnitte unten).
 
-Keine weiteren Anwendungsberechtigungen (Application permissions) hinzufügen – außer `TeamsActivity.Send` für die Teams-App (Abschnitt „Freiwillig: Teams-App“).
+Keine weiteren Anwendungsberechtigungen (Application permissions) hinzufügen – außer `TeamsActivity.Send` für die Teams-App (Abschnitt „Freiwillig: Teams-App“) und `User.ReadBasic.All` für die Suche nach Personen (Abschnitt „Freiwillig: Personen beim Anlegen suchen“).
 
 ### Freiwillig: Profilbilder anzeigen
 
@@ -71,6 +71,21 @@ Das Portal kann die Profilbilder aus Microsoft 365 zeigen. Dafür liest es bei d
 3. Erst danach in der `.env` `ENTRA_PROFILBILD=true` setzen und `docker compose up -d`.
 
 Gut zu wissen: Ohne den Schalter verlangt das Portal wie bisher nur `openid profile email`. Liefert Graph kein Bild oder antwortet nicht, gelingt die Anmeldung trotzdem. Jede Person kann ihr Bild unter „Konto“ abschalten; es wird dann gelöscht. Mit einem echten Mandanten ist diese Funktion erprobt.
+
+### Freiwillig: Personen beim Anlegen suchen
+
+Beim Anlegen mehrerer Konten auf einmal („Konten“ → „Mehrere Personen“) genügt dann der Name: Das Portal sucht ihn im Verzeichnis und trägt den Anmeldenamen ein. Gibt es den Namen mehrmals, wählt die Person, die anlegt, das richtige Konto aus. Das Portal sucht als Anwendung (Client-Credentials) über `/users?$search=…` – nicht mit dem Token der angemeldeten Person, das es nach der Anmeldung nicht aufbewahrt.
+
+1. In der App-Registrierung unter **API-Berechtigungen** → **Berechtigung hinzufügen** → **Microsoft Graph** → **Anwendungsberechtigungen** → **User.ReadBasic.All** wählen.
+2. **Administratorzustimmung erteilen.**
+3. In der `.env` `ENTRA_SUCHE=true` setzen und `docker compose up -d`.
+
+Gut zu wissen:
+
+- Mit dieser Berechtigung kann das Portal das **Basisprofil aller Konten im Mandanten** lesen (Anzeigename, Anmeldename und wenige weitere Angaben), nicht nur das der Azubis. Gespeichert wird davon nichts: Die Treffer gehen nur an die Person, die gerade anlegt. Für die Beschreibung an den Betriebsrat gehört das dazu.
+- Gastkonten (`#EXT#`) und abgeschaltete Konten blendet das Portal aus, soweit Microsoft diese Angaben mit der Berechtigung liefert. Die Abteilung aus Entra erscheint nur zum Unterscheiden gleicher Namen – wenn Microsoft sie mitliefert.
+- **Noch nicht an einem echten Mandanten erprobt.** Mit `User.ReadBasic.All` sind bei Microsoft nicht alle Filter erlaubt. Scheitert die Suche, steht der Grund über dem Eingabefeld; Name und Anmeldename von Hand gehen immer.
+- Ohne den Schalter zeigt die Seite einen Hinweis, dass die Suche nicht eingerichtet ist, und verlangt Name und Anmeldename.
 
 ### Freiwillig: Teams-App
 
@@ -89,7 +104,7 @@ Mit der App „Ausbildungsportal“ läuft das Portal direkt in Teams – angeme
 
 Gut zu wissen:
 
-- Der Server braucht ausgehend `login.microsoftonline.com` und `graph.microsoft.com`.
+- Der Server braucht ausgehend `login.microsoftonline.com` und `graph.microsoft.com` (auch für die Suche nach Personen).
 - Ändern sich `APP_URL` oder der Name des Betriebs, bekommt das nächste Paket von selbst eine höhere Version. Im Teams Admin Center als Aktualisierung hochladen.
 - Ein Klick auf die Meldung zeigt im Bereich „Aktivität“ einen Hinweis mit „In der App öffnen“ und „Im Browser öffnen“ – das ganze Portal öffnet sich dann in der App.
 - Mit eingeschalteter Teams-App darf das Portal in Teams und Microsoft 365 eingebettet werden (`frame-ancestors` nur für deren Adressen); ausgeschaltet bleibt jede Einbettung verboten.
