@@ -32,7 +32,7 @@ export async function umgebung(env: Record<string, string> = {}, entra: Entra | 
   const cfg = loadConfig({ APP_URL: APP, ADMIN_BENUTZER: 'chef', ADMIN_PASSWORT: 'Start-Passwort-2026!', ...env }, []);
   const uhr = { jetzt: new Date('2026-11-10T09:00:00Z') };
   const logs: string[] = [];
-  const k = await erzeugeKontext(db, cfg, { log: (t) => logs.push(t), jetzt: () => uhr.jetzt, entra, sende: sende ?? (async () => { throw new Error('In Tests geht nichts nach außen'); }), mail: mail ?? (async () => { throw new Error('In Tests geht nichts nach außen'); }), graph: graph ?? (async () => { throw new Error('In Tests geht nichts nach außen'); }) });
+  const k = await erzeugeKontext(db, cfg, { log: (t) => logs.push(t), jetzt: () => uhr.jetzt, entra, sende: sende ?? (async () => { throw new Error('In Tests geht nichts nach außen'); }), mail: mail ?? (async () => { throw new Error('In Tests geht nichts nach außen'); }), graph: graph ?? (async () => { throw new Error('In Tests geht nichts nach außen'); }), graphLesen: async () => { throw new Error('In Tests geht nichts nach außen'); } });
   return { db, k, cfg, uhr, logs };
 }
 

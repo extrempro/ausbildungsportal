@@ -52,6 +52,8 @@ export interface Kontext {
   teamsSchluessel: Schluessel;
   /** schickt eine Anfrage als App an Microsoft Graph (Teams-App); wirft GraphFehler. In Tests ersetzt */
   graph: (pfad: string, body: unknown) => Promise<void>;
+  /** liest als App aus Microsoft Graph (Suche nach Personen beim Anlegen von Konten); wirft GraphFehler. In Tests ersetzt */
+  graphLesen: (pfad: string, kopf?: Record<string, string>) => Promise<unknown>;
   /** schickt JSON an eine fremde Adresse (Teams-Webhook für den Kanal); in Tests ersetzt */
   sende: (url: string, body: unknown) => Promise<{ ok: boolean; status: number }>;
   /** schickt eine Mail über den eingerichteten Mailserver; wirft MailFehler. In Tests ersetzt */

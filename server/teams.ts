@@ -44,10 +44,11 @@ export class GraphFehler extends Error {
 }
 
 /**
- * Schickt eine Anfrage an Microsoft Graph als App (Client-Credentials) – das Token wird bis kurz vor Ablauf wiederverwendet.
- * Umleitungen werden nicht verfolgt, nach acht Sekunden ist Schluss.
+ * Zugang zu Microsoft Graph als App (Client-Credentials): senden (POST, für die Teams-App) und lesen (GET, für die Suche nach
+ * Personen beim Anlegen von Konten). Das Token wird bis kurz vor Ablauf wiederverwendet. Umleitungen werden nicht verfolgt,
+ * nach acht Sekunden ist Schluss.
  */
-export function erzeugeGraph(entra: { tenantId: string; clientId: string; clientSecret: string }): Kontext['graph'] {
+export function graphZugang(entra: { tenantId: string; clientId: string; clientSecret: string }): { senden: Kontext['graph']; lesen: Kontext['graphLesen'] } {
   let token: { wert: string; bis: number } | null = null;
   const holeToken = async (): Promise<string> => {
     if (token && token.bis > Date.now() + 60_000) return token.wert;
@@ -62,18 +63,37 @@ export function erzeugeGraph(entra: { tenantId: string; clientId: string; client
     token = { wert: j.access_token, bis: Date.now() + (Number(j.expires_in) || 3600) * 1000 };
     return token.wert;
   };
-  return async (pfad, body) => {
-    const r = await fetch(`https://graph.microsoft.com/v1.0${pfad}`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${await holeToken()}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      redirect: 'error',
-      signal: AbortSignal.timeout(8000),
-    });
-    if (r.ok) return;
+  const fehlerAus = async (r: Response): Promise<GraphFehler> => {
     const j = (await r.json().catch(() => ({}))) as { error?: { code?: unknown } };
-    throw new GraphFehler(r.status, typeof j.error?.code === 'string' ? j.error.code.slice(0, 60) : '');
+    return new GraphFehler(r.status, typeof j.error?.code === 'string' ? j.error.code.slice(0, 60) : '');
   };
+  return {
+    senden: async (pfad, body) => {
+      const r = await fetch(`https://graph.microsoft.com/v1.0${pfad}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${await holeToken()}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        redirect: 'error',
+        signal: AbortSignal.timeout(8000),
+      });
+      if (r.ok) return;
+      throw await fehlerAus(r);
+    },
+    lesen: async (pfad, kopf = {}) => {
+      const r = await fetch(`https://graph.microsoft.com/v1.0${pfad}`, {
+        headers: { Authorization: `Bearer ${await holeToken()}`, ...kopf },
+        redirect: 'error',
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!r.ok) throw await fehlerAus(r);
+      return r.json();
+    },
+  };
+}
+
+/** Nur das Senden – wie bisher für die Teams-App */
+export function erzeugeGraph(entra: { tenantId: string; clientId: string; clientSecret: string }): Kontext['graph'] {
+  return graphZugang(entra).senden;
 }
 
 /** Verständlicher Grund für einen Fehler beim Versand – ohne Empfänger und ohne Geheimnisse */

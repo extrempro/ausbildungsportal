@@ -2,7 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { datumOderNull, Fehler, holeBenutzer, idAus, istObjekt, koerper, text } from './api-basis';
 import { ABO_ROUTEN } from './abo';
 import { JAHR_ROUTEN } from './jahr';
-import { ABTEILUNG_ROUTEN } from './abteilung';
+import { ABTEILUNG_ROUTEN, abteilungAus, HOECHST_PERSONEN, personenFest, personenZahl, tragePersonEin } from './abteilung';
 import { BILD_ROUTEN, merkeBild } from './bild';
 import { EINREICHUNG_ROUTEN } from './lern-einreichung';
 import { URLAUB_ROUTEN } from './urlaub';
@@ -33,6 +33,7 @@ import { MELDUNG_ROUTEN } from './meldungen';
 import { PLAN_ROUTEN } from './plan';
 import { WUNSCH_ROUTEN } from './wunsch';
 import { ERINNERUNG_ROUTEN } from './erinnerung';
+import { SUCHE_ROUTEN } from './entra-suche';
 import { BEGLEITER_ROUTEN } from './begleiter';
 import { REGAL_ROUTEN, vaultErlaubt } from './regal';
 import { LERNSPIEL_ROUTEN } from './lernspiele';
@@ -62,6 +63,9 @@ function gleich(a: string, b: string): boolean {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
+
+/** So viele Konten lassen sich höchstens auf einmal anlegen */
+export const HOECHST_AUF_EINMAL = 50;
 
 function nachAnmeldename(db: DB, name: string): BenutzerZeile | undefined {
   return db.prepare('SELECT * FROM benutzer WHERE anmeldename = ?').get(name) as BenutzerZeile | undefined;
@@ -448,6 +452,8 @@ export const ROUTEN: Route[] = [
             .filter((z) => darfKontoSehen(c.k.db, c.b, z))
             .map((z) => ({ ...kontoFuer(c.b, z), verwaltbar: darfKontoVerwalten(c.k.db, c.b, z) && z.id !== c.b.id, loeschbar: darfKontoLoeschen(c.k.db, c.b, z) && z.id !== c.b.id })),
           rollen: ROLLEN.filter((r) => darfRolleVergeben(c.b, r)),
+          // Suche nach Personen in Microsoft beim Anlegen mehrerer Konten (ENTRA_SUCHE)
+          suche: c.k.cfg.entraSuche,
         },
       };
     },
@@ -480,6 +486,69 @@ export const ROUTEN: Route[] = [
       if (rolle === 'azubi' && c.b.rolle === 'ausbilder') setzeZustaendig(c.k.db, jetzt, neu.id, c.b.id);
       protokolliere(c.k.db, jetzt, 'konto', 'konto_angelegt', c.b, neu, `Rolle ${rolle}`);
       return { status: 201, body: { konto: kontoFuer(c.b, neu), ...(startpasswort ? { startpasswort } : {}) } };
+    },
+  },
+
+  {
+    // Mehrere Microsoft-Konten auf einmal anlegen (Ausbilder: Azubis und Ausbildungsbeauftragte). Mit pruefen: true wird nur geprüft –
+    // für die Vorschau. Fehlerhafte, doppelte und schon vorhandene Zeilen werden übersprungen; jede gültige Zeile wird für sich
+    // gespeichert (Konto und Abteilung zusammen oder gar nicht).
+    m: 'POST',
+    p: '/api/konten/mehrere',
+    wer: ['admin', 'ausbilder'],
+    h: (c) => {
+      const body = koerper(c);
+      if (!Array.isArray(body.zeilen) || body.zeilen.length === 0) throw new Fehler(400, 'Keine Personen angegeben');
+      if (body.zeilen.length > HOECHST_AUF_EINMAL) throw new Fehler(400, `Höchstens ${HOECHST_AUF_EINMAL} Personen auf einmal`);
+      const nurPruefen = body.pruefen === true;
+      const { db } = c.k;
+      const gesehen = new Map<string, number>();
+      const ergebnis = body.zeilen.map((roh: unknown, i: number) => {
+        try {
+          const z = istObjekt(roh) ? roh : {};
+          const rolle = pruefeRolle(z.rolle);
+          if (rolle === 'admin') throw new Fehler(400, 'Super-Admins einzeln anlegen');
+          if (!darfRolleVergeben(c.b, rolle)) throw new Fehler(400, 'Diese Rolle vergibt nur der Super-Admin');
+          const anzeigename = text(z.anzeigename, 120, 'Name');
+          const anmeldename = pruefeEntraName(z.anmeldename);
+          const abteilung = abteilungAus(db, z.abteilung);
+          const art = z.als === 'stellvertretung' ? 'stellvertretung' : 'beauftragt';
+          if (abteilung) {
+            if (c.b.rolle !== 'ausbilder') throw new Fehler(400, 'Abteilungen legen Ausbilder in den Stammdaten fest');
+            if (rolle !== 'beauftragter' && rolle !== 'ausbilder') throw new Fehler(400, 'Eine Abteilung gibt es nur für Ausbildungsbeauftragte');
+            if (personenFest(db, c.b, abteilung.id)) throw new Fehler(400, `„${abteilung.name}“ ist gesperrt: Dort haben Azubis Einsätze, für die du nicht zuständig bist`);
+          }
+          const frueher = gesehen.get(anmeldename);
+          if (frueher !== undefined) return { status: 'doppelt', grund: `steht schon in Zeile ${frueher + 1}` };
+          gesehen.set(anmeldename, i);
+          if (nachAnmeldename(db, anmeldename)) return { status: 'vorhanden', grund: 'gibt es schon' };
+          if (abteilung && personenZahl(db, abteilung.id, art) >= HOECHST_PERSONEN) throw new Fehler(400, `In „${abteilung.name}“ sind schon ${HOECHST_PERSONEN} Personen hinterlegt`);
+          if (nurPruefen) return { status: 'neu' };
+          const jetzt = c.k.jetzt();
+          const neu = transaktion(db, () => {
+            const r = db
+              .prepare(`INSERT INTO benutzer (anmeldung, anmeldename, anzeigename, rolle, passwort_wechsel, erstellt, erstellt_von) VALUES ('entra', ?, ?, ?, 0, ?, ?)`)
+              .run(anmeldename, anzeigename, rolle, jetzt.toISOString(), c.b.id);
+            const konto = holeBenutzer(db, Number(r.lastInsertRowid))!;
+            // wie beim einzelnen Anlegen: Wer als Ausbilder einen Azubi anlegt, ist gleich für ihn zuständig
+            if (rolle === 'azubi' && c.b.rolle === 'ausbilder') setzeZustaendig(db, jetzt, konto.id, c.b.id);
+            protokolliere(db, jetzt, 'konto', 'konto_angelegt', c.b, konto, `Rolle ${rolle}`);
+            if (abteilung) {
+              tragePersonEin(db, abteilung.id, konto.id, art);
+              protokolliere(db, jetzt, 'fach', 'abteilung_geaendert', c.b, konto, `${abteilung.name}: ${art === 'beauftragt' ? 'Beauftragte' : 'Stellvertretung'}`);
+            }
+            return konto;
+          });
+          return { status: 'angelegt', konto: kontoFuer(c.b, neu) };
+        } catch (e) {
+          if (e instanceof Fehler) return { status: 'fehler', grund: e.message };
+          // z. B. dasselbe Konto wurde gerade parallel angelegt (eindeutiger Anmeldename)
+          if (e instanceof Error && /UNIQUE/i.test(e.message)) return { status: 'vorhanden', grund: 'gibt es inzwischen schon' };
+          throw e;
+        }
+      });
+      const angelegt = ergebnis.filter((z: { status: string }) => z.status === 'angelegt').length;
+      return { status: nurPruefen || angelegt === 0 ? 200 : 201, body: { zeilen: ergebnis, angelegt } };
     },
   },
 
@@ -717,6 +786,7 @@ export const ROUTEN: Route[] = [
     h: (c) => ({ status: 200, body: { eintraege: leseProtokoll(c.k.db, false, Number(c.a.query.get('limit')) || 200) } }),
   },
 
+  ...SUCHE_ROUTEN,
   ...STAMMDATEN_ROUTEN,
   ...BERICHT_ROUTEN,
   ...PLAN_ROUTEN,

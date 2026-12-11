@@ -1,5 +1,14 @@
 # Änderungen
 
+## [0.92.0] – 2026-12-11
+
+### Neu
+
+- **Mehrere Konten auf einmal anlegen:** Unter „Konten“ → „Neues Konto“ gibt es den Umschalter „Mehrere Personen“. Du fügst bis zu 50 Personen ein, eine je Zeile mit Name und Microsoft-Anmeldename – auch direkt aus Excel. Eine Vorschau prüft jede Zeile („neu“, „gibt es schon“, „doppelt“, „nicht möglich“). Rolle und – bei Ausbildungsbeauftragten – Abteilung wählst du für alle und änderst sie bei Bedarf je Zeile. Fehlerhafte Zeilen werden übersprungen und bleiben zum Korrigieren stehen; der Rest wird angelegt.
+- **Abteilung gleich mit:** Ausbilder tragen neue Ausbildungsbeauftragte beim Anlegen gleich als Beauftragte oder Stellvertretung in eine Abteilung ein. Gesperrte Abteilungen (mit Azubis, für die du nicht zuständig bist) lassen sich nicht wählen.
+- **Suche in Microsoft (freiwillig):** Hat der Betreiber sie eingeschaltet, genügt beim Anlegen mehrerer Konten der Name. Das Portal sucht die Person in Microsoft Entra; gibt es den Namen mehrmals, wählst du aus. Ohne Suche erklärt ein Hinweis, dass Name und Anmeldename nötig sind.
+- Neues Handbuch-Kapitel „Mehrere Konten auf einmal anlegen“ für Ausbilder und Super-Admin.
+
 ## [0.91.3] – 2026-12-05
 
 Ergebnis der Sicherheitsprüfung vom 05.12.2026 (Einzelheiten in `docs/sicherheit.md`).
