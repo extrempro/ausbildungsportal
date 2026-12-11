@@ -20,7 +20,7 @@
     "admin-reset": "tsx scripts/admin-reset.ts"
   },
   "dependencies": {
-    "@microsoft/teams-js": "^2.59.0",
+    "@microsoft/teams-js": "^2.60.0",
     "openid-client": "^6.9.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
@@ -31,7 +31,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.0.0",
     "esbuild": "^0.28.0",
-    "playwright": "^1.63.0",
+    "playwright": "^1.65.2",
     "typescript": "^7.0.2"
   }
 }
