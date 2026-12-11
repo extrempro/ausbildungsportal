@@ -500,7 +500,7 @@ const MEHRERE_KONTEN = (rolle: Rolle): Kapitel => ({
         <dd>In der Zeile stimmt etwas nicht, zum Beispiel ein unvollständiger Anmeldename. Daneben steht, was.</dd>
         <dt>Suche in Microsoft</dt>
         <dd>
-          Das Portal sucht den Namen im Verzeichnis von Microsoft (Entra) und trägt den Anmeldenamen ein. Gibt es den Namen mehrmals, wählst du das richtige Konto aus – nie das Portal. Gastkonten erscheinen nicht. Einschalten kann die Suche nur der Betreiber des Portals; bis dahin steht ein Hinweis über dem Eingabefeld.
+          Das Portal sucht den Namen im Verzeichnis von Microsoft (Entra) und trägt den Anmeldenamen ein. Gibt es den Namen mehrmals, wählst du das richtige Konto aus – nie das Portal. Der Name des Kontos kommt dann aus Microsoft, nicht aus deiner Eingabe. Gastkonten erscheinen nicht. Einschalten kann die Suche nur der Betreiber des Portals; bis dahin steht ein Hinweis über dem Eingabefeld.
         </dd>
       </dl>
       <h3>Gut zu wissen</h3>
@@ -2436,6 +2436,7 @@ const BETREUUNG = (rolle: 'ausbilder' | 'beauftragter'): Kapitel[] => [
                   <strong>Sperren</strong> verhindert die Anmeldung, alle Daten bleiben. <strong>Löschen</strong> entfernt bei einem Azubi auch Berichte und Plan – das lässt sich nicht rückgängig machen. Vorher bei Bedarf das Berichtsheft als PDF herunterladen.
                 </li>
                 <li>„Verknüpfung lösen“ brauchst du nur, wenn die IT das Microsoft-Konto einer Person neu angelegt hat. Es gehen keine Daten verloren.</li>
+                <li>Den Namen, den du beim Anlegen einträgst, ersetzt das Portal bei der ersten Anmeldung durch den Namen aus Microsoft – und gleicht ihn bei jeder weiteren Anmeldung an. Unterschriften unter alten Berichten behalten den Namen von damals.</li>
                 <li>Wann sich jemand zuletzt angemeldet hat, siehst du nicht – das sieht nur der Super-Admin. So lässt sich aus dem Portal nicht ablesen, wann jemand arbeitet. Deine eigene letzte Anmeldung steht unter „Konto“.</li>
                 <li>Auf der Seite selbst erklärt „Was bewirkt was?“ jede Rolle und jede Funktion mit ihren Folgen.</li>
               </ul>
@@ -2493,7 +2494,7 @@ const ADMIN: Kapitel[] = [
             Ausbilder sehen nur ihre eigenen Azubis, Azubis ohne Ausbilder und Vertretungen. Mit dem Haken <strong>„sieht alle Azubis“</strong> an einem Ausbilder-Konto gibst du die Gesamtsicht über alle Azubis des Betriebs – gedacht für die Ausbildungsleitung. Legst du selbst ein
             Azubi-Konto an, hat der Azubi zunächst keinen Ausbilder; alle Ausbilder sehen ihn, bis einer ihn übernimmt.
           </li>
-          <li>Azubis, Ausbildungsbeauftragte und Ausbilder melden sich mit ihrem Microsoft-Konto an. Beim Anlegen genügt der Microsoft-Anmeldename.</li>
+          <li>Azubis, Ausbildungsbeauftragte und Ausbilder melden sich mit ihrem Microsoft-Konto an. Beim Anlegen genügt der Microsoft-Anmeldename. Den Namen übernimmt das Portal bei jeder Anmeldung aus Microsoft; Unterschriften unter alten Berichten behalten den Namen von damals.</li>
           <li>Nur der Super-Admin meldet sich lokal mit Passwort an (mindestens 14 Zeichen) – unter der Adresse des Portals mit <code>/super</code> am Ende.</li>
           <li>Die Spalte „Letzte Anmeldung“ siehst nur du. Ausbilder sehen sie nicht – sie verwalten Konten, sollen daraus aber keine Arbeitszeiten ablesen können. Gedacht ist sie, um verwaiste Konten zu finden.</li>
         </ul>

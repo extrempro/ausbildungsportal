@@ -1,5 +1,12 @@
 # Änderungen
 
+## [0.93.0] – 2026-12-11
+
+### Geändert
+
+- **Name aus Microsoft:** Der Anzeigename eines Microsoft-Kontos wird bei jeder Anmeldung aus Microsoft Entra übernommen – im Browser und in Teams. Ändert sich ein Name dort (zum Beispiel nach einer Heirat), stimmt er nach der nächsten Anmeldung auch im Portal. Die Änderung steht im Protokoll. Unterschriften unter alten Berichten behalten den Namen von damals.
+- **Mehrere Konten mit Suche:** Wählst du ein Konto aus der Suche in Microsoft, übernimmt das Portal den Namen aus Microsoft statt des eingetippten. Die Vorschau zeigt beide, wenn sie sich unterscheiden.
+
 ## [0.92.0] – 2026-12-11
 
 ### Neu

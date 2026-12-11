@@ -138,7 +138,8 @@ test('erste Anmeldung verknüpft das vorab angelegte Konto mit der Objekt-ID', a
   assert.equal(cookies['__Host-ap_anmeldung'], '', 'Anmelde-Cookie wird gelöscht');
   const ich = koerper(await ruf(u, 'GET', '/api/ich', { cookies }));
   assert.equal(ich.konto.id, azubi.id);
-  assert.equal(ich.konto.anzeigename, 'Anna Azubi', 'der Name aus der App bleibt');
+  assert.equal(ich.konto.anzeigename, 'Aus Entra', 'der Anzeigename kommt bei jeder Anmeldung aus Entra');
+  assert.ok(u.db.prepare("SELECT 1 FROM protokoll WHERE aktion = 'konto_geaendert' AND detail = 'Anzeigename laut Entra jetzt Aus Entra'").get());
   assert.equal(ich.konto.verknuepft, true);
   assert.equal((u.db.prepare('SELECT entra_oid FROM benutzer WHERE id = ?').get(azubi.id) as { entra_oid: string }).entra_oid, 'oid-anna');
   assert.equal((u.db.prepare('SELECT COUNT(*) AS n FROM anmeldevorgang').get() as { n: number }).n, 0);
@@ -151,6 +152,20 @@ test('nach der Verknüpfung zählt nur die Objekt-ID – ein geänderter Anmelde
   const r = await anmelden(u, person('oid-fest', 'neuer.name@firma.test'));
   assert.equal(r.redirect, '/');
   assert.equal((u.db.prepare('SELECT anmeldename FROM benutzer WHERE id = ?').get(azubi.id) as { anmeldename: string }).anmeldename, 'neuer.name@firma.test');
+});
+
+test('Anzeigename aus Entra: geänderter Name wird übernommen, Steuerzeichen fallen weg, ohne Namen bleibt der alte; alte Unterschriften bleiben', async () => {
+  const u = await umgebung({}, entra());
+  const azubi = konto(u.db, 'azubi', 'Anna Alt');
+  u.db.prepare("UPDATE benutzer SET entra_oid = 'oid-anna' WHERE id = ?").run(azubi.id);
+  u.db.prepare("INSERT INTO bericht (azubi_id, montag, status, geaendert) VALUES (?, '2026-11-02', 'abgezeichnet', '2026-11-06T10:00:00Z')").run(azubi.id);
+  u.db.prepare("INSERT INTO bericht_signatur (azubi_id, montag, art, name, rolle, pfad, zeit) VALUES (?, '2026-11-02', 'azubi', 'Anna Alt', 'azubi', 'M0 0L1 1', '2026-11-06T10:00:00Z')").run(azubi.id);
+  const name = () => (u.db.prepare('SELECT anzeigename FROM benutzer WHERE id = ?').get(azubi.id) as { anzeigename: string }).anzeigename;
+  await anmelden(u, { oid: 'oid-anna', preferred_username: azubi.anmeldename, name: '  Anna\u202e   Neu ' });
+  assert.equal(name(), 'Anna Neu');
+  await anmelden(u, { oid: 'oid-anna', preferred_username: azubi.anmeldename });
+  assert.equal(name(), 'Anna Neu', 'ohne Namen im Token bleibt der bisherige');
+  assert.equal((u.db.prepare('SELECT name FROM bericht_signatur WHERE azubi_id = ?').get(azubi.id) as { name: string }).name, 'Anna Alt');
 });
 
 test('ein anderes Entra-Konto mit dem Anmeldenamen eines schon verknüpften Kontos kommt nicht hinein', async () => {
