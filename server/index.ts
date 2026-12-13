@@ -50,8 +50,13 @@ const pflege = () => {
   if (meldungen > 0) console.log(`Rückmeldungen: ${meldungen} seit mehr als ${MELDUNG_TAGE} Tagen erledigte gelöscht`);
   const erinnert = meldeFaelligeErinnerungen(db, jetzt);
   if (erinnert > 0) console.log(`Erinnerungen: ${erinnert} fällig gemeldet`);
-  const beendet = meldeAbgelaufeneAusbildungen(db, jetzt);
-  if (beendet > 0) console.log(`Aufbewahrung: an ${beendet} beendete Ausbildungen erinnert`);
+  // ein Fehler hier darf die Sicherung danach nicht verhindern
+  try {
+    const beendet = meldeAbgelaufeneAusbildungen(db, jetzt);
+    if (beendet > 0) console.log(`Aufbewahrung: an ${beendet} beendete Ausbildungen erinnert`);
+  } catch (e) {
+    console.error('Aufbewahrung: Erinnerungen fehlgeschlagen', e instanceof Error ? e.message : e);
+  }
   dailyBackup(db, cfg.dataDir).then(
     (datei) => datei && console.log(`Tägliche Sicherung angelegt: ${datei}`),
     (e: unknown) => console.error(`FEHLER: Tägliche Sicherung fehlgeschlagen: ${e instanceof Error ? e.message : String(e)}`),

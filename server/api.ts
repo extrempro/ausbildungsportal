@@ -461,7 +461,8 @@ export const ROUTEN: Route[] = [
     h: (c) => {
       const alle = c.k.db.prepare('SELECT * FROM benutzer ORDER BY anzeigename COLLATE NOCASE').all() as unknown as BenutzerZeile[];
       // Ausbildung vor mindestens 30 Tagen beendet: Hinweis „Konto löschen?“ (aufbewahrung.ts)
-      const beendet = new Map(abgelaufeneAusbildungen(c.k.db, heute(c.k.jetzt())).map((a) => [a.azubiId, { ende: a.ende, loeschenAb: a.loeschenAb }]));
+      // nur für Ausbilder – der Super-Admin sieht keine Ausbildungsdaten
+      const beendet = new Map((c.b.rolle === 'ausbilder' ? abgelaufeneAusbildungen(c.k.db, heute(c.k.jetzt())) : []).map((a) => [a.azubiId, { ende: a.ende, loeschenAb: a.loeschenAb }]));
       return {
         status: 200,
         body: {
@@ -616,6 +617,8 @@ export const ROUTEN: Route[] = [
             db.prepare('UPDATE benutzer SET rolle = ?, alle_azubis = 0 WHERE id = ?').run(rolle, ziel.id);
             // Azubis gehören keiner Abteilung an – Einträge als Beauftragte oder Stellvertretung entfallen
             if (rolle === 'azubi') db.prepare('DELETE FROM abteilung_person WHERE benutzer_id = ?').run(ziel.id);
+            // Erinnerungen ans Löschen gehören zur Rolle Ausbilder
+            if (ziel.rolle === 'ausbilder') db.prepare("DELETE FROM aktivitaet WHERE azubi_id = ? AND art = 'aufbewahrung_faellig'").run(ziel.id);
             // Zuweisungen und Zuständigkeit passen nur zur alten Rolle
             db.prepare('DELETE FROM zuweisung WHERE azubi_id = ? OR beauftragter_id = ?').run(ziel.id, ziel.id);
             db.prepare('UPDATE azubi_profil SET ausbilder_id = NULL WHERE ausbilder_id = ?').run(ziel.id);

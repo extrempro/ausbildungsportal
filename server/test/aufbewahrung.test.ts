@@ -38,8 +38,8 @@ test('Aufbewahrung: 30 Tage nach dem Ende erinnert das Portal den zuständigen A
   const jetzt = w.u.uhr.jetzt;
   assert.equal(meldeAbgelaufeneAusbildungen(w.u.db, jetzt), 2, 'Anna und Cem, Ben noch nicht');
   // Anna nur bei Petra; Cem ohne Ausbilder bei allen Ausbildern
-  assert.deepEqual((await glocke(w.u, w.petra)).sort(), ['Anna Azubi: Ausbildung beendet am 30.09.2026', 'Cem Neu: Ausbildung beendet am 31.08.2026']);
-  assert.deepEqual(await glocke(w.u, w.olaf), ['Cem Neu: Ausbildung beendet am 31.08.2026']);
+  assert.deepEqual((await glocke(w.u, w.petra)).sort(), ['Ausbildung beendet am 30.09.2026', 'Ausbildung beendet am 31.08.2026']);
+  assert.deepEqual(await glocke(w.u, w.olaf), ['Ausbildung beendet am 31.08.2026']);
   // nicht bei Beauftragten, dem Super-Admin oder den Azubis selbst
   for (const wer of [w.bea, w.anna, w.cem]) assert.deepEqual(await glocke(w.u, wer), [], wer.anzeigename);
   assert.equal((await ruf(w.u, 'GET', '/api/aktivitaeten', { cookies: sitzung(w.u, w.chef) })).status, 403);

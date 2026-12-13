@@ -230,3 +230,19 @@ Diese Prüfung ersetzt keinen Penetrationstest durch Dritte. Nach größeren Än
 **Ohne Fund geprüft:** Verknüpfung oder Anmeldenamen einer Beauftragten direkt ändern, auch mit anderer Schreibweise und zusammen mit anderen Feldern (403); ein anderer Ausbilder an fremden Konten (403); Beauftragte löschen und gleichnamig neu anlegen (neue Kennung, nichts geerbt); mehrere Konten auf einmal mit vorhandenen Namen oder Rolle Ausbilder (abgewiesen); eigenes Zweitkonto in eine fremde Abteilung eintragen oder einen fremden Azubi zuweisen (403/404); eigenen Azubi zur Beauftragten machen und in eine fremde Abteilung bringen (abgewiesen); Teams-Anmeldung mit fremdem Anmeldenamen, anderer Schreibweise oder ohne Anmeldenamen (abgewiesen); geänderter Anmeldename in Microsoft übernimmt kein fremdes ungebundenes Konto.
 
 **Nicht geprüft:** die Browser-Anmeldung über OIDC selbst (sie nutzt dieselbe Bindung wie Teams), ein echter Entra-Mandant, gleichzeitige Anfragen.
+
+## Nachprüfung 13.12.2026 (Version 0.94.0): Aufbewahrung nach der Ausbildung
+
+- **Was sich ändert:** `GET /api/konten` liefert Ausbildern bei Azubis, deren Ausbildung vor mindestens 30 Tagen endete, das Ende (`ausbildungBeendet`); die stündliche Pflege stellt eine persönliche Erinnerung `aufbewahrung_faellig` für den zuständigen Ausbilder ein (`server/aufbewahrung.ts`).
+- **Berührte kritische Pfade:** `server/api.ts`.
+- **Unabhängiger Prüfer:** ein neuer Agent ohne Kenntnis von `docs/sicherheit.md` hat die Änderung angegriffen; jeder Angriffsweg ist ein Test in `server/test/aufbewahrung-nachpruefung.test.ts` (17 Tests).
+
+| # | Fund | Schwere | Stand |
+| --- | --- | --- | --- |
+| P15 | Der Super-Admin bekam das Ende der Ausbildung aller Azubis über die Liste der Konten – er sieht sonst keine Ausbildungsdaten. | mittel | **behoben** vor dem Ausrollen: Feld nur für Ausbilder. Test A3. |
+| P16 | Die Erinnerung nannte den Namen des Azubis. Nach einem Rollenwechsel des Ausbilders oder dem Löschen des Azubis blieb der Name bis zu 60 Tage in der Glocke. | niedrig | **behoben** vor dem Ausrollen: Eintrag nur mit dem Ende, ohne Namen; beim Wechsel eines Ausbilders in eine andere Rolle fallen seine Erinnerungen weg. Tests A8–A10. |
+| P17 | Ein Ende nach dem Jahr 9999 ließ eine laufende Ausbildung als beendet gelten (Vergleich als Text). | niedrig | **behoben** vor dem Ausrollen: nur gültige Daten zwischen 1990 und 2100. Test A16. |
+
+**Ohne Fund geprüft:** Azubis und Beauftragte rufen die Liste der Konten nicht ab (403); Ausbilder sehen das Ende nur bei Azubis, die sie sehen; die Glocke nur beim zuständigen Ausbilder (Vertretung, Gesamtsicht, Beauftragte, Azubi nicht; Super-Admin 403); gesperrter zuständiger Ausbilder → alle aktiven Ausbilder; gesperrter oder gelöschter Azubi ohne Fehler; Teams und E-Mail nur an die Empfänger, ohne Namen; kaputte Profildaten ohne 500; Anzeigename mit HTML bleibt Text.
+
+**Nicht geprüft:** Oberfläche im Browser durch den Prüfer, echter Versand über Teams und SMTP, Migration auf einer Datenbank mit Altdaten, gleichzeitige Pflegeläufe.

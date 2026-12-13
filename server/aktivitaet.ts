@@ -85,8 +85,8 @@ export function merkeErinnerung(db: DB, jetzt: Date, benutzerId: number, titel: 
 }
 
 /**
- * Aufbewahrung abgelaufen: persönlicher Eintrag für einen Ausbilder (in `azubi_id`). Der Titel nennt den Azubi und das
- * Ende – die Glocke sieht nur dieser Ausbilder; Teams und E-Mail nennen keinen Namen (benachrichtigung.ts).
+ * Aufbewahrung abgelaufen: persönlicher Eintrag für einen Ausbilder (in `azubi_id`). Der Titel nennt nur das Ende, keinen
+ * Namen – so bleibt nach dem Löschen des Azubis oder einem Rollenwechsel nichts über ihn in der Glocke.
  */
 export function merkeAufbewahrung(db: DB, jetzt: Date, ausbilderId: number, titel: string): void {
   const r = db.prepare("INSERT INTO aktivitaet (zeit, azubi_id, akteur_id, akteur_name, art, montag, titel, anzahl) VALUES (?, ?, NULL, '', 'aufbewahrung_faellig', NULL, ?, 1)").run(jetzt.toISOString(), ausbilderId, titel.slice(0, 200));

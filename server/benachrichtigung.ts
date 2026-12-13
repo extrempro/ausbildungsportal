@@ -27,7 +27,7 @@ export type Bereich = (typeof BEREICHE)[number];
 /** So lange wird gesammelt, bevor eine Nachricht hinausgeht. */
 export const SAMMEL_MS = 3 * 60_000;
 
-const bereichVon = (art: AktivitaetArt): Bereich => (art.startsWith('meldung_') ? 'rueckmeldungen' : art === 'plan_neu' || art === 'schule_geaendert' || art.startsWith('planer_') || art.startsWith('wunsch_') || art === 'erinnerung_faellig' ? 'plan' : art.startsWith('urlaub_') ? 'urlaub' : 'berichtsheft');
+const bereichVon = (art: AktivitaetArt): Bereich => (art.startsWith('meldung_') ? 'rueckmeldungen' : art === 'plan_neu' || art === 'schule_geaendert' || art.startsWith('planer_') || art.startsWith('wunsch_') || art === 'erinnerung_faellig' || art === 'aufbewahrung_faellig' ? 'plan' : art.startsWith('urlaub_') ? 'urlaub' : 'berichtsheft');
 
 /**
  * Stellt eine Aktivität für alle ein, die sie in der Glocke sehen und für den Bereich eine Benachrichtigung gewählt haben.

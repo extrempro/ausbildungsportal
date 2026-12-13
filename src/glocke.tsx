@@ -171,7 +171,7 @@ function beschreibe(g: Gruppe, konto: Konto): Zeile {
     case 'erinnerung_faellig':
       return { icon: 'glocke', farbe: 'gelb', kopf: n === 1 ? 'Erinnerung fällig' : `${n} Erinnerungen fällig`, mitte: aufzaehlung(g.titel, Math.max(0, n - g.titel.length)), zu: '/erinnerungen' };
     case 'aufbewahrung_faellig':
-      return { icon: 'glocke', farbe: 'gelb', kopf: n === 1 ? 'Ausbildung beendet – Konto löschen?' : `${n} Ausbildungen beendet – Konten löschen?`, mitte: aufzaehlung(g.titel, Math.max(0, n - g.titel.length)), zu: '/verwaltung/konten' };
+      return { icon: 'glocke', farbe: 'gelb', kopf: n === 1 ? 'Ausbildung beendet – Konto löschen?' : `${n} Ausbildungen beendet – Konten löschen?`, mitte: `${aufzaehlung(g.titel, Math.max(0, n - g.titel.length))} – wer, steht unter „Konten“.`, zu: '/verwaltung/konten' };
     case 'duell_neu':
       return { icon: 'lernen', farbe: 'blau', kopf: n === 1 ? 'Neue Duell-Herausforderung' : `${n} neue Duell-Herausforderungen`, mitte: 'Annehmen oder ablehnen – beides ist in Ordnung.', zu: '/lernen/vault/duelle' };
     case 'duell_ergebnis':
