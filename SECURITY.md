@@ -69,7 +69,7 @@ Traefik (Labels, Version 3; in Version 2 heißt die Middleware `ipWhiteList`):
 - **Welche Adresse sieht der Proxy?** Steht davor noch etwas (zweiter Proxy, Load Balancer, CDN, NAT der Firewall), sieht der Proxy nur dessen Adresse. Dann würde die Regel alle durchlassen oder alle aussperren. In dem Fall die Regel am äußersten Proxy setzen oder die echte Client-Adresse sauber durchreichen und nur dem vorgeschalteten Gerät vertrauen.
 - **Kein Weg am Proxy vorbei.** Die App darf nur für den Proxy erreichbar sein (Standard: `127.0.0.1:3000`). Ist der Port direkt offen, nützt die Regel nichts.
 - **Die Sperre gilt für das Anmelden, nicht für die Sitzung.** Wer sich im Verwaltungsnetz angemeldet hat, bleibt mit demselben Browser auch außerhalb angemeldet, bis die Sitzung endet. Nach der Arbeit abmelden.
-- **Notfall:** Sperrt man sich aus, bleibt der Weg über den Server selbst (`npm run admin-reset` setzt ein neues Startpasswort; anmelden dann aus dem Verwaltungsnetz).
+- **Notfall:** Sperrt man sich aus, bleibt der Weg über den Server selbst (`npm run admin-reset`, mit Docker `docker compose exec app admin-reset`, setzt ein neues Startpasswort; anmelden dann aus dem Verwaltungsnetz).
 - Das ersetzt nichts von oben: starkes Passwort, HTTPS, und am besten die ganze App nur im VPN.
 
 ## Kalender-Abo

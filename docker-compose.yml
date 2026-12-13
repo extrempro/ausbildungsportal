@@ -4,8 +4,8 @@
 #   Selbst bauen: docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 #   Logs:         docker compose logs -f app      (beim ersten Start steht hier das Startpasswort des Super-Admins)
 #   Stoppen:      docker compose down             (die Daten in ./data bleiben erhalten)
-#   Sicherung:    docker compose exec app npm run backup
-#   Notfall:      docker compose exec app npm run admin-reset
+#   Sicherung:    docker compose exec app backup
+#   Notfall:      docker compose exec app admin-reset
 
 services:
   app:
@@ -53,8 +53,6 @@ services:
       CONTENT_DIR: /app/content
       LERN_DIR: /app/lerninhalte
       NODE_ENV: production
-      # npm (für „npm run backup“ und „npm run admin-reset“) schreibt Cache und Logs nach /tmp – der Rest ist schreibgeschützt
-      npm_config_cache: /tmp/npm
     volumes:
       # Datenbank und Sicherungen – bleiben bei Updates erhalten. Gehört nie ins Git oder ins Image.
       - ./data:/app/data

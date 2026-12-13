@@ -2,7 +2,7 @@ import { statSync } from 'node:fs';
 
 /**
  * Läuft der Prozess als root, der Datenordner gehört aber einem anderen Benutzer, wechselt der Prozess
- * zu diesem Benutzer. Wichtig für Befehle im Container (docker compose exec app npm run backup): Sie
+ * zu diesem Benutzer. Wichtig für Befehle im Container (docker compose exec app backup): Sie
  * starten als root und würden sonst Dateien anlegen, in die die App danach nicht mehr schreiben kann.
  *
  * Gehört der Datenordner root (oder gibt es ihn noch nicht), bleibt alles, wie es ist.

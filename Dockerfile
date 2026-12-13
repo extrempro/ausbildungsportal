@@ -15,7 +15,13 @@ RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npm run build
 
-# ---------- 2. Laufzeit ----------
+# ---------- 2. Pakete für die Laufzeit (ohne Entwicklungspakete) ----------
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS pakete
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --no-audit --no-fund
+
+# ---------- 3. Laufzeit ----------
 FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
 # tzdata: Datumsangaben („heute“, Sicherungen) in deutscher Zeit
 # su-exec: das Startskript wechselt damit von root zum Benutzer „node“
@@ -29,8 +35,12 @@ ENV NODE_ENV=production \
     TZ=Europe/Berlin
 WORKDIR /app
 
+# Ohne npm im fertigen Abbild: Die App braucht es nicht, und das mitgelieferte npm bringt eigene Pakete mit
+# (z. B. tar), die Trivy sonst als Lücken meldet. Sicherung und Notfall-Reset haben eigene Befehle (unten).
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn* /usr/local/bin/yarn /usr/local/bin/yarnpkg
+
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
+COPY --from=pakete /app/node_modules ./node_modules
 
 COPY --from=build /app/dist ./dist
 COPY server ./server
@@ -38,6 +48,10 @@ COPY scripts ./scripts
 COPY content ./content
 COPY CHANGELOG.md tsconfig.json ./
 COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+# Befehle für den Betrieb im Container: docker compose exec app backup | admin-reset [benutzer]
+RUN printf '#!/bin/sh\ncd /app && exec node_modules/.bin/tsx scripts/backup.ts "$@"\n' > /usr/local/bin/backup \
+    && printf '#!/bin/sh\ncd /app && exec node_modules/.bin/tsx scripts/admin-reset.ts "$@"\n' > /usr/local/bin/admin-reset \
+    && chmod 755 /usr/local/bin/backup /usr/local/bin/admin-reset
 # Windows-Zeilenenden im Startskript entfernen, falls die Datei unter Windows bearbeitet wurde
 RUN sed -i 's/\r$//' /usr/local/bin/docker-entrypoint.sh \
     && mkdir -p /app/data \

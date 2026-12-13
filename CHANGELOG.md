@@ -5,6 +5,7 @@
 ### Geändert
 
 - **Betrieb:** Der Container der App läuft mit schreibgeschütztem Dateisystem und mit Grenzen für Speicher (Standard 2 GB, `PORTAL_SPEICHER`) und CPU (Standard 2, `PORTAL_CPUS`). Die Abbilder auf ghcr.io werden vor dem Veröffentlichen auf bekannte Lücken geprüft und tragen einen Herkunftsnachweis und eine Stückliste (SBOM). An der Bedienung ändert sich nichts.
+- **Betrieb:** Das Abbild enthält kein npm mehr. Sicherung und Notfall im Container heißen jetzt `docker compose exec app backup` und `docker compose exec app admin-reset` (vorher mit `npm run …`). Ohne Docker bleibt es bei `npm run backup` und `npm run admin-reset`.
 
 ## [0.93.2] – 2026-12-13
 

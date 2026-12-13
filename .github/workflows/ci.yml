@@ -140,10 +140,12 @@ jobs:
           docker compose exec -T app test -f /app/content/ferien/HH.json
       - name: Sicherung im Container
         run: |
-          docker compose exec -T app npm run backup
+          docker compose exec -T app backup
           sudo sh -c 'ls data/backups/' > /tmp/sicherungen.txt
           grep -q 'manuell' /tmp/sicherungen.txt
-          docker compose exec -T app npm run admin-reset > /dev/null
+          docker compose exec -T app admin-reset > /dev/null
+          # kein npm im Abbild
+          ! docker compose exec -T app sh -c 'command -v npm'
           # auch nach Befehlen im Container (die als root starten) gehört alles in ./data der UID 1000
           sudo find data ! -user 1000 > /tmp/fremd.txt
           cat /tmp/fremd.txt
