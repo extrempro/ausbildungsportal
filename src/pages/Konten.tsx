@@ -1,7 +1,8 @@
 import { melde, rueckfrage } from '../dialoge';
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { api, ROLLE_TEXT, zeit } from '../api';
+import { api, datum, ROLLE_TEXT, zeit } from '../api';
+import { Link } from '../router';
 import type { Konto, Rolle } from '../api';
 import { Icon } from '../icons';
 import { HandbuchLink } from '../handbuchLink';
@@ -305,6 +306,17 @@ export function Konten({ ich }: { ich: Konto }) {
                   {k.id === ich.id && <span className="leise"> (ich)</span>}
                   <br />
                   <span className="leise klein">{k.anmeldename}</span>
+                  {k.ausbildungBeendet && (
+                    <p className="konto-beendet klein">
+                      <span className="pille gelb">Ausbildung beendet am {datum(k.ausbildungBeendet.ende)}</span>{' '}
+                      {k.loeschbar && ich.rolle === 'ausbilder' ? (
+                        <>
+                          Konto löschen? Vorher bei Bedarf <Link zu={`/azubis/${k.id}/berichtsheft`}>das Berichtsheft als PDF sichern</Link>.{' '}
+                        </>
+                      ) : null}
+                      <HandbuchLink kapitel="konten">Konten verwalten</HandbuchLink>
+                    </p>
+                  )}
                 </td>
                 <td data-label="Rolle">
                   <div className="konto-rolle">

@@ -40,6 +40,8 @@ export type AktivitaetArt =
   | 'wunsch_abgelehnt'
   // eigene Erinnerung (Beauftragte oder Ausbilder) ist fällig – nur für diese Person
   | 'erinnerung_faellig'
+  // Ausbildung eines Azubis seit 30 Tagen beendet: Konto löschen? – nur für den zuständigen Ausbilder (aufbewahrung.ts)
+  | 'aufbewahrung_faellig'
   // Duell im Game Vault: neue Herausforderung bzw. Ergebnis da – nur für den Azubi selbst, nur in der Glocke, ohne Namen
   | 'duell_neu'
   | 'duell_ergebnis';
@@ -48,7 +50,7 @@ export type AktivitaetArt =
  * Persönliche Einträge: In `azubi_id` steht hier die Person, für die der Eintrag ist – sie allein sieht ihn,
  * egal welche Rolle sie hat. Alle anderen Einträge sieht, wer den Azubi sehen darf.
  */
-export const PERSOENLICH: AktivitaetArt[] = ['lernen_aktualisiert', 'anleitungen_aktualisiert', 'meldung_rueckfrage', 'meldung_erledigt', 'erinnerung_faellig', 'duell_neu', 'duell_ergebnis'];
+export const PERSOENLICH: AktivitaetArt[] = ['lernen_aktualisiert', 'anleitungen_aktualisiert', 'meldung_rueckfrage', 'meldung_erledigt', 'erinnerung_faellig', 'aufbewahrung_faellig', 'duell_neu', 'duell_ergebnis'];
 const PERSOENLICH_SQL = PERSOENLICH.map((a) => `'${a}'`).join(', ');
 /** Einsatzwünsche entscheidet der Ausbilder – Beauftragte sehen sie nicht (auch nicht per Teams oder E-Mail) */
 export const NICHT_FUER_BEAUFTRAGTE: AktivitaetArt[] = ['wunsch_neu', 'wunsch_genehmigt', 'wunsch_abgelehnt'];
@@ -80,6 +82,15 @@ export function merkeLernAktualisierung(db: DB, jetzt: Date, art: 'lernen_aktual
 export function merkeErinnerung(db: DB, jetzt: Date, benutzerId: number, titel: string): void {
   const r = db.prepare("INSERT INTO aktivitaet (zeit, azubi_id, akteur_id, akteur_name, art, montag, titel, anzahl) VALUES (?, ?, NULL, '', 'erinnerung_faellig', NULL, ?, 1)").run(jetzt.toISOString(), benutzerId, titel.slice(0, 200));
   stelleEin(db, jetzt, Number(r.lastInsertRowid), 'erinnerung_faellig', benutzerId, null);
+}
+
+/**
+ * Aufbewahrung abgelaufen: persönlicher Eintrag für einen Ausbilder (in `azubi_id`). Der Titel nennt nur das Ende, keinen
+ * Namen – so bleibt nach dem Löschen des Azubis oder einem Rollenwechsel nichts über ihn in der Glocke.
+ */
+export function merkeAufbewahrung(db: DB, jetzt: Date, ausbilderId: number, titel: string): void {
+  const r = db.prepare("INSERT INTO aktivitaet (zeit, azubi_id, akteur_id, akteur_name, art, montag, titel, anzahl) VALUES (?, ?, NULL, '', 'aufbewahrung_faellig', NULL, ?, 1)").run(jetzt.toISOString(), ausbilderId, titel.slice(0, 200));
+  stelleEin(db, jetzt, Number(r.lastInsertRowid), 'aufbewahrung_faellig', ausbilderId, null);
 }
 
 /**

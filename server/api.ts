@@ -1,3 +1,4 @@
+import { abgelaufeneAusbildungen } from './aufbewahrung';
 import { timingSafeEqual } from 'node:crypto';
 import { datumOderNull, Fehler, holeBenutzer, idAus, istObjekt, koerper, text } from './api-basis';
 import { ABO_ROUTEN } from './abo';
@@ -459,12 +460,21 @@ export const ROUTEN: Route[] = [
     wer: ['admin', 'ausbilder'],
     h: (c) => {
       const alle = c.k.db.prepare('SELECT * FROM benutzer ORDER BY anzeigename COLLATE NOCASE').all() as unknown as BenutzerZeile[];
+      // Ausbildung vor mindestens 30 Tagen beendet: Hinweis „Konto löschen?“ (aufbewahrung.ts)
+      // nur für Ausbilder – der Super-Admin sieht keine Ausbildungsdaten
+      const beendet = new Map((c.b.rolle === 'ausbilder' ? abgelaufeneAusbildungen(c.k.db, heute(c.k.jetzt())) : []).map((a) => [a.azubiId, { ende: a.ende, loeschenAb: a.loeschenAb }]));
       return {
         status: 200,
         body: {
           konten: alle
             .filter((z) => darfKontoSehen(c.k.db, c.b, z))
-            .map((z) => ({ ...kontoFuer(c.b, z), verwaltbar: darfKontoVerwalten(c.k.db, c.b, z) && z.id !== c.b.id, bindungAenderbar: darfMicrosoftBindungAendern(c.k.db, c.b, z) && z.id !== c.b.id, loeschbar: darfKontoLoeschen(c.k.db, c.b, z) && z.id !== c.b.id })),
+            .map((z) => ({
+              ...kontoFuer(c.b, z),
+              verwaltbar: darfKontoVerwalten(c.k.db, c.b, z) && z.id !== c.b.id,
+              bindungAenderbar: darfMicrosoftBindungAendern(c.k.db, c.b, z) && z.id !== c.b.id,
+              loeschbar: darfKontoLoeschen(c.k.db, c.b, z) && z.id !== c.b.id,
+              ...(beendet.has(z.id) ? { ausbildungBeendet: beendet.get(z.id) } : {}),
+            })),
           rollen: ROLLEN.filter((r) => darfRolleVergeben(c.b, r)),
           // Suche nach Personen in Microsoft beim Anlegen mehrerer Konten (ENTRA_SUCHE)
           suche: c.k.cfg.entraSuche,
@@ -607,6 +617,8 @@ export const ROUTEN: Route[] = [
             db.prepare('UPDATE benutzer SET rolle = ?, alle_azubis = 0 WHERE id = ?').run(rolle, ziel.id);
             // Azubis gehören keiner Abteilung an – Einträge als Beauftragte oder Stellvertretung entfallen
             if (rolle === 'azubi') db.prepare('DELETE FROM abteilung_person WHERE benutzer_id = ?').run(ziel.id);
+            // Erinnerungen ans Löschen gehören zur Rolle Ausbilder
+            if (ziel.rolle === 'ausbilder') db.prepare("DELETE FROM aktivitaet WHERE azubi_id = ? AND art = 'aufbewahrung_faellig'").run(ziel.id);
             // Zuweisungen und Zuständigkeit passen nur zur alten Rolle
             db.prepare('DELETE FROM zuweisung WHERE azubi_id = ? OR beauftragter_id = ?').run(ziel.id, ziel.id);
             db.prepare('UPDATE azubi_profil SET ausbilder_id = NULL WHERE ausbilder_id = ?').run(ziel.id);

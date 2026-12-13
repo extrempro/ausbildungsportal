@@ -643,6 +643,13 @@ div.reihe {
   gap: 8px;
 }
 
+/* Hinweis „Ausbildung beendet – Konto löschen?“ unter dem Namen (Aufbewahrung) */
+.konto-beendet {
+  margin: 6px 0 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 700px) {
   table.stapel .konto-rolle {
     align-items: flex-end;

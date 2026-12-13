@@ -34,7 +34,7 @@ Wer den Server betreibt, kann technisch alles in der Datenbank und in den Sicher
 | Ausbildungsdaten: Beruf, Schule, Klasse, Beginn, Ende, Prüfungen, Urlaubstage, Wochenstunden | `azubi_profil` | Ausbilder | Azubi, Ausbilder, Beauftragte im Zeitraum | bis das Konto gelöscht wird |
 | Plan: Einsätze, Schulblöcke, Aufgaben, Notizen | `plan_eintrag`, `zuweisung` | Ausbilder, Beauftragte, Import | Azubi, Ausbilder, Beauftragte im Zeitraum | bis das Konto gelöscht wird |
 | Private Termine des Azubis | `plan_eintrag` (Art privat) | Azubi | **nur der Azubi** | bis das Konto gelöscht wird |
-| Berichtsheft: Inhalte, Stunden, Abwesenheit (ohne Grund), Anhänge, Verlauf | `bericht`, `bericht_anhang`, `bericht_signatur`, `bericht_verlauf` | Azubi; Abzeichnen und Kommentare durch Ausbilder oder Beauftragte | Azubi, Ausbilder, Beauftragte im Zeitraum; Entwürfe nur der Azubi | bis das Konto gelöscht wird **[OFFEN: Frist nach Ende der Ausbildung]** |
+| Berichtsheft: Inhalte, Stunden, Abwesenheit (ohne Grund), Anhänge, Verlauf | `bericht`, `bericht_anhang`, `bericht_signatur`, `bericht_verlauf` | Azubi; Abzeichnen und Kommentare durch Ausbilder oder Beauftragte | Azubi, Ausbilder, Beauftragte im Zeitraum; Entwürfe nur der Azubi | bis das Konto gelöscht wird; 30 Tage nach dem Ende der Ausbildung erinnert das Portal den Ausbilder ans Löschen (siehe unten) |
 | Urlaub: Zeitraum, Bemerkung, Status, Verlauf | `urlaub_antrag`, `urlaub_bestaetigung`, `urlaub_verlauf` | Azubi; Bestätigung und Genehmigung | Azubi, Ausbilder, Beauftragte im Zeitraum; Mail an die Personalstelle ohne Bemerkung | bis das Konto gelöscht wird |
 | Einsatzwünsche | `planungswunsch` | Azubi | Azubi, Ausbilder | Entscheidungen sichtbar 90 Tage |
 | Erinnerungen von Ausbildern und Beauftragten zu Azubis | `erinnerung` | die Person, die sie anlegt | **nur diese Person** | erledigte nach 90 Tagen gelöscht |
@@ -69,7 +69,7 @@ Wird ein Konto gelöscht, löscht die Datenbank alle zugehörigen Daten mit (Pla
 
 ## Offene Punkte
 
-- **[OFFEN]** Aufbewahrung nach dem Ende der Ausbildung: Wie lange bleiben Konto, Berichtsheft (Ausbildungsnachweis) und Urlaub nach dem Abschluss? Das Portal löscht heute nichts davon von selbst; gelöscht wird mit dem Konto. Der Betrieb legt die Frist fest (z. B. Export als PDF für die Personalakte, danach Löschung).
+- **Aufbewahrung nach dem Ende der Ausbildung** (festgelegt am 13.12.2026, ab 0.94.0): 30 Tage nach dem Ende laut Profil (Vertragsende oder errechnetes Ende) erinnert das Portal den zuständigen Ausbilder – ohne zuständigen Ausbilder alle Ausbilder – in der Glocke, per Teams und E-Mail, das Konto zu löschen – überall ohne Namen, nur mit dem Ende; wer gemeint ist, zeigt die Liste der Konten nur Ausbildern; vorher bei Bedarf das Berichtsheft als PDF für die Personalakte sichern. In der Liste der Konten steht der Hinweis, bis das Konto gelöscht ist. Das Portal löscht **nicht von selbst**; gelöscht wird mit dem Konto (Konto, Berichte, Plan, Urlaub). Gespeichert wird dafür nur, für welches Ende schon erinnert wurde (`azubi_profil.aufbewahrung_gemeldet_fuer`).
 - **[OFFEN]** Rechtsgrundlage und Eintrag im Verzeichnis der Verarbeitungstätigkeiten – beim Betreiber.
 - **[OFFEN]** Betriebsvereinbarung oder Zustimmung der Mitbestimmung – beim Betreiber; neue Daten und Rechte nennt jeder Pull Request.
 - **[OFFEN]** Informationen für Minderjährige und ggf. Erziehungsberechtigte – beim Betreiber.

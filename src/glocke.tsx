@@ -39,6 +39,8 @@ type Art =
   | 'wunsch_abgelehnt'
   // eigene Erinnerung fällig – nur für die Person, die sie angelegt hat
   | 'erinnerung_faellig'
+  // Ausbildung seit 30 Tagen beendet – nur für den zuständigen Ausbilder
+  | 'aufbewahrung_faellig'
   // Duell im Game Vault – nur für den Azubi selbst, ohne Namen und Punkte
   | 'duell_neu'
   | 'duell_ergebnis';
@@ -168,6 +170,8 @@ function beschreibe(g: Gruppe, konto: Konto): Zeile {
       return { icon: 'plan', farbe: 'rot', kopf: azubi ? 'Dein Einsatzwunsch wurde abgelehnt' : 'Einsatzwunsch abgelehnt', mitte: aufzaehlung(g.titel, Math.max(0, n - g.titel.length)), zu: azubi ? '/einsatzwuensche' : '/planung/einsatzwuensche' };
     case 'erinnerung_faellig':
       return { icon: 'glocke', farbe: 'gelb', kopf: n === 1 ? 'Erinnerung fällig' : `${n} Erinnerungen fällig`, mitte: aufzaehlung(g.titel, Math.max(0, n - g.titel.length)), zu: '/erinnerungen' };
+    case 'aufbewahrung_faellig':
+      return { icon: 'glocke', farbe: 'gelb', kopf: n === 1 ? 'Ausbildung beendet – Konto löschen?' : `${n} Ausbildungen beendet – Konten löschen?`, mitte: `${aufzaehlung(g.titel, Math.max(0, n - g.titel.length))} – wer, steht unter „Konten“.`, zu: '/verwaltung/konten' };
     case 'duell_neu':
       return { icon: 'lernen', farbe: 'blau', kopf: n === 1 ? 'Neue Duell-Herausforderung' : `${n} neue Duell-Herausforderungen`, mitte: 'Annehmen oder ablehnen – beides ist in Ordnung.', zu: '/lernen/vault/duelle' };
     case 'duell_ergebnis':

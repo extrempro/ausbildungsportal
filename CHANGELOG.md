@@ -9,6 +9,12 @@
 - Bildschirmfotos neu (Version 0.93.3), dazu die Anmeldeseite und „Mehrere Konten auf einmal“.
 - Commits nach Conventional Commits, Branch-Namen nach Art der Änderung.
 
+## [0.94.0] – 2026-12-13
+
+### Neu
+
+- **Aufbewahrung nach der Ausbildung:** 30 Tage nach dem Ende laut Profil erinnert dich die Glocke, das Konto des Azubis zu löschen (auch per Teams und E-Mail, ohne Namen). In der Liste der Konten steht „Ausbildung beendet am …“ mit dem Weg zum Berichtsheft, damit du es vorher als PDF sichern kannst. Das Portal löscht nichts von selbst.
+
 ## [0.93.4] – 2026-12-13
 
 ### Geändert
