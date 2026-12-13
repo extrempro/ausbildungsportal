@@ -111,7 +111,7 @@ Gezielt geprüft, was seit 0.83.2 dazugekommen ist: Game Vault (Pflanzenregal, L
 | P10 | **Ein PDF des Berichtshefts hielt das ganze Portal an.** Das Dokument entstand in einem Stück; bei einem vollen Heft (56 Wochen, jeder Abschnitt ausgereizt, 2,3 MB) antwortete der Server 2,5 bis 3 Sekunden lang niemandem. Wer angemeldet ist und das Heft wiederholt abruft, kann das Portal so für alle lahmlegen. Kein Zugriff auf Daten. | mittel | **behoben** in 0.91.3: Das PDF entsteht Bericht für Bericht, dazwischen kommen andere Anfragen dran (gemessen: längste Wartezeit 0,12 statt 2,5 Sekunden); je Konto entsteht nur ein PDF zur selben Zeit, ein zweites wird mit 429 abgelehnt. Tests in `server/test/berichte.test.ts`. |
 | P11 | Dateinamen von Anhängen behielten unsichtbare Zeichen, die die Schreibrichtung drehen – ein Name konnte anders aussehen, als er endet (`…gnp.exe.pdf`). Der Dateityp wird am Inhalt geprüft; ausgeliefert wird mit festem Typ. | Info | **behoben** in 0.91.3: Diese Zeichen fallen aus dem Namen. Test in `server/test/anhang.test.ts`. |
 | P12 | Spiele im Game Vault lassen sich überlisten: Die richtigen Antworten kommen mit der Runde zum Browser (für die sofortige Rückmeldung), eine „geschaffte Runde“ meldet der Browser selbst, und zwei Azubis können sich Tropfen fürs Mitmachen beliebig zuspielen. | Info | **bewusst so:** freiwilliges Spiel ohne Rangliste und ohne Sicht für Ausbilder, Beauftragte oder Super-Admin; betroffen sind nur das eigene Regal und ein Pokal im Duell. Siehe Entscheidungen. |
-| P13 | Ausbilder verwalten die Konten aller Beauftragten: Sie können die Entra-Verknüpfung lösen und vor der nächsten Anmeldung den Anmeldenamen ändern. Wer ein zweites Microsoft-Konto im Mandanten beherrscht, könnte so das Konto einer Beauftragten übernehmen und deren zugewiesene Azubis sehen. | Info | **bewusst so** (`server/rechte.ts`): Ausbilder legen Beauftragte an und pflegen sie. Jede dieser Änderungen steht mit Person im Protokoll; ein zweites Konto im Mandanten vergibt nur dessen Verwaltung. |
+| P13 | Ausbilder verwalten die Konten aller Ausbildungsbeauftragten einschließlich der Verknüpfung mit Microsoft. | Info | **bewusst so** (`server/rechte.ts`): Ausbilder legen Beauftragte an und pflegen sie. Jede Änderung steht mit Person im Protokoll. Eine Einschränkung auf den Super-Admin ist in Prüfung. |
 
 **Ohne Fund geprüft:**
 
@@ -204,3 +204,9 @@ Diese Prüfung ersetzt keinen Penetrationstest durch Dritte. Nach größeren Än
 - **Geprüft:** Der CI-Job `docker` startet den Container mit der neuen Compose-Datei, prüft Gesundheit, Benutzer (UID 1000), `no-new-privileges`, `cap_drop`, schreibgeschütztes Dateisystem, Speicher- und Prozessgrenze, Sicherung und Notfall-Reset im Container (npm schreibt dafür nach `/tmp`) und den Neustart mit Daten. Der Workflow zum Veröffentlichen bekommt zusätzlich nur `id-token: write` und `attestations: write` für die Nachweise.
 - **Keine unabhängige Nachprüfung:** Code der App unverändert; die Änderungen schränken den Container ein, statt Rechte zu geben.
 - **Bleibt bewusst:** `cap_add` mit fünf Rechten für das Startskript (Rechte am Datenordner richten, dann Wechsel zum Benutzer `node`) – siehe Kommentar in `docker-compose.yml`.
+
+## Doku zu Datenschutz und Entscheidungen (13.12.2026)
+
+- **Was sich ändert:** neue `docs/datenschutz.md` und `docs/entscheidungen.md`; reine Repository-Änderungen heben die Version nicht mehr (Regel in `CLAUDE.md` und `CONTRIBUTING.md`, Abschnitt „Unveröffentlicht“ im CHANGELOG); P13 oben ohne Beschreibung eines Angriffswegs.
+- **Berührte kritische Pfade:** `CLAUDE.md`, `CONTRIBUTING.md` (nur Doku-Regeln, keine Sicherheitsregel geändert).
+- **Keine unabhängige Nachprüfung:** kein Code geändert.
