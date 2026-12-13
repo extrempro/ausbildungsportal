@@ -1,0 +1,8 @@
+# Begründete Ausnahmen für Trivy – je Eintrag ein Grund.
+
+# Dockerfile ohne USER: Das Startskript (docker-entrypoint.sh) beginnt als root, richtet die Rechte am
+# Datenordner und startet die App dann mit su-exec als Benutzer „node“. Die App läuft nie als root;
+# docker-compose.yml setzt no-new-privileges und cap_drop ALL (mit den wenigen Rechten fürs Startskript).
+DS-0002
+AVD-DS-0002
+DS002

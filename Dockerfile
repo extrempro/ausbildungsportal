@@ -46,8 +46,10 @@ RUN sed -i 's/\r$//' /usr/local/bin/docker-entrypoint.sh \
 # und startet die App dann als Benutzer „node“ (UID 1000). Die App selbst läuft nie als root.
 EXPOSE 3000
 VOLUME ["/app/data"]
+# nosemgrep: bewusst ohne USER (siehe oben); Trivy: Ausnahme DS-0002 in .trivyignore
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
   CMD wget -qO- http://127.0.0.1:3000/api/health > /dev/null || exit 1
 
+# nosemgrep: bewusst ohne USER (siehe oben)
 ENTRYPOINT ["docker-entrypoint.sh"]
 CMD ["node_modules/.bin/tsx", "server/index.ts", "--production"]

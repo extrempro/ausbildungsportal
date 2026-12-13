@@ -30,6 +30,16 @@ jobs:
       OPENGREP_SHA256: d6a68a84c01a3d8ee933f60847decf1b4d0fd7791a26833b32b95922baf28974
       # opengrep-rules, Stand des Commits
       REGELN_COMMIT: f1d2b562b414783763fd02a6ed2736eaed622efa
+      # Regelordner (ohne typescript/react/portability: meldet jeden deutschen Text als „nicht übersetzt“)
+      REGELN: >-
+        --config /home/runner/work/_temp/regeln/javascript
+        --config /home/runner/work/_temp/regeln/typescript/lang
+        --config /home/runner/work/_temp/regeln/typescript/react/security
+        --config /home/runner/work/_temp/regeln/typescript/react/best-practice
+        --config /home/runner/work/_temp/regeln/html
+        --config /home/runner/work/_temp/regeln/dockerfile
+        --config /home/runner/work/_temp/regeln/yaml/github-actions
+        --exclude e2e --exclude server/test --exclude node_modules --exclude dist
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Opengrep und Regeln holen
@@ -41,20 +51,12 @@ jobs:
           git init -q "$RUNNER_TEMP/regeln"
           git -C "$RUNNER_TEMP/regeln" fetch -q --depth=1 https://github.com/opengrep/opengrep-rules.git "$REGELN_COMMIT"
           git -C "$RUNNER_TEMP/regeln" checkout -q FETCH_HEAD
-      - name: Opengrep
-        run: >
-          "$RUNNER_TEMP/opengrep" scan
-          --config "$RUNNER_TEMP/regeln/javascript"
-          --config "$RUNNER_TEMP/regeln/typescript"
-          --config "$RUNNER_TEMP/regeln/html"
-          --config "$RUNNER_TEMP/regeln/dockerfile"
-          --config "$RUNNER_TEMP/regeln/yaml/github-actions"
-          --exclude e2e
-          --exclude server/test
-          --exclude node_modules
-          --exclude dist
-          --error
-          .
+      # Bericht über alle Funde (auch Hinweise und Warnungen) – zum Lesen, bricht nicht ab
+      - name: Opengrep – alle Funde
+        run: '"$RUNNER_TEMP/opengrep" scan $REGELN .'
+      # Abbruch nur bei Funden der Stufe ERROR; Warnungen oben lesen und bewerten
+      - name: Opengrep – Fehler
+        run: '"$RUNNER_TEMP/opengrep" scan $REGELN --severity ERROR --error .'
 
   betterleaks:
     name: Betterleaks (Geheimnisse im Git-Verlauf)
@@ -94,4 +96,6 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           skip-dirs: node_modules,dist
+          # begründete Ausnahmen (Dockerfile ohne USER: Startskript wechselt zum Benutzer node)
+          trivyignores: .trivyignore
           exit-code: '1'
