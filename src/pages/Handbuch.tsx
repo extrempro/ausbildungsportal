@@ -2435,7 +2435,8 @@ const BETREUUNG = (rolle: 'ausbilder' | 'beauftragter'): Kapitel[] => [
                 <li>
                   <strong>Sperren</strong> verhindert die Anmeldung, alle Daten bleiben. <strong>Löschen</strong> entfernt bei einem Azubi auch Berichte und Plan – das lässt sich nicht rückgängig machen. Vorher bei Bedarf das Berichtsheft als PDF herunterladen.
                 </li>
-                <li>„Verknüpfung lösen“ brauchst du nur, wenn die IT das Microsoft-Konto einer Person neu angelegt hat. Es gehen keine Daten verloren.</li>
+                <li>„Verknüpfung lösen“ brauchst du nur, wenn die IT das Microsoft-Konto einer Person neu angelegt hat. Es gehen keine Daten verloren. Bei deinen Azubis machst du das selbst; bei Ausbildungsbeauftragten löst die Verknüpfung – wie auch eine Änderung des Anmeldenamens – nur der Super-Admin.</li>
+                <li>Ein Konto, das schon eine andere Rolle hat (zum Beispiel eine Ausbildungsbeauftragte), macht nur der Super-Admin zum Azubi.</li>
                 <li>Den Namen, den du beim Anlegen einträgst, ersetzt das Portal bei der ersten Anmeldung durch den Namen aus Microsoft – und gleicht ihn bei jeder weiteren Anmeldung an. Unterschriften unter alten Berichten behalten den Namen von damals.</li>
                 <li>Wann sich jemand zuletzt angemeldet hat, siehst du nicht – das sieht nur der Super-Admin. So lässt sich aus dem Portal nicht ablesen, wann jemand arbeitet. Deine eigene letzte Anmeldung steht unter „Konto“.</li>
                 <li>Auf der Seite selbst erklärt „Was bewirkt was?“ jede Rolle und jede Funktion mit ihren Folgen.</li>
@@ -2495,6 +2496,7 @@ const ADMIN: Kapitel[] = [
             Azubi-Konto an, hat der Azubi zunächst keinen Ausbilder; alle Ausbilder sehen ihn, bis einer ihn übernimmt.
           </li>
           <li>Azubis, Ausbildungsbeauftragte und Ausbilder melden sich mit ihrem Microsoft-Konto an. Beim Anlegen genügt der Microsoft-Anmeldename. Den Namen übernimmt das Portal bei jeder Anmeldung aus Microsoft; Unterschriften unter alten Berichten behalten den Namen von damals.</li>
+          <li>Die Verknüpfung mit Microsoft und den Anmeldenamen von Ausbildungsbeauftragten und Ausbildern änderst nur du; Ausbilder tun das nur bei ihren Azubis. Ebenso machst nur du ein Konto mit anderer Rolle zum Azubi.</li>
           <li>Nur der Super-Admin meldet sich lokal mit Passwort an (mindestens 14 Zeichen) – unter der Adresse des Portals mit <code>/super</code> am Ende.</li>
           <li>Die Spalte „Letzte Anmeldung“ siehst nur du. Ausbilder sehen sie nicht – sie verwalten Konten, sollen daraus aber keine Arbeitszeiten ablesen können. Gedacht ist sie, um verwaiste Konten zu finden.</li>
         </ul>

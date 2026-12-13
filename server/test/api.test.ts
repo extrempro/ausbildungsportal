@@ -504,7 +504,7 @@ test('Kontenliste: Ausbilder sehen keinen Super-Admin; Azubis und Beauftragte se
   assert.deepEqual(beimAusbilder.rollen, ['beauftragter', 'azubi']);
   assert.deepEqual(beimAusbilder.konten.filter((k: { loeschbar: boolean }) => k.loeschbar).map((k: { rolle: string }) => k.rolle).sort(), ['azubi', 'beauftragter']);
   for (const k of beimAusbilder.konten) {
-    assert.deepEqual(Object.keys(k).sort(), ['alleAzubis', 'anmeldename', 'anmeldung', 'anzeigename', 'bild', 'bildZeigen', 'erstellt', 'id', 'letzteAnmeldung', 'loeschbar', 'passwortWechsel', 'rolle', 'status', 'theme', 'verknuepft', 'verwaltbar'].sort());
+    assert.deepEqual(Object.keys(k).sort(), ['alleAzubis', 'anmeldename', 'bindungAenderbar', 'anmeldung', 'anzeigename', 'bild', 'bildZeigen', 'erstellt', 'id', 'letzteAnmeldung', 'loeschbar', 'passwortWechsel', 'rolle', 'status', 'theme', 'verknuepft', 'verwaltbar'].sort());
   }
 });
 
@@ -569,7 +569,7 @@ test('Rollenwechsel beendet Sitzungen und entfernt Zuweisungen der alten Rolle',
   const w = alle(u);
   zuweisen(u.db, w.azubi, w.beauftragter);
   const beimBeauftragten = sitzung(u, w.beauftragter);
-  const a = await ruf(u, 'PATCH', `/api/konten/${w.beauftragter.id}`, { cookies: sitzung(u, w.ausbilder), body: { rolle: 'azubi' } });
+  const a = await ruf(u, 'PATCH', `/api/konten/${w.beauftragter.id}`, { cookies: sitzung(u, w.admin), body: { rolle: 'azubi' } });
   assert.equal(a.status, 200);
   assert.equal((await ruf(u, 'GET', '/api/ich', { cookies: beimBeauftragten })).status, 401);
   assert.equal((u.db.prepare('SELECT COUNT(*) AS n FROM zuweisung').get() as { n: number }).n, 0);
@@ -616,6 +616,33 @@ test('Anmeldename nur vor der ersten Anmeldung änderbar; Verknüpfung lösen se
   assert.equal(koerper(geloest).konto.verknuepft, false);
   assert.equal((await ruf(u, 'GET', '/api/ich', { cookies: beimAzubi })).status, 401);
   assert.equal((await ruf(u, 'PATCH', `/api/konten/${w.azubi.id}`, { cookies, body: { anmeldename: 'anders@firma.test' } })).status, 200);
+});
+
+test('P13: Die Bindung an Microsoft von Beauftragten und Ausbildern ändert nur der Super-Admin', async () => {
+  const u = await umgebung();
+  const w = alle(u);
+  const ausbilder = sitzung(u, w.ausbilder);
+  const admin = sitzung(u, w.admin);
+  const bea = w.beauftragter;
+  const andererAusbilder = konto(u.db, 'ausbilder');
+  for (const ziel of [bea, andererAusbilder]) {
+    // Verknüpfung lösen: Ausbilder nein, Super-Admin ja
+    assert.equal((await ruf(u, 'POST', `/api/konten/${ziel.id}/entra-loesen`, { cookies: ausbilder })).status, 403, ziel.rolle);
+    assert.notEqual((u.db.prepare('SELECT entra_oid FROM benutzer WHERE id = ?').get(ziel.id) as { entra_oid: string | null }).entra_oid, null, 'bleibt verknüpft');
+  }
+  assert.equal((await ruf(u, 'POST', `/api/konten/${bea.id}/entra-loesen`, { cookies: admin })).status, 200);
+  // vor der ersten Anmeldung: Anmeldenamen ändern – Ausbilder nein, Super-Admin ja
+  assert.equal((await ruf(u, 'PATCH', `/api/konten/${bea.id}`, { cookies: ausbilder, body: { anmeldename: 'zweites.konto@firma.test' } })).status, 403);
+  assert.equal((u.db.prepare('SELECT anmeldename FROM benutzer WHERE id = ?').get(bea.id) as { anmeldename: string }).anmeldename, bea.anmeldename);
+  assert.equal((await ruf(u, 'PATCH', `/api/konten/${bea.id}`, { cookies: admin, body: { anmeldename: 'bea.neu@firma.test' } })).status, 200);
+  // was Ausbilder an Beauftragten weiter dürfen: Name, Sperren
+  assert.equal((await ruf(u, 'PATCH', `/api/konten/${bea.id}`, { cookies: ausbilder, body: { anzeigename: 'Bea B.' } })).status, 200);
+  assert.equal((await ruf(u, 'PATCH', `/api/konten/${bea.id}`, { cookies: ausbilder, body: { status: 'gesperrt' } })).status, 200);
+  // die Liste sagt der Oberfläche, wo der Knopf fehlt
+  const liste = koerper(await ruf(u, 'GET', '/api/konten', { cookies: ausbilder })).konten as { id: number; bindungAenderbar?: boolean }[];
+  assert.equal(liste.find((k) => k.id === bea.id)?.bindungAenderbar, false);
+  assert.equal(liste.find((k) => k.id === w.azubi.id)?.bindungAenderbar, true);
+  // eigene Azubis: weiterhin der Ausbilder (siehe Test oben)
 });
 
 // ---------- Azubis und Zuweisungen ----------

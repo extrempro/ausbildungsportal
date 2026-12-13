@@ -9,6 +9,13 @@
 - Bildschirmfotos neu (Version 0.93.3), dazu die Anmeldeseite und „Mehrere Konten auf einmal“.
 - Commits nach Conventional Commits, Branch-Namen nach Art der Änderung.
 
+## [0.93.4] – 2026-12-13
+
+### Geändert
+
+- **Konten:** Die Verknüpfung mit Microsoft und den Anmeldenamen von Ausbildungsbeauftragten und Ausbildern ändert nur noch der Super-Admin. Ausbilder legen Beauftragte weiter an, sperren und löschen sie und lösen die Verknüpfung bei ihren Azubis.
+- **Konten:** Ein Konto, das schon eine andere Rolle hat, macht nur noch der Super-Admin zum Azubi. Wird ein Konto zum Azubi, fällt es aus den Abteilungen heraus, in denen es als Beauftragte oder Stellvertretung stand.
+
 ## [0.93.3] – 2026-12-13
 
 ### Geändert

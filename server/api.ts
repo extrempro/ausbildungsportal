@@ -15,7 +15,7 @@ import { heute } from './datum';
 import { fehlerText, pkceChallenge, zufall } from './entra';
 import { hashePasswort, pruefePasswort, pruefeRegeln, zufallsPasswort } from './passwort';
 import { leseProtokoll, protokolliere } from './protokoll';
-import { betreuung, darfAzubiSehen, darfAzubiVerwalten, darfKontoLoeschen, darfKontoSehen, darfKontoVerwalten, darfRolleVergeben, sichtbareAzubis, zustaendiger } from './rechte';
+import { betreuung, darfAzubiSehen, darfAzubiVerwalten, darfKontoLoeschen, darfKontoSehen, darfKontoVerwalten, darfRolleVergeben, sichtbareAzubis, zustaendiger, darfMicrosoftBindungAendern } from './rechte';
 import { beendeAlleSitzungen, beendeEigeneSitzung, beendeSitzung, beginneSitzung, eigeneSitzungen, geraetAus, HOECHST_MS, pruefeSitzung, raeumeAuf, sitzungsEnde } from './sitzung';
 import { AKTIVITAET_ROUTEN } from './aktivitaet';
 import { BENACHRICHTIGUNG_ROUTEN } from './benachrichtigung';
@@ -464,7 +464,7 @@ export const ROUTEN: Route[] = [
         body: {
           konten: alle
             .filter((z) => darfKontoSehen(c.k.db, c.b, z))
-            .map((z) => ({ ...kontoFuer(c.b, z), verwaltbar: darfKontoVerwalten(c.k.db, c.b, z) && z.id !== c.b.id, loeschbar: darfKontoLoeschen(c.k.db, c.b, z) && z.id !== c.b.id })),
+            .map((z) => ({ ...kontoFuer(c.b, z), verwaltbar: darfKontoVerwalten(c.k.db, c.b, z) && z.id !== c.b.id, bindungAenderbar: darfMicrosoftBindungAendern(c.k.db, c.b, z) && z.id !== c.b.id, loeschbar: darfKontoLoeschen(c.k.db, c.b, z) && z.id !== c.b.id })),
           rollen: ROLLEN.filter((r) => darfRolleVergeben(c.b, r)),
           // Suche nach Personen in Microsoft beim Anlegen mehrerer Konten (ENTRA_SUCHE)
           suche: c.k.cfg.entraSuche,
@@ -589,6 +589,7 @@ export const ROUTEN: Route[] = [
           if (name !== ziel.anmeldename) {
             // nach der ersten Anmeldung kommt der Name aus Entra; vorher darf ein Tippfehler korrigiert werden
             if (ziel.anmeldung === 'entra' && ziel.entra_oid) throw new Fehler(400, 'Der Anmeldename kommt aus Entra und wird bei der Anmeldung übernommen');
+            if (ziel.anmeldung === 'entra' && !darfMicrosoftBindungAendern(db, c.b, ziel)) throw new Fehler(403, 'Den Anmeldenamen dieses Kontos ändert nur der Super-Admin');
             if (nachAnmeldename(db, name)) throw new Fehler(409, 'Es gibt schon ein Konto mit diesem Anmeldenamen');
             db.prepare('UPDATE benutzer SET anmeldename = ? WHERE id = ?').run(name, ziel.id);
             protokolliere(db, jetzt, 'konto', 'konto_geaendert', c.b, ziel, `Anmeldename jetzt ${name}`);
@@ -600,7 +601,12 @@ export const ROUTEN: Route[] = [
             if (selbst) throw new Fehler(400, 'Die eigene Rolle lässt sich nicht ändern');
             if (rolle === 'admin' || ziel.rolle === 'admin') throw new Fehler(400, 'Super-Admin-Konten sind lokal; ein Wechsel von oder zu dieser Rolle ist nicht möglich');
             if (!darfRolleVergeben(c.b, rolle)) throw new Fehler(403, 'Diese Rolle vergibt nur der Super-Admin');
+            // Als Azubi gälte das Konto für jeden Ausbilder als eigener Azubi ohne Ausbilder – und damit wäre die Bindung an
+            // Microsoft lösbar (darfMicrosoftBindungAendern). Den Weg zurück zur Ausbildungsbeauftragten gibt es deshalb nur beim Super-Admin.
+            if (c.b.rolle !== 'admin' && ziel.rolle !== 'azubi' && rolle === 'azubi') throw new Fehler(403, 'Ein Konto, das schon eine andere Rolle hat, macht nur der Super-Admin zum Azubi');
             db.prepare('UPDATE benutzer SET rolle = ?, alle_azubis = 0 WHERE id = ?').run(rolle, ziel.id);
+            // Azubis gehören keiner Abteilung an – Einträge als Beauftragte oder Stellvertretung entfallen
+            if (rolle === 'azubi') db.prepare('DELETE FROM abteilung_person WHERE benutzer_id = ?').run(ziel.id);
             // Zuweisungen und Zuständigkeit passen nur zur alten Rolle
             db.prepare('DELETE FROM zuweisung WHERE azubi_id = ? OR beauftragter_id = ?').run(ziel.id, ziel.id);
             db.prepare('UPDATE azubi_profil SET ausbilder_id = NULL WHERE ausbilder_id = ?').run(ziel.id);
@@ -640,6 +646,7 @@ export const ROUTEN: Route[] = [
     wer: ['admin', 'ausbilder'],
     h: (c) => {
       const ziel = verwaltbaresKonto(c);
+      if (!darfMicrosoftBindungAendern(c.k.db, c.b, ziel)) throw new Fehler(403, 'Die Verknüpfung mit Microsoft löst bei diesem Konto nur der Super-Admin');
       if (ziel.anmeldung !== 'entra') throw new Fehler(400, 'Lokale Konten haben keine Entra-Verknüpfung');
       c.k.db.prepare('UPDATE benutzer SET entra_oid = NULL WHERE id = ?').run(ziel.id);
       beendeAlleSitzungen(c.k.db, ziel.id);
