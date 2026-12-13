@@ -19,13 +19,13 @@ interface Welt {
   ben: BenutzerZeile;
 }
 
-/** Anna (Ausbilderin Petra, Beauftragte Bea) mit 30 Tagen Urlaub im Jahr; Ben gehört einem anderen Ausbilder. Betrieb mit Bundesland HH (dafür liegen Ferien bei). */
+/** Anna (Ausbilderin Petra, Beauftragte Bea) mit 30 Tagen Urlaub im Jahr; Ben gehört einem anderen Ausbilder. Betrieb mit Bundesland BB (dafür liegen Ferien bei). */
 async function welt(env: Record<string, string> = {}, mail?: Kontext['mail']): Promise<Welt> {
   const u = await umgebung(env, null, undefined, mail);
   ohneWechsel(u.db, admin(u.db).id);
   const w: Welt = { u, admin: admin(u.db), ausbilder: konto(u.db, 'ausbilder', 'Petra Lang'), fremd: konto(u.db, 'ausbilder', 'Olaf Berg'), bea: konto(u.db, 'beauftragter', 'Bea Auft'), bodo: konto(u.db, 'beauftragter', 'Bodo Zweit'), anna: konto(u.db, 'azubi', 'Anna Azubi'), ben: konto(u.db, 'azubi', 'Ben Bauer') };
   const c = sitzung(u, w.ausbilder);
-  assert.equal((await ruf(u, 'PUT', '/api/stammdaten/betrieb', { cookies: c, body: { name: 'Muster GmbH', bundesland: 'HH', personalMail: 'personal@firma.test' } })).status, 200);
+  assert.equal((await ruf(u, 'PUT', '/api/stammdaten/betrieb', { cookies: c, body: { name: 'Muster GmbH', bundesland: 'BB', personalMail: 'personal@firma.test' } })).status, 200);
   assert.equal((await ruf(u, 'PUT', `/api/azubis/${w.anna.id}/profil`, { cookies: c, body: { ausbildungsbeginn: '2025-08-01', ausbilderId: w.ausbilder.id, urlaubstage: 30 } })).status, 200);
   assert.equal((await ruf(u, 'PUT', `/api/azubis/${w.ben.id}/profil`, { cookies: sitzung(u, w.fremd), body: { ausbildungsbeginn: '2025-08-01', ausbilderId: w.fremd.id } })).status, 200);
   zuweisen(u.db, w.anna, w.bea);
@@ -167,7 +167,7 @@ test('Urlaubsanträge sind vertraulich: nur Azubi, zugewiesene Beauftragte und z
   // die Adresse der Personalstelle sehen nur Ausbilder
   assert.equal(koerper(await ruf(w.u, 'GET', '/api/stammdaten', { cookies: als(w, w.ausbilder) })).betrieb.personalMail, 'personal@firma.test');
   for (const wer of [w.anna, w.bea]) assert.equal(koerper(await ruf(w.u, 'GET', '/api/stammdaten', { cookies: als(w, wer) })).betrieb.personalMail, '');
-  for (const falsch of ['keine-adresse', 'a@b.de, c@d.de', 'a@b.de\nBcc: x@y.de']) assert.equal((await ruf(w.u, 'PUT', '/api/stammdaten/betrieb', { cookies: als(w, w.ausbilder), body: { name: 'Muster GmbH', bundesland: 'HH', personalMail: falsch } })).status, 400, falsch);
+  for (const falsch of ['keine-adresse', 'a@b.de, c@d.de', 'a@b.de\nBcc: x@y.de']) assert.equal((await ruf(w.u, 'PUT', '/api/stammdaten/betrieb', { cookies: als(w, w.ausbilder), body: { name: 'Muster GmbH', bundesland: 'BB', personalMail: falsch } })).status, 400, falsch);
   // mit dem Konto verschwinden die Anträge
   w.u.db.prepare('DELETE FROM benutzer WHERE id = ?').run(w.anna.id);
   assert.equal((w.u.db.prepare('SELECT COUNT(*) AS n FROM urlaub_antrag').get() as { n: number }).n + (w.u.db.prepare('SELECT COUNT(*) AS n FROM urlaub_verlauf').get() as { n: number }).n, 0);
@@ -203,7 +203,7 @@ test('Mail an die Personalstelle: nach Genehmigung und Storno, knapp und ohne Be
   assert.ok(!post[1].text.includes('Projekt geht vor'), 'die Begründung der Stornierung geht nicht mit');
   assert.ok((post[1].html ?? '').includes('Urlaub storniert') && !(post[1].html ?? '').includes('Projekt geht vor'), 'gestaltet: Storno ohne Begründung');
   // Anrede aus den Stammdaten: eine Zeile, das Komma setzt die Mail; nur Ausbilder sehen sie; leer heißt wieder „Guten Tag“
-  const stamm = { name: 'Muster GmbH', bundesland: 'HH', personalMail: 'personal@firma.test' };
+  const stamm = { name: 'Muster GmbH', bundesland: 'BB', personalMail: 'personal@firma.test' };
   assert.equal((await ruf(w.u, 'PUT', '/api/stammdaten/betrieb', { cookies: als(w, w.ausbilder), body: { ...stamm, personalAnrede: ' Hallo Kim,\nBcc: x@y.de, ' } })).status, 200);
   assert.equal(koerper(await ruf(w.u, 'GET', '/api/stammdaten', { cookies: als(w, w.ausbilder) })).betrieb.personalAnrede, 'Hallo Kim, Bcc: x@y.de');
   await ruf(w.u, 'PUT', '/api/stammdaten/betrieb', { cookies: als(w, w.ausbilder), body: { ...stamm, personalAnrede: 'Hallo Kim' } });
@@ -256,7 +256,7 @@ test('Mail an die Personalstelle: Die Genehmigung gilt auch ohne Mail; Stand und
 
   // 3. Mailserver da, aber die Adresse der Personalstelle fehlt
   const leer = await welt(SMTP, async (m) => void post.push(m));
-  await ruf(leer.u, 'PUT', '/api/stammdaten/betrieb', { cookies: als(leer, leer.ausbilder), body: { name: 'Muster GmbH', bundesland: 'HH', personalMail: '' } });
+  await ruf(leer.u, 'PUT', '/api/stammdaten/betrieb', { cookies: als(leer, leer.ausbilder), body: { name: 'Muster GmbH', bundesland: 'BB', personalMail: '' } });
   const b = koerper(await beantrage(leer, '2026-12-07', '2026-12-08', leer.ben)).antrag;
   const h = koerper(await tue(leer, leer.fremd, b.id, 'genehmigen')).antrag;
   assert.deepEqual([h.mail.stand, /fehlt die Mail-Adresse der Personalstelle/.test(h.mail.fehler)], ['ohne', true]);

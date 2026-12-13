@@ -12,7 +12,7 @@ test('Firmentermine: Ausbilder pflegen sie; alle Fachrollen sehen sie im Plan un
   const bea = konto(u.db, 'beauftragter', 'Bea Auft');
   const anna = konto(u.db, 'azubi', 'Anna Azubi');
   const als = (wer: typeof petra) => sitzung(u, wer);
-  await ruf(u, 'PUT', '/api/stammdaten/betrieb', { cookies: als(petra), body: { name: 'Muster GmbH', bundesland: 'HH' } });
+  await ruf(u, 'PUT', '/api/stammdaten/betrieb', { cookies: als(petra), body: { name: 'Muster GmbH', bundesland: 'BB' } });
   await ruf(u, 'PUT', `/api/azubis/${anna.id}/profil`, { cookies: als(petra), body: { ausbildungsbeginn: '2025-08-01', ausbilderId: petra.id } });
   await ruf(u, 'PUT', '/api/ich/unterschrift', { cookies: als(anna), body: { pfad: 'M10 10 L20 20 L30 10 L40 20 L50 10 L60 20' } });
   zuweisen(u.db, anna, bea);

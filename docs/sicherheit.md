@@ -2,6 +2,8 @@
 
 Stand: 05.12.2026 · Nachprüfung an Version 0.91.2, Korrekturen in 0.91.3 (vorher: 24.11.2026 an 0.83.1, 21.11.2026 an 0.74.2)
 
+**Schutzbedarf: hoch** (seit 13.12.2026) – Daten von Azubis und Anwendungsberechtigungen in Microsoft Entra. Die Berechtigungen stehen in [berechtigungen.md](berechtigungen.md); offen sind ein externer Penetrationstest vor dem Echtbetrieb und DAST in der CI.
+
 **Grundlage: OWASP ASVS 5.0.0, Level 2** (vorher 4.0.3) – der [Application Security Verification Standard](https://owasp.org/www-project-application-security-verification-standard/), Level 2 ist der übliche Maßstab für Anwendungen mit personenbezogenen Daten. Die Übersicht nach den OWASP Top 10 steht in [sicherheit-owasp.md](sicherheit-owasp.md), die Hinweise für den Betrieb in [SECURITY.md](../SECURITY.md).
 
 ## Was geprüft wurde

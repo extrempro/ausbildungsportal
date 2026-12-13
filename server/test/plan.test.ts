@@ -15,13 +15,13 @@ interface Welt {
   ben: BenutzerZeile;
 }
 
-/** Zwei Azubis mit Ausbildungsbeginn 01.08.2025 (ein Samstag – die erste Woche beginnt am 28.07.2025), Betrieb mit Bundesland HH (dafür liegen Ferien bei). */
+/** Zwei Azubis mit Ausbildungsbeginn 01.08.2025 (ein Samstag – die erste Woche beginnt am 28.07.2025), Betrieb mit Bundesland BB (dafür liegen Ferien bei). */
 async function welt(): Promise<Welt> {
   const u = await umgebung();
   ohneWechsel(u.db, admin(u.db).id);
   const w: Welt = { u, admin: admin(u.db), ausbilder: konto(u.db, 'ausbilder', 'Petra Lang'), beauftragter: konto(u.db, 'beauftragter', 'Bernd Beauftragt'), azubi: konto(u.db, 'azubi', 'Anna Azubi'), ben: konto(u.db, 'azubi', 'Ben Azubi') };
   const cookies = sitzung(u, w.ausbilder);
-  await ruf(u, 'PUT', '/api/stammdaten/betrieb', { cookies, body: { name: 'Muster GmbH', bundesland: 'HH' } });
+  await ruf(u, 'PUT', '/api/stammdaten/betrieb', { cookies, body: { name: 'Muster GmbH', bundesland: 'BB' } });
   for (const a of [w.azubi, w.ben]) await ruf(u, 'PUT', `/api/azubis/${a.id}/profil`, { cookies, body: { ausbildungsbeginn: '2025-08-01', ausbilderId: w.ausbilder.id } });
   return w;
 }
@@ -42,8 +42,8 @@ test('Plan lesen: Wochen der Ausbildung mit Ausbildungsjahr, Feiertage und Ferie
   assert.equal(p.wochen[0].ausbildungsjahr, 1);
   assert.equal(p.wochen.find((x: any) => x.montag === '2026-11-09').ausbildungsjahr, 2);
   assert.equal(p.wochen.at(-1).montag, '2028-07-31', 'letzte Woche enthält das Ende am 31.07.2028');
-  assert.ok(p.feiertage.some((f: any) => f.datum === '2026-10-31'), 'Reformationstag in Hamburg');
-  assert.ok(p.ferienVorhanden && p.ferien.length > 0, 'Hamburger Ferien');
+  assert.ok(p.feiertage.some((f: any) => f.datum === '2026-10-31'), 'Reformationstag in Brandenburg');
+  assert.ok(p.ferienVorhanden && p.ferien.length > 0, 'Ferien in Brandenburg');
   assert.deepEqual(p.rechte, { arten: ['aufgabe', 'notiz', 'termin'], zuweisen: false });
   assert.deepEqual(p.personen, []);
   assert.deepEqual(p.pruefungen, []);

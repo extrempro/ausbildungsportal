@@ -1,6 +1,7 @@
 # Hält Pakete, das Docker-Basisabbild und die GitHub Actions aktuell: Dependabot sieht jeden Montag nach und legt für
 # neue Versionen einen Pull Request an. Die CI prüft ihn wie jeden anderen; gemergt wird von Hand.
 # Kleine Updates (Patch und Minor) kommen gesammelt in einem Pull Request je Bereich.
+# Neue Versionen erst nach 7 Tagen (cooldown) – Schutz vor kompromittierten Releases, wie min-release-age in .npmrc.
 # Größere Sprünge bei Node (Docker-Abbild und @types/node) bewusst von Hand: nur auf Versionen mit Langzeitpflege (LTS),
 # siehe https://endoflife.date/nodejs – Dockerfile, CI, package.json (engines) und @types/node gehören zusammen.
 version: 2
@@ -12,6 +13,8 @@ updates:
       day: monday
       time: '06:00'
       timezone: Europe/Berlin
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
     commit-message:
       prefix: 'Pakete'
@@ -29,6 +32,8 @@ updates:
       day: monday
       time: '06:00'
       timezone: Europe/Berlin
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: 'Docker'
     ignore:
@@ -42,6 +47,8 @@ updates:
       day: monday
       time: '06:00'
       timezone: Europe/Berlin
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: 'CI'
     groups:

@@ -9,7 +9,7 @@ async function welt() {
   ohneWechsel(u.db, admin(u.db).id);
   const w = { u, chef: admin(u.db), petra: konto(u.db, 'ausbilder', 'Petra Lang'), olaf: konto(u.db, 'ausbilder', 'Olaf Berg'), bea: konto(u.db, 'beauftragter', 'Bea Auft'), bodo: konto(u.db, 'beauftragter', 'Bodo Zweit'), carla: konto(u.db, 'beauftragter', 'Carla Dritt'), anna: konto(u.db, 'azubi', 'Anna Azubi'), ben: konto(u.db, 'azubi', 'Ben Bauer') };
   const c = sitzung(u, w.petra);
-  await ruf(u, 'PUT', '/api/stammdaten/betrieb', { cookies: c, body: { name: 'Muster GmbH', bundesland: 'HH' } });
+  await ruf(u, 'PUT', '/api/stammdaten/betrieb', { cookies: c, body: { name: 'Muster GmbH', bundesland: 'BB' } });
   for (const a of [w.anna, w.ben]) assert.equal((await ruf(u, 'PUT', `/api/azubis/${a.id}/profil`, { cookies: c, body: { ausbildungsbeginn: '2025-08-01', ausbilderId: w.petra.id, urlaubstage: 30 } })).status, 200);
   return w;
 }

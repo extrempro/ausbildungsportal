@@ -1,5 +1,11 @@
 # Änderungen
 
+## [0.93.1] – 2026-12-13
+
+### Geändert
+
+- Nur im Repository, in der App unverändert: strengere Regeln für die Lieferkette (Pakete und GitHub Actions erst nach 7 Tagen, Actions fest per Commit), Regeln für die Arbeit mit KI-Assistenten, Schutzbedarf „hoch“ mit einer Übersicht aller Berechtigungen bei Microsoft ([docs/berechtigungen.md](docs/berechtigungen.md)).
+
 ## [0.93.0] – 2026-12-11
 
 ### Geändert
@@ -1481,7 +1487,7 @@ Einheitliche Bedienung: Die Anwendung wurde Seite für Seite auf gleiche Abläuf
 - Stammdaten (Phase 2): Ausbilder pflegen den Betrieb, beliebige Ausbildungsberufe mit Regeldauer und Berufsschulen mit Bundesland.
 - Azubi-Profil: Beruf, Berufsschule, zuständiger Ausbilder, Ausbildungsbeginn, Vertragsende, Verkürzung, vorzeitige Zulassung und Wochenstunden. Daraus berechnet die App Ausbildungsjahr und Ende der Ausbildung.
 - Neue Seiten „Azubis“ (Liste und Einzelansicht) und „Stammdaten“; Ausbildungsbeauftragte lassen sich in der Einzelansicht mit Zeitraum zuweisen. Azubis sehen ihre Ausbildung auf der Startseite.
-- Kalender: gesetzliche Feiertage aller 16 Bundesländer (berechnet) und Schulferien aus `content/ferien/<Kürzel>.json`. Mitgeliefert sind die Ferien für Hamburg.
+- Kalender: gesetzliche Feiertage aller 16 Bundesländer (berechnet) und Schulferien aus `content/ferien/<Kürzel>.json`. Mitgeliefert sind die Ferien eines Bundeslandes (heute: aller 16).
 - Favicon für den Browser-Tab.
 
 ## [0.3.1] – 2026-11-10
