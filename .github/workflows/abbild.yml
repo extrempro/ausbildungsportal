@@ -1,5 +1,7 @@
 # Abbild des Portals: nach jedem Merge auf main gebaut und als ghcr.io/extrempro/ausbildungsportal:<Version> und :latest
 # veröffentlicht – der Server lädt es nur (docker compose pull). Geprüft wird vorher in der CI (Job „docker“).
+# Vor dem Veröffentlichen prüft Trivy das Abbild; danach bekommt es einen Herkunftsnachweis (Build Provenance) und eine
+# bescheinigte Stückliste (SBOM, CycloneDX). Prüfen: gh attestation verify oci://ghcr.io/extrempro/ausbildungsportal:<Version> --owner extrempro
 # Das Abbild des Dienstes „import“ veröffentlicht .github/workflows/import.yml.
 name: Abbild Portal
 
@@ -21,16 +23,61 @@ jobs:
     permissions:
       contents: read
       packages: write
+      # für den Herkunftsnachweis (Build Provenance) und die SBOM-Bescheinigung am Abbild
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Bauen und nach ghcr.io schieben
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - name: Bauen
+        run: |
+          V=$(node -p "require('./package.json').version")
+          echo "V=$V" >> "$GITHUB_ENV"
+          echo "BILD=ghcr.io/extrempro/ausbildungsportal" >> "$GITHUB_ENV"
+          docker build --label org.opencontainers.image.source=https://github.com/${{ github.repository }} \
+            --label org.opencontainers.image.version="$V" -t "ghcr.io/extrempro/ausbildungsportal:$V" .
+      # vor dem Veröffentlichen: keine bekannten, behebbaren Lücken der Stufen HIGH und CRITICAL
+      - name: Trivy auf das Abbild
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.76.2
+          scan-type: image
+          image-ref: ghcr.io/extrempro/ausbildungsportal:${{ env.V }}
+          scanners: vuln,secret
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          trivyignores: .trivyignore
+          exit-code: '1'
+      - name: Stückliste (SBOM, CycloneDX)
+        run: npm sbom --sbom-format cyclonedx --omit dev --package-lock-only > "ausbildungsportal-$V.sbom.cdx.json"
+      - name: Nach ghcr.io schieben
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          V=$(node -p "require('./package.json').version")
-          BILD=ghcr.io/extrempro/ausbildungsportal
           echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker build --label org.opencontainers.image.source=https://github.com/${{ github.repository }} \
-            --label org.opencontainers.image.version="$V" -t "$BILD:$V" -t "$BILD:latest" .
+          docker tag "$BILD:$V" "$BILD:latest"
           docker push "$BILD:$V"
           docker push "$BILD:latest"
+          DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "$BILD:$V" | cut -d@ -f2)
+          echo "DIGEST=$DIGEST" >> "$GITHUB_ENV"
+      - name: Herkunftsnachweis
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ghcr.io/extrempro/ausbildungsportal
+          subject-digest: ${{ env.DIGEST }}
+          push-to-registry: true
+      - name: SBOM am Abbild bescheinigen
+        uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
+        with:
+          subject-name: ghcr.io/extrempro/ausbildungsportal
+          subject-digest: ${{ env.DIGEST }}
+          sbom-path: ausbildungsportal-${{ env.V }}.sbom.cdx.json
+          push-to-registry: true
+      - name: SBOM aufbewahren
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom
+          path: ausbildungsportal-${{ env.V }}.sbom.cdx.json
+          retention-days: 90

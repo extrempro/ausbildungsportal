@@ -4,8 +4,8 @@
 #   Selbst bauen: docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 #   Logs:         docker compose logs -f app      (beim ersten Start steht hier das Startpasswort des Super-Admins)
 #   Stoppen:      docker compose down             (die Daten in ./data bleiben erhalten)
-#   Sicherung:    docker compose exec app npm run backup
-#   Notfall:      docker compose exec app npm run admin-reset
+#   Sicherung:    docker compose exec app backup
+#   Notfall:      docker compose exec app admin-reset
 
 services:
   app:
@@ -15,6 +15,14 @@ services:
     restart: unless-stopped
     # Härtung: Der Prozess kann sich keine Rechte dazuholen, und der Container hat nur die Linux-Rechte, die das
     # Startskript braucht (Datenordner dem Benutzer „node“ geben, dann zu ihm wechseln). Die App läuft als „node“.
+    # Das Dateisystem des Containers ist schreibgeschützt; schreiben kann die App nur in ./data (Volume) und /tmp.
+    read_only: true
+    tmpfs:
+      - /tmp
+    # Grenzen für Speicher, CPU und Prozesse – anpassbar über PORTAL_SPEICHER und PORTAL_CPUS in der .env
+    mem_limit: ${PORTAL_SPEICHER:-2g}
+    cpus: ${PORTAL_CPUS:-2}
+    pids_limit: 200
     security_opt:
       - no-new-privileges:true
     cap_drop:

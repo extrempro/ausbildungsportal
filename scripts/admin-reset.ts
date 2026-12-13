@@ -7,7 +7,7 @@ import type { BenutzerZeile } from '../server/typen';
 
 /**
  * Notfall: setzt das Passwort eines Super-Admins neu, hebt Sperre und Wartezeit auf und beendet seine Sitzungen.
- * Aufruf: npm run admin-reset [benutzername]   (in Docker: docker compose exec app npm run admin-reset)
+ * Aufruf: npm run admin-reset [benutzername]   (in Docker: docker compose exec app admin-reset)
  */
 const cfg = loadConfig();
 wechsleZumBesitzer(cfg.dataDir);

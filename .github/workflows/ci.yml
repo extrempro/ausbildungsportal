@@ -94,6 +94,18 @@ jobs:
           # ab hier alle Befehle mit der Datei zum Selbstbauen
           echo "COMPOSE_FILE=docker-compose.yml:docker-compose.build.yml" >> "$GITHUB_ENV"
           docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+      # Das gebaute Abbild auf bekannte Lücken prüfen (dieselbe festgelegte Trivy-Version wie in sicherheit.yml)
+      - name: Trivy auf das Abbild
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.76.2
+          scan-type: image
+          image-ref: ghcr.io/extrempro/ausbildungsportal:latest
+          scanners: vuln,secret
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          trivyignores: .trivyignore
+          exit-code: '1'
       - name: Warten, bis der Container gesund ist
         run: |
           for i in $(seq 1 45); do
@@ -118,16 +130,22 @@ jobs:
           docker inspect -f '{{.HostConfig.SecurityOpt}} {{.HostConfig.CapDrop}}' ausbildungsportal | tee /tmp/haertung.txt
           grep -q 'no-new-privileges:true' /tmp/haertung.txt
           grep -q 'ALL' /tmp/haertung.txt
+          # schreibgeschütztes Dateisystem und Grenzen für Speicher und Prozesse
+          test "$(docker inspect -f '{{.HostConfig.ReadonlyRootfs}}' ausbildungsportal)" = "true"
+          test "$(docker inspect -f '{{.HostConfig.Memory}}' ausbildungsportal)" != "0"
+          test "$(docker inspect -f '{{.HostConfig.PidsLimit}}' ausbildungsportal)" = "200"
           grep -q "Rechte am Datenordner" /tmp/start.log
           grep -q 'Super-Admin „admin“ angelegt' /tmp/start.log
           sudo test -f data/ausbildungsportal.db
           docker compose exec -T app test -f /app/content/ferien/HH.json
       - name: Sicherung im Container
         run: |
-          docker compose exec -T app npm run backup
+          docker compose exec -T app backup
           sudo sh -c 'ls data/backups/' > /tmp/sicherungen.txt
           grep -q 'manuell' /tmp/sicherungen.txt
-          docker compose exec -T app npm run admin-reset > /dev/null
+          docker compose exec -T app admin-reset > /dev/null
+          # kein npm im Abbild
+          ! docker compose exec -T app sh -c 'command -v npm'
           # auch nach Befehlen im Container (die als root starten) gehört alles in ./data der UID 1000
           sudo find data ! -user 1000 > /tmp/fremd.txt
           cat /tmp/fremd.txt
