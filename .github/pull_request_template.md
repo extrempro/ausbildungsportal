@@ -18,6 +18,9 @@ Bitte abhaken. Trifft ein Punkt nicht zu, kurz dahinter schreiben, warum (z. B. 
 - [ ] Neue Routen stehen in der Rechte-Tabelle (`server/test/api.test.ts`), der verbotene Zugriff ist getestet
 - [ ] Keine neuen Abhängigkeiten
 - [ ] Keine Geheimnisse, privaten Daten oder fremden Inhalte ohne Lizenz
+- [ ] Sicherheitskritische Pfade (`.github/sicherheitskritisch.txt`) berührt? Dann Nachprüfung mit unabhängigem Prüfer, Abschnitt in `docs/sicherheit.md`, berührte Pfade hier nennen – oder „nicht berührt“
+- [ ] Keine unbehobenen Sicherheitsfunde in diesem Text, in Commits oder in der Doku
+- [ ] Vertraulichkeit: nur Platzhalter, keine Hausbegriffe, Orte oder Namen aus dem Betrieb
 
 ## Abweichungen von den Bedienregeln
 

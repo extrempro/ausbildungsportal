@@ -10,6 +10,21 @@ permissions:
   contents: read
 
 jobs:
+  sicherheitskritisch:
+    # Ändert ein Pull Request einen Pfad aus .github/sicherheitskritisch.txt, muss er docs/sicherheit.md ergänzen.
+    # Ausgenommen sind Updates von Dependabot (nur Versionen und Commit-SHAs) – die prüft, wer mergt.
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Sicherheitskritische Pfade
+        env:
+          BASIS: ${{ github.event.pull_request.base.sha }}
+          KOPF: ${{ github.event.pull_request.head.sha }}
+        run: python3 .github/scripts/sicherheitskritisch.py "$BASIS" "$KOPF"
+
   pruefen:
     runs-on: ubuntu-latest
     steps:

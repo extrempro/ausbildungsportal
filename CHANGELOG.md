@@ -1,5 +1,11 @@
 # Änderungen
 
+## [0.93.2] – 2026-12-13
+
+### Geändert
+
+- Nur im Repository, in der App unverändert: neue Sicherheitsprüfungen bei jedem Pull Request und wöchentlich (statische Analyse, Suche nach Geheimnissen im ganzen Verlauf, bekannte Lücken in Paketen und Konfiguration) und eine Pflichtprüfung für Änderungen an sicherheitskritischen Stellen.
+
 ## [0.93.1] – 2026-12-13
 
 ### Geändert

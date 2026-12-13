@@ -512,7 +512,7 @@ export function Stammdaten() {
                 <div key={p.id} className="hinweis fehler" role="alert">
                   <p>
                     <strong>
-                      „{p.titel}“: {p.fehler} {p.fehler === 1 ? 'Fehler' : 'Fehler'} in den Lerninhalten
+                      „{p.titel}“: {p.fehler} Fehler in den Lerninhalten
                       {p.themenfelder === 0 && ' – so lässt sich das Lernmodul nicht nutzen'}
                     </strong>
                   </p>

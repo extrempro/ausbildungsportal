@@ -1,0 +1,17 @@
+# Eigene Einstellungen für den Secret-Scan (Betterleaks, liest das Format von gitleaks).
+# Nur Platzhalter-Muster – keine echten Domains, Hostnamen oder Namen eintragen.
+title = "Ausbildungsportal"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Erfundene Testwerte"
+paths = [
+  '''^\.env\.example$''',
+  '''^docs/bilder/.*\.png$''',
+]
+regexes = [
+  # erfundene Testgeheimnisse in den Tests
+  '''geheim''',
+]

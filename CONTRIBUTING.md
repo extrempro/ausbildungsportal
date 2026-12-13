@@ -71,6 +71,7 @@ Bei jeder neuen Funktion fragen: Erfährt dadurch eine andere Person etwas Neues
 - **Keine Tags und Releases von Hand** – das erledigen die Workflows nach dem Merge.
 - **Abhängigkeiten erst nach 7 Tagen** (`.npmrc`, Dependabot). GitHub Actions nur per Commit-SHA.
 - **Schutzbedarf hoch:** Berechtigungen bei anderen Systemen stehen in [docs/berechtigungen.md](docs/berechtigungen.md).
+- **Sicherheitskritische Pfade** (`.github/sicherheitskritisch.txt`): Ein Pull Request, der sie ändert, ergänzt `docs/sicherheit.md` um eine Nachprüfung – die CI prüft das. Wer mergt, liest dann mindestens den Diff dieser Dateien und die Nachprüfung.
 - **Sicherheitslücken erst öffentlich beschreiben, wenn sie behoben und ausgerollt sind.**
 
 ### Technik
