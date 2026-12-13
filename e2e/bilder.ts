@@ -269,9 +269,22 @@ async function main() {
         localStorage.setItem('begleiter-erinnert-am', heute);
       });
 
+    // ---------- Anmeldung ----------
+    abschnitt('Anmeldung');
+    // so, wie die Seite im Betrieb aussieht: Microsoft eingerichtet, ohne Entwicklungsanmeldung
+    const wieImBetrieb = (seite: Page) => seite.route('**/api/auth/status', (r) => r.fulfill({ json: { entra: true, dev: false } }));
+    let s = await p.leer(PC);
+    await wieImBetrieb(s);
+    await foto(s, '/anmelden', 'anmelden-01-pc', 'Anmeldeseite', 'Links ein Bild des Portals, rechts die Anmeldung mit dem Microsoft-Konto. Der Super-Admin meldet sich über eine eigene Adresse mit Passwort an.');
+    await s.context().close();
+    s = await p.leer({ ...HANDY, dunkel: true, schaerfe: 2 });
+    await wieImBetrieb(s);
+    await foto(s, '/anmelden', 'anmelden-02-handy-dunkel', 'Anmeldeseite am Handy', 'Am Handy nur die Anmeldung, hier in dunkler Darstellung.');
+    await s.context().close();
+
     // ---------- Azubi ----------
     abschnitt('Azubi');
-    let s = await p.seite(ANNA, PC);
+    s = await p.seite(ANNA, PC);
     await ruhig(s);
     // einmal in die Glocke sehen: Die Zahl am Symbol verschwindet, die Einträge bleiben
     const gesehen = async (seite: Page) => {
@@ -374,6 +387,17 @@ async function main() {
     await foto(s, '/erinnerungen', 'ausbilder-15-erinnerungen', 'Erinnerungen', 'Private Erinnerungen zu den eigenen Azubis – vor einem Einsatz oder an einem Tag. Nur die Person selbst sieht sie.', { ganz: true });
     await foto(s, '/verwaltung/stammdaten', 'ausbilder-09-stammdaten', 'Stammdaten', 'Betrieb, Berufe, Berufsschulen, Abteilungen und Firmentermine.');
     await foto(s, '/verwaltung/konten', 'ausbilder-10-konten', 'Konten', 'Ausbilder legen Konten für Azubis und Beauftragte an.');
+    await foto(s, '/verwaltung/konten', 'ausbilder-16-mehrere-konten', 'Mehrere Konten auf einmal', 'Namen und Anmeldenamen einfügen – auch aus Excel. Die Vorschau prüft jede Zeile; Rolle und Abteilung lassen sich je Person ändern. Fehlerhafte Zeilen werden übersprungen.', {
+      ganz: true,
+      vorher: async () => {
+        await s.click('.umschalter button:has-text("Mehrere Personen")');
+        await s.selectOption('.mehrere-vorgabe select >> nth=0', 'beauftragter');
+        await s.selectOption('.mehrere-vorgabe select >> nth=1', { label: 'Versand' });
+        await s.fill('.mehrere-text textarea', 'Dana Dorn; dana.dorn@firma.test\nErik Ernst; erik.ernst@firma.test\nFrida Fink; frida.fink@firma\nIda Iske; ida.iske@firma.test');
+        await s.selectOption('.mehrere-tabelle tbody tr >> nth=3 >> select >> nth=0', 'azubi');
+        await s.locator('.mehrere-tabelle tbody tr >> nth=2 >> text=nicht möglich').waitFor();
+      },
+    });
     await s.context().close();
 
     // ---------- Beauftragte ----------

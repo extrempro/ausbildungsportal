@@ -67,6 +67,7 @@ Node ab 26. Lokal ohne Microsoft anmelden: `DEV_ANMELDUNG=true` (nie im Echtbetr
 | `docs/berechtigungen.md` | Berechtigungen des Portals bei anderen Systemen (Entra/Graph) mit Zweck und Begründung – bei jeder neuen Anbindung mitziehen |
 | `docs/datenschutz.md` | welche Daten über Personen, wozu, wer sieht sie, Speicherdauer, offene Punkte – bei neuen Daten oder Fristen mitziehen |
 | `docs/entscheidungen.md` | technische Entscheidungen mit Grund (neueste oben) – bei neuen Grundsatzentscheidungen ergänzen |
+| `docs/inbetriebnahme.md` | vom leeren Server bis zum Betrieb: Einrichten, Updates, Sicherung, Wiederherstellen, Überwachung, Störungen – bei Änderungen am Betrieb mitziehen |
 | `docs/sicherheit.md` | Sicherheitsprüfung nach OWASP ASVS 5.0 Level 2: Funde, Stand je Kapitel, offene Punkte – bei einer neuen Prüfung fortschreiben |
 | `docs/sicherheit-owasp.md` | Stand nach OWASP Top 10:2025 je Kategorie, offen, nicht geprüft; `server/test/owasp.test.ts` ruft jede Route mit Kennung als Fremder auf – neue Routen sind damit automatisch dabei |
 | `docs/handbuch-regeln.md` | Aufbau eines Handbuch-Kapitels (Gruppe, Einleitung, „So geht's“, „Begriffe“, „Gut zu wissen“) – **vor jedem neuen oder geänderten Kapitel lesen**; `handbuch.test.ts` prüft es |
@@ -123,6 +124,7 @@ Vollständig in `docs/bedienregeln.md` (Verhalten) und `docs/gestaltung.md` (Aus
 
 ## Commits und Pull Requests
 
+- Branches `feature/…`, `fix/…`, `docs/…`, `chore/…`, `security/…`. Commits nach Conventional Commits mit deutscher Beschreibung (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`, `security:`); Pull-Request-Titel ebenso.
 - Commit-Nachricht und Pull-Request-Text deutsch.
 - Der Pull Request folgt der Vorlage `.github/pull_request_template.md` (Checkliste abhaken) und nennt: was sich ändert, was geprüft wurde, was nicht geprüft wurde, Abweichungen von den Bedienregeln, neue Daten über Personen.
 - Keine Links auf Claude-Sitzungen in Commits oder Pull Requests.

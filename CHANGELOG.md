@@ -4,6 +4,10 @@
 
 - Neue Dokumente: [Datenschutz](docs/datenschutz.md) (Daten, Zweck, Speicherdauer, offene Punkte) und [technische Entscheidungen](docs/entscheidungen.md).
 - Änderungen nur am Repository heben die Version nicht mehr; sie stehen hier.
+- [Inbetriebnahme und Betrieb](docs/inbetriebnahme.md) an einer Stelle: Einrichten, Updates, Sicherung, Wiederherstellen, Überwachung, Störungen.
+- Die CI prüft jetzt auch das Wiederherstellen aus einer Sicherung.
+- Bildschirmfotos neu (Version 0.93.3), dazu die Anmeldeseite und „Mehrere Konten auf einmal“.
+- Commits nach Conventional Commits, Branch-Namen nach Art der Änderung.
 
 ## [0.93.3] – 2026-12-13
 

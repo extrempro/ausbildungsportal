@@ -140,6 +140,10 @@ jobs:
           docker compose exec -T app test -f /app/content/ferien/HH.json
       - name: Sicherung im Container
         run: |
+          # Stand vor der Sicherung merken (Passwort-Hash des Super-Admins), um das Wiederherstellen zu prüfen
+          LESEN="const {DatabaseSync}=require('node:sqlite');const d=new DatabaseSync('/app/data/ausbildungsportal.db',{readOnly:true});console.log(d.prepare(\"SELECT passwort_hash FROM benutzer WHERE rolle='admin'\").get().passwort_hash)"
+          echo "LESEN=$LESEN" >> "$GITHUB_ENV"
+          docker compose exec -T -u 1000 app node -e "$LESEN" > /tmp/vorher.txt
           docker compose exec -T app backup
           sudo sh -c 'ls data/backups/' > /tmp/sicherungen.txt
           grep -q 'manuell' /tmp/sicherungen.txt
@@ -150,6 +154,25 @@ jobs:
           sudo find data ! -user 1000 > /tmp/fremd.txt
           cat /tmp/fremd.txt
           test ! -s /tmp/fremd.txt
+      - name: Aus der Sicherung wiederherstellen
+        run: |
+          # admin-reset oben hat das Passwort geändert; die Sicherung enthält noch den Stand davor
+          docker compose exec -T -u 1000 app node -e "$LESEN" > /tmp/nachreset.txt
+          ! cmp -s /tmp/vorher.txt /tmp/nachreset.txt
+          docker compose stop app
+          SICHERUNG=$(sudo sh -c 'ls -t data/backups/ausbildungsportal-manuell-*.db | head -n 1')
+          sudo cp "$SICHERUNG" data/ausbildungsportal.db
+          sudo rm -f data/ausbildungsportal.db-wal data/ausbildungsportal.db-shm
+          sudo chown 1000:1000 data/ausbildungsportal.db
+          docker compose start app
+          for i in $(seq 1 45); do
+            status=$(docker inspect -f '{{.State.Health.Status}}' ausbildungsportal 2>/dev/null || true)
+            [ "$status" = "healthy" ] && break
+            sleep 2
+          done
+          [ "$status" = "healthy" ]
+          docker compose exec -T -u 1000 app node -e "$LESEN" > /tmp/nachher.txt
+          cmp /tmp/vorher.txt /tmp/nachher.txt
       - name: Neustart behält die Daten
         run: |
           docker compose down

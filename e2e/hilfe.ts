@@ -129,7 +129,7 @@ export interface Portal {
   /** Neue Sitzung im Browser, angemeldet als dieses Konto. Das Angebot der Führung und des Begleiters ist schon weggeklickt. */
   seite(wer: string, o?: { breite?: number; hoehe?: number; dunkel?: boolean; mitAngeboten?: boolean; /** Pixel je Punkt – 2 für scharfe Bildschirmfotos am Handy */ schaerfe?: number }): Promise<Page>;
   /** Neue Sitzung ohne Anmeldung */
-  leer(o?: { breite?: number; hoehe?: number }): Promise<Page>;
+  leer(o?: { breite?: number; hoehe?: number; dunkel?: boolean; schaerfe?: number }): Promise<Page>;
   stop(): Promise<void>;
 }
 
