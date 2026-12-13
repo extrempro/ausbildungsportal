@@ -319,7 +319,7 @@ export function Konten({ ich }: { ich: Konto }) {
                           });
                         }}
                       >
-                        {(daten?.rollen ?? []).filter((r) => r !== 'admin').map((r) => (
+                        {(daten?.rollen ?? []).filter((r) => r !== 'admin' && (r !== 'azubi' || k.rolle === 'azubi' || ich.rolle === 'admin')).map((r) => (
                           <option key={r} value={r}>
                             {ROLLE_TEXT[r]}
                           </option>
@@ -382,7 +382,7 @@ export function Konten({ ich }: { ich: Konto }) {
                       >
                         {k.status === 'aktiv' ? 'Sperren' : 'Entsperren'}
                       </button>
-                      {k.anmeldung === 'entra' && k.verknuepft && (
+                      {k.anmeldung === 'entra' && k.verknuepft && k.bindungAenderbar && (
                         <button className="knopf schlicht" title="Nur nötig, wenn das Microsoft-Konto neu angelegt wurde. Es gehen keine Daten verloren." onClick={() => loesen(k)}>
                           Verknüpfung lösen
                         </button>

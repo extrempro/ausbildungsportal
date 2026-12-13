@@ -73,6 +73,17 @@ export function darfKontoVerwalten(db: DB, wer: Wer, ziel: Pick<BenutzerZeile, '
   return VOM_AUSBILDER_VERWALTET.includes(ziel.rolle);
 }
 
+/**
+ * Darf die Bindung an Microsoft ändern – die Verknüpfung lösen oder vor der ersten Anmeldung den Anmeldenamen ändern.
+ * Wer das darf, entscheidet, welches Microsoft-Konto beim nächsten Anmelden dieses Konto bekommt. Bei Azubis darf es der
+ * zuständige Ausbilder (er sieht ihre Daten ohnehin); bei allen anderen Rollen nur der Super-Admin – sonst könnte ein
+ * Ausbilder mit einem zweiten Microsoft-Konto das Konto einer Beauftragten übernehmen und deren Azubis sehen (P13).
+ */
+export function darfMicrosoftBindungAendern(db: DB, wer: Wer, ziel: Pick<BenutzerZeile, 'id' | 'rolle'>): boolean {
+  if (wer.rolle === 'admin') return true;
+  return ziel.rolle === 'azubi' && darfKontoVerwalten(db, wer, ziel);
+}
+
 /** Darf das Konto löschen: Super-Admin alle, Ausbilder die Konten, die sie verwalten dürfen. */
 export function darfKontoLoeschen(db: DB, wer: Wer, ziel: Pick<BenutzerZeile, 'id' | 'rolle'>): boolean {
   return darfKontoVerwalten(db, wer, ziel);

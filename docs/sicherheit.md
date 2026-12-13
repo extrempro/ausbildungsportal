@@ -111,7 +111,7 @@ Gezielt geprüft, was seit 0.83.2 dazugekommen ist: Game Vault (Pflanzenregal, L
 | P10 | **Ein PDF des Berichtshefts hielt das ganze Portal an.** Das Dokument entstand in einem Stück; bei einem vollen Heft (56 Wochen, jeder Abschnitt ausgereizt, 2,3 MB) antwortete der Server 2,5 bis 3 Sekunden lang niemandem. Wer angemeldet ist und das Heft wiederholt abruft, kann das Portal so für alle lahmlegen. Kein Zugriff auf Daten. | mittel | **behoben** in 0.91.3: Das PDF entsteht Bericht für Bericht, dazwischen kommen andere Anfragen dran (gemessen: längste Wartezeit 0,12 statt 2,5 Sekunden); je Konto entsteht nur ein PDF zur selben Zeit, ein zweites wird mit 429 abgelehnt. Tests in `server/test/berichte.test.ts`. |
 | P11 | Dateinamen von Anhängen behielten unsichtbare Zeichen, die die Schreibrichtung drehen – ein Name konnte anders aussehen, als er endet (`…gnp.exe.pdf`). Der Dateityp wird am Inhalt geprüft; ausgeliefert wird mit festem Typ. | Info | **behoben** in 0.91.3: Diese Zeichen fallen aus dem Namen. Test in `server/test/anhang.test.ts`. |
 | P12 | Spiele im Game Vault lassen sich überlisten: Die richtigen Antworten kommen mit der Runde zum Browser (für die sofortige Rückmeldung), eine „geschaffte Runde“ meldet der Browser selbst, und zwei Azubis können sich Tropfen fürs Mitmachen beliebig zuspielen. | Info | **bewusst so:** freiwilliges Spiel ohne Rangliste und ohne Sicht für Ausbilder, Beauftragte oder Super-Admin; betroffen sind nur das eigene Regal und ein Pokal im Duell. Siehe Entscheidungen. |
-| P13 | Ausbilder verwalten die Konten aller Ausbildungsbeauftragten einschließlich der Verknüpfung mit Microsoft. | Info | **bewusst so** (`server/rechte.ts`): Ausbilder legen Beauftragte an und pflegen sie. Jede Änderung steht mit Person im Protokoll. Eine Einschränkung auf den Super-Admin ist in Prüfung. |
+| P13 | Ausbilder verwalten die Konten aller Ausbildungsbeauftragten einschließlich der Verknüpfung mit Microsoft. | Info | **eingeschränkt** in 0.93.4 (Entscheidung des Betreibers, 13.12.2026): Die Verknüpfung mit Microsoft und den Anmeldenamen von Beauftragten und Ausbildern ändert nur noch der Super-Admin; Ausbilder legen Beauftragte weiter an und pflegen sie. Siehe „Nachprüfung 13.12.2026“. |
 
 **Ohne Fund geprüft:**
 
@@ -216,3 +216,17 @@ Diese Prüfung ersetzt keinen Penetrationstest durch Dritte. Nach größeren Än
 - **Was sich ändert:** `docs/inbetriebnahme.md`; die CI stellt im Job `docker` aus einer Sicherung wieder her und prüft, dass der Stand von vorher zurück ist; neue Bildschirmfotos; Regeln zu Commits und Branches in `CLAUDE.md` und `CONTRIBUTING.md`.
 - **Berührte kritische Pfade:** `.github/workflows/ci.yml` (nur ein zusätzlicher Prüfschritt, gleiche Rechte), `CLAUDE.md`, `CONTRIBUTING.md`.
 - **Keine unabhängige Nachprüfung:** kein Code der App geändert.
+
+## Nachprüfung 13.12.2026 (Version 0.93.4): Bindung an Microsoft
+
+- **Was sich ändert:** Die Verknüpfung mit Microsoft lösen (`POST /api/konten/:id/entra-loesen`) und den Anmeldenamen eines verknüpften Kontos ändern (`PATCH /api/konten/:id`) darf bei Ausbildungsbeauftragten und Ausbildern nur noch der Super-Admin; Ausbilder weiter bei den Azubis, die sie verwalten (`darfMicrosoftBindungAendern` in `server/rechte.ts`). Ein Konto mit anderer Rolle macht nur der Super-Admin zum Azubi; beim Wechsel zum Azubi entfallen Einträge als Beauftragte oder Stellvertretung in Abteilungen. Die Liste der Konten sagt der Oberfläche je Konto, ob die Verknüpfung lösbar ist (`bindungAenderbar`).
+- **Berührte kritische Pfade:** `server/rechte.ts`, `server/api.ts`.
+- **Unabhängiger Prüfer:** ein neuer Agent ohne Kenntnis der Absicht hat die Änderung an einer eigenen Umgebung angegriffen, die Anmeldung echt über die Teams-Anmeldung mit selbst signiertem Token. Jeder Angriffsweg ist ein Test in `server/test/p13-nachpruefung.test.ts` (11 Tests).
+
+| # | Fund | Schwere | Stand |
+| --- | --- | --- | --- |
+| P14 | Die erste Fassung der Korrektur ließ sich über einen Rollenwechsel umgehen: Als Azubi ohne Profil galt das Konto für jeden Ausbilder als verwaltbar; Einträge in Abteilungen blieben über den Wechsel hinweg stehen. | hoch | **behoben** vor dem Ausrollen: Wechsel zur Rolle Azubi für Konten mit anderer Rolle nur beim Super-Admin (sonst 403, in der Auswahl nicht angeboten); Einträge in Abteilungen entfallen beim Wechsel zum Azubi. Tests A3 und A4 in `server/test/p13-nachpruefung.test.ts`, Test in `server/test/api.test.ts`. |
+
+**Ohne Fund geprüft:** Verknüpfung oder Anmeldenamen einer Beauftragten direkt ändern, auch mit anderer Schreibweise und zusammen mit anderen Feldern (403); ein anderer Ausbilder an fremden Konten (403); Beauftragte löschen und gleichnamig neu anlegen (neue Kennung, nichts geerbt); mehrere Konten auf einmal mit vorhandenen Namen oder Rolle Ausbilder (abgewiesen); eigenes Zweitkonto in eine fremde Abteilung eintragen oder einen fremden Azubi zuweisen (403/404); eigenen Azubi zur Beauftragten machen und in eine fremde Abteilung bringen (abgewiesen); Teams-Anmeldung mit fremdem Anmeldenamen, anderer Schreibweise oder ohne Anmeldenamen (abgewiesen); geänderter Anmeldename in Microsoft übernimmt kein fremdes ungebundenes Konto.
+
+**Nicht geprüft:** die Browser-Anmeldung über OIDC selbst (sie nutzt dieselbe Bindung wie Teams), ein echter Entra-Mandant, gleichzeitige Anfragen.

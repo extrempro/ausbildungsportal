@@ -23,6 +23,8 @@ export interface Konto {
   bildZeigen: boolean;
   verwaltbar?: boolean;
   loeschbar?: boolean;
+  /** darf die Verknüpfung mit Microsoft lösen bzw. vor der ersten Anmeldung den Anmeldenamen ändern (bei Beauftragten und Ausbildern nur der Super-Admin) */
+  bindungAenderbar?: boolean;
 }
 
 export interface ProtokollEintrag {
