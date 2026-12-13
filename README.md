@@ -25,6 +25,8 @@ Rechte werden ausschließlich im Server geprüft (`server/rechte.ts`, `server/ap
 
 ## Starten mit Docker
 
+Der vollständige Fahrplan vom leeren Server über Updates bis zu Sicherung, Wiederherstellen und Störungen steht in [docs/inbetriebnahme.md](docs/inbetriebnahme.md).
+
 Voraussetzung: Docker mit Docker Compose ab Version 2.24.
 
 ```bash
@@ -327,7 +329,7 @@ scripts/            build, dev, backup, admin-reset
 content/            gepflegte Inhalte: Schulferien je Bundesland
 lerninhalte/        Platz für Inhaltspakete des Lernmoduls (nicht im Repository)
 docs/               Spezifikation, Entra-Einrichtung, Bedienregeln, Gestaltung, Handbuch-Regeln, ISO 9241, Bildschirmfotos,
-                    Datenschutz, Berechtigungen, Entscheidungen, Sicherheit
+                    Datenschutz, Berechtigungen, Entscheidungen, Sicherheit, Inbetriebnahme
 Dockerfile, docker-compose.yml, docker-compose.override.example.yml
 ```
 

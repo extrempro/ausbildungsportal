@@ -1,12 +1,26 @@
 # So sieht das Ausbildungsportal aus
 
-Bildschirmfotos des Portals, Stand Version 0.91.1 (erzeugt am 05.12.2026).
+Bildschirmfotos des Portals, Stand Version 0.93.3 (erzeugt am 13.12.2026).
 
 **Alle Namen und Inhalte sind erfunden.** Die Bilder entstehen automatisch aus einem frisch gestarteten Portal mit Beispieldaten (`npm run bilder`) – echte Daten eines Betriebs können nicht darin vorkommen.
 
 In den Beispielen meldet sich jeder über eine Entwicklungsanmeldung an (so steht es auch im Protokoll); im Betrieb läuft die Anmeldung über Microsoft.
 
 Wer sieht was? Lernstand, Abzeichen, die Eintragungen im Planer und der Begleiter sind privat für den Azubi. Die Bilder der Ausbilderin, der Beauftragten und des Super-Admins zeigen deshalb nichts davon. Wünsche zu den Lerninhalten sind ohne Namen gespeichert.
+
+## Anmeldung
+
+### Anmeldeseite
+
+Links ein Bild des Portals, rechts die Anmeldung mit dem Microsoft-Konto. Der Super-Admin meldet sich über eine eigene Adresse mit Passwort an.
+
+![Anmeldeseite](anmelden-01-pc.png)
+
+### Anmeldeseite am Handy
+
+Am Handy nur die Anmeldung, hier in dunkler Darstellung.
+
+![Anmeldeseite am Handy](anmelden-02-handy-dunkel.png)
 
 ## Azubi
 
@@ -233,6 +247,12 @@ Die ganze Ausbildung als Wasserfall: Einsätze, Schulblöcke, Urlaub und Prüfun
 Private Erinnerungen zu den eigenen Azubis – vor einem Einsatz oder an einem Tag. Nur die Person selbst sieht sie.
 
 ![Erinnerungen](ausbilder-15-erinnerungen.png)
+
+### Mehrere Konten auf einmal
+
+Namen und Anmeldenamen einfügen – auch aus Excel. Die Vorschau prüft jede Zeile; Rolle und Abteilung lassen sich je Person ändern. Fehlerhafte Zeilen werden übersprungen.
+
+![Mehrere Konten auf einmal](ausbilder-16-mehrere-konten.png)
 
 ## Ausbildungsbeauftragte
 

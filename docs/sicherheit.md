@@ -210,3 +210,9 @@ Diese Prüfung ersetzt keinen Penetrationstest durch Dritte. Nach größeren Än
 - **Was sich ändert:** neue `docs/datenschutz.md` und `docs/entscheidungen.md`; reine Repository-Änderungen heben die Version nicht mehr (Regel in `CLAUDE.md` und `CONTRIBUTING.md`, Abschnitt „Unveröffentlicht“ im CHANGELOG); P13 oben ohne Beschreibung eines Angriffswegs.
 - **Berührte kritische Pfade:** `CLAUDE.md`, `CONTRIBUTING.md` (nur Doku-Regeln, keine Sicherheitsregel geändert).
 - **Keine unabhängige Nachprüfung:** kein Code geändert.
+
+## Betrieb, Wiederherstellen und Bildschirmfotos (13.12.2026)
+
+- **Was sich ändert:** `docs/inbetriebnahme.md`; die CI stellt im Job `docker` aus einer Sicherung wieder her und prüft, dass der Stand von vorher zurück ist; neue Bildschirmfotos; Regeln zu Commits und Branches in `CLAUDE.md` und `CONTRIBUTING.md`.
+- **Berührte kritische Pfade:** `.github/workflows/ci.yml` (nur ein zusätzlicher Prüfschritt, gleiche Rechte), `CLAUDE.md`, `CONTRIBUTING.md`.
+- **Keine unabhängige Nachprüfung:** kein Code der App geändert.
