@@ -18,13 +18,13 @@ interface Welt {
   ben: BenutzerZeile;
 }
 
-/** Zwei Azubis mit Ausbildungsbeginn 01.08.2025, Betrieb mit Bundesland HH; alle haben eine Unterschrift hinterlegt. */
+/** Zwei Azubis mit Ausbildungsbeginn 01.08.2025, Betrieb mit Bundesland BB; alle haben eine Unterschrift hinterlegt. */
 async function welt(mitUnterschrift = true): Promise<Welt> {
   const u = await umgebung();
   ohneWechsel(u.db, admin(u.db).id);
   const w: Welt = { u, admin: admin(u.db), ausbilder: konto(u.db, 'ausbilder'), beauftragter: konto(u.db, 'beauftragter'), azubi: konto(u.db, 'azubi', 'Anna Azubi'), ben: konto(u.db, 'azubi', 'Ben Azubi') };
   const cookies = sitzung(u, w.ausbilder);
-  await ruf(u, 'PUT', '/api/stammdaten/betrieb', { cookies, body: { name: 'Muster GmbH', bundesland: 'HH' } });
+  await ruf(u, 'PUT', '/api/stammdaten/betrieb', { cookies, body: { name: 'Muster GmbH', bundesland: 'BB' } });
   for (const a of [w.azubi, w.ben]) await ruf(u, 'PUT', `/api/azubis/${a.id}/profil`, { cookies, body: { ausbildungsbeginn: '2025-08-01', ausbilderId: w.ausbilder.id } });
   if (mitUnterschrift) {
     for (const wer of [w.ausbilder, w.beauftragter, w.azubi, w.ben]) await ruf(u, 'PUT', '/api/ich/unterschrift', { cookies: sitzung(u, wer), body: { pfad: PFAD } });
@@ -446,7 +446,7 @@ test('Entwürfe gehören dem Azubi allein: Ausbilder und Beauftragte sehen sie n
 test('Tagesform: der Betrieb wählt sie; Einträge gehören zu einem Tag; gespeicherte Berichte behalten ihre Form', async () => {
   const { inflateSync } = await import('node:zlib');
   const w = await welt();
-  const stamm = { name: 'Muster GmbH', bundesland: 'HH' };
+  const stamm = { name: 'Muster GmbH', bundesland: 'BB' };
   const betrieb = async () => koerper(await ruf(w.u, 'GET', '/api/stammdaten', { cookies: als(w, w.ausbilder) })).betrieb;
   // Vorgabe ist die Wochenform; nur Ausbilder stellen um; nur die zwei Formen sind erlaubt
   assert.equal((await betrieb()).berichtForm, 'woche');

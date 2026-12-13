@@ -181,7 +181,7 @@ async function welt(): Promise<Welt> {
   const anna = konto(u.db, 'azubi', 'Anna Azubi');
   zustaendig(u.db, anna, petra);
   const c = sitzung(u, petra);
-  const schule = koerper(await ruf(u, 'POST', '/api/stammdaten/berufsschulen', { cookies: c, body: { name: 'Berufliche Schule Musterstadt', bundesland: 'HH', form: 'block' } })).berufsschule.id as number;
+  const schule = koerper(await ruf(u, 'POST', '/api/stammdaten/berufsschulen', { cookies: c, body: { name: 'Berufliche Schule Musterstadt', bundesland: 'BB', form: 'block' } })).berufsschule.id as number;
   const a = koerper(await ruf(u, 'POST', '/api/stammdaten/klassen', { cookies: c, body: { berufsschuleId: schule, name: 'FI-25a' } })).klasse.id as number;
   await ruf(u, 'PUT', `/api/azubis/${anna.id}/profil`, { cookies: c, body: { ausbildungsbeginn: '2025-08-01', ausbilderId: petra.id, berufsschuleId: schule, klasseId: a } });
   return { u, petra, anna, schule, a, ordner: join(daten, 'import') };

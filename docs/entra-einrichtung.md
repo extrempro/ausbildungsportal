@@ -1,6 +1,6 @@
 # Anmeldung über Microsoft Entra ID einrichten
 
-Stand: 11.12.2026 · passt zu Version 0.93.0
+Stand: 13.12.2026 · passt zu Version 0.93.1
 
 Diese Anleitung beschreibt, wie das Ausbildungsportal im eigenen Entra-Mandanten als Anwendung angelegt wird, damit sich Azubis, Ausbildungsbeauftragte und Ausbilder mit ihrem Microsoft-Konto anmelden können. Der Super-Admin meldet sich weiterhin lokal an und braucht nichts davon.
 
@@ -60,7 +60,7 @@ Der Schlüssel gehört nur in die `.env` auf dem Server – nie ins Git, nie in 
 
 Unter **Manage → API permissions** steht standardmäßig „Microsoft Graph → User.Read (Delegated)“. Mehr ist nicht nötig: Die App fordert bei der Anmeldung nur `openid`, `profile` und `email` an und ruft Microsoft Graph nicht auf – außer, die Profilbilder, die Teams-App oder die Suche nach Personen sind eingeschaltet (Abschnitte unten).
 
-Keine weiteren Anwendungsberechtigungen (Application permissions) hinzufügen – außer `TeamsActivity.Send` für die Teams-App (Abschnitt „Freiwillig: Teams-App“) und `User.ReadBasic.All` für die Suche nach Personen (Abschnitt „Freiwillig: Personen beim Anlegen suchen“).
+Alle Berechtigungen mit Zweck und Begründung stehen in [berechtigungen.md](berechtigungen.md). Keine weiteren Anwendungsberechtigungen (Application permissions) hinzufügen – außer `TeamsActivity.Send` für die Teams-App (Abschnitt „Freiwillig: Teams-App“) und `User.ReadBasic.All` für die Suche nach Personen (Abschnitt „Freiwillig: Personen beim Anlegen suchen“).
 
 ### Freiwillig: Profilbilder anzeigen
 

@@ -19,7 +19,7 @@ test('Fremde erreichen über keine Route mit Kennung die Daten eines anderen Azu
   const bea1 = konto(u.db, 'beauftragter');
   const bea2 = konto(u.db, 'beauftragter');
   const c1 = sitzung(u, aus1);
-  await ruf(u, 'PUT', '/api/stammdaten/betrieb', { cookies: c1, body: { name: 'Muster GmbH', bundesland: 'HH', berichtForm: 'woche' } });
+  await ruf(u, 'PUT', '/api/stammdaten/betrieb', { cookies: c1, body: { name: 'Muster GmbH', bundesland: 'BB', berichtForm: 'woche' } });
   assert.equal((await ruf(u, 'PUT', `/api/azubis/${a.id}/profil`, { cookies: c1, body: { ausbildungsbeginn: '2025-08-01', ausbilderId: aus1.id } })).status, 200);
   assert.equal((await ruf(u, 'PUT', `/api/azubis/${b.id}/profil`, { cookies: c1, body: { ausbildungsbeginn: '2025-08-01', ausbilderId: aus2.id } })).status, 200);
   zuweisen(u.db, a, bea1);
@@ -83,7 +83,7 @@ test('kein GET ändert etwas in der Datenbank – für jede Rolle', async () => 
   const aus = konto(u.db, 'ausbilder');
   const bea = konto(u.db, 'beauftragter');
   const c1 = sitzung(u, aus);
-  await ruf(u, 'PUT', '/api/stammdaten/betrieb', { cookies: c1, body: { name: 'Muster GmbH', bundesland: 'HH', berichtForm: 'woche' } });
+  await ruf(u, 'PUT', '/api/stammdaten/betrieb', { cookies: c1, body: { name: 'Muster GmbH', bundesland: 'BB', berichtForm: 'woche' } });
   await ruf(u, 'PUT', `/api/azubis/${a.id}/profil`, { cookies: c1, body: { ausbildungsbeginn: '2025-08-01', ausbilderId: aus.id } });
   zuweisen(u.db, a, bea);
   const wer = { azubi: a, ausbilder: aus, beauftragter: bea, admin: admin(u.db) } as const;

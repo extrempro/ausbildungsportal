@@ -15,7 +15,7 @@ async function mitStammdaten(u: Umgebung, w: Record<Rolle, BenutzerZeile>) {
   const cookies = sitzung(u, w.ausbilder);
   const beruf = koerper(await ruf(u, 'POST', '/api/stammdaten/berufe', { cookies, body: { bezeichnung: 'Fachinformatiker/-in', fachrichtung: 'Systemintegration', regeldauerMonate: 36 } })).beruf;
   const lang = koerper(await ruf(u, 'POST', '/api/stammdaten/berufe', { cookies, body: { bezeichnung: 'Mechatroniker/-in', regeldauerMonate: 42 } })).beruf;
-  const schule = koerper(await ruf(u, 'POST', '/api/stammdaten/berufsschulen', { cookies, body: { name: 'Berufliche Schule Musterstadt', ort: 'Musterstadt', bundesland: 'HH', form: 'block' } })).berufsschule;
+  const schule = koerper(await ruf(u, 'POST', '/api/stammdaten/berufsschulen', { cookies, body: { name: 'Berufliche Schule Musterstadt', ort: 'Musterstadt', bundesland: 'BB', form: 'block' } })).berufsschule;
   return { cookies, beruf, lang, schule };
 }
 
@@ -44,9 +44,9 @@ test('Betrieb speichern; Eingaben werden geprüft', async () => {
   const u = await umgebung();
   const w = alle(u);
   const cookies = sitzung(u, w.ausbilder);
-  const ok = await ruf(u, 'PUT', '/api/stammdaten/betrieb', { cookies, body: { name: ' Muster GmbH ', anschrift: 'Beispielweg 1\n12345 Musterstadt', bundesland: 'HH' } });
+  const ok = await ruf(u, 'PUT', '/api/stammdaten/betrieb', { cookies, body: { name: ' Muster GmbH ', anschrift: 'Beispielweg 1\n12345 Musterstadt', bundesland: 'BB' } });
   assert.equal(ok.status, 200);
-  assert.deepEqual(koerper(await ruf(u, 'GET', '/api/stammdaten', { cookies })).betrieb, { name: 'Muster GmbH', anschrift: 'Beispielweg 1, 12345 Musterstadt', bundesland: 'HH', personalMail: '', personalAnrede: '', berichtForm: 'woche' });
+  assert.deepEqual(koerper(await ruf(u, 'GET', '/api/stammdaten', { cookies })).betrieb, { name: 'Muster GmbH', anschrift: 'Beispielweg 1, 12345 Musterstadt', bundesland: 'BB', personalMail: '', personalAnrede: '', berichtForm: 'woche' });
   assert.equal((await ruf(u, 'PUT', '/api/stammdaten/betrieb', { cookies, body: { name: 'X', bundesland: 'XX' } })).status, 400);
   assert.equal((await ruf(u, 'PUT', '/api/stammdaten/betrieb', { cookies, body: { name: 'X'.repeat(151) } })).status, 400);
 
@@ -56,8 +56,8 @@ test('Betrieb speichern; Eingaben werden geprüft', async () => {
   assert.equal((await beruf({ bezeichnung: 'X', regeldauerMonate: 36.5 })).status, 400);
   assert.equal((await beruf({ bezeichnung: 'X', regeldauerMonate: '42' })).status, 201, 'Zahl als Text aus dem Formular');
   const schule = (body: unknown) => ruf(u, 'POST', '/api/stammdaten/berufsschulen', { cookies, body });
-  assert.equal((await schule({ name: 'S', bundesland: 'Hamburg', form: 'block' })).status, 400, 'Kürzel, nicht Name');
-  assert.equal((await schule({ name: 'S', bundesland: 'HH', form: 'abends' })).status, 400);
+  assert.equal((await schule({ name: 'S', bundesland: 'Brandenburg', form: 'block' })).status, 400, 'Kürzel, nicht Name');
+  assert.equal((await schule({ name: 'S', bundesland: 'BB', form: 'abends' })).status, 400);
   assert.equal((await ruf(u, 'PATCH', '/api/stammdaten/berufe/99999', { cookies, body: { bezeichnung: 'X', regeldauerMonate: 36 } })).status, 404);
 });
 
@@ -80,7 +80,7 @@ test('Profil: Ausbilder speichert, Stand wird berechnet; zugeordnete Berufe und 
   const p = koerper(await ruf(u, 'GET', pfad, { cookies }));
   assert.deepEqual([p.stand.phase, p.stand.ausbildungsjahr, p.stand.ende, p.stand.monate], ['laufend', 2, '2028-01-31', 30]);
   assert.equal(p.beruf.bezeichnung, 'Fachinformatiker/-in');
-  assert.equal(p.berufsschule.bundesland, 'HH');
+  assert.equal(p.berufsschule.bundesland, 'BB');
   assert.equal(p.ausbilder.anzeigename, w.ausbilder.anzeigename);
   assert.deepEqual([p.profil.wochenstunden, p.profil.vorzeitigeZulassung, p.hoechsteVerkuerzung], [38.5, true, 24]);
 

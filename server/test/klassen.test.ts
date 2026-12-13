@@ -20,8 +20,8 @@ async function welt(): Promise<Welt> {
   const anna = konto(u.db, 'azubi', 'Anna Azubi');
   const ben = konto(u.db, 'azubi', 'Ben Beispiel');
   const c = sitzung(u, petra);
-  const schule = koerper(await ruf(u, 'POST', '/api/stammdaten/berufsschulen', { cookies: c, body: { name: 'Berufliche Schule Musterstadt', ort: 'Musterstadt', bundesland: 'HH', form: 'block' } })).berufsschule.id as number;
-  const andere = koerper(await ruf(u, 'POST', '/api/stammdaten/berufsschulen', { cookies: c, body: { name: 'Zweite Schule Musterstadt', bundesland: 'HH', form: 'block' } })).berufsschule.id as number;
+  const schule = koerper(await ruf(u, 'POST', '/api/stammdaten/berufsschulen', { cookies: c, body: { name: 'Berufliche Schule Musterstadt', ort: 'Musterstadt', bundesland: 'BB', form: 'block' } })).berufsschule.id as number;
+  const andere = koerper(await ruf(u, 'POST', '/api/stammdaten/berufsschulen', { cookies: c, body: { name: 'Zweite Schule Musterstadt', bundesland: 'BB', form: 'block' } })).berufsschule.id as number;
   for (const a of [anna, ben]) {
     zustaendig(u.db, a, petra);
     await ruf(u, 'PUT', `/api/azubis/${a.id}/profil`, { cookies: c, body: { ausbildungsbeginn: '2025-08-01', ausbilderId: petra.id, berufsschuleId: schule } });

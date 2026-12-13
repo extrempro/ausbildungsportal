@@ -10,7 +10,7 @@ before(async () => {
   p = await startePortal();
   g = await p.grunddaten();
   const petra = await p.api().als(PETRA);
-  const schule = (await petra.ruf('POST', '/api/stammdaten/berufsschulen', { name: 'Berufliche Schule Musterstadt', ort: 'Musterstadt', bundesland: 'HH', form: 'block' })).berufsschule.id as number;
+  const schule = (await petra.ruf('POST', '/api/stammdaten/berufsschulen', { name: 'Berufliche Schule Musterstadt', ort: 'Musterstadt', bundesland: 'BB', form: 'block' })).berufsschule.id as number;
   const profil = (await petra.ruf('GET', `/api/azubis/${g.anna}/profil`)).profil;
   await petra.ruf('PUT', `/api/azubis/${g.anna}/profil`, { ...profil, berufsschuleId: schule });
 });
