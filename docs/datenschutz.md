@@ -1,0 +1,75 @@
+# Datenschutz
+
+Stand: 13.12.2026
+
+Diese Datei beschreibt, welche Daten über Personen das Portal verarbeitet, wozu, wer sie sieht und wann sie gelöscht werden. Sie ist die Grundlage für das Verzeichnis der Verarbeitungstätigkeiten und für die Leistungsbeschreibung an die Mitbestimmung. Sie ersetzt keine Prüfung durch den Datenschutz des Betreibers. Offene Punkte sind mit **[OFFEN]** markiert.
+
+Einzelheiten zu Tabellen und Seiten stehen in [spec.md](spec.md), zur Sicherheit in [sicherheit.md](sicherheit.md), zu den Berechtigungen bei Microsoft in [berechtigungen.md](berechtigungen.md).
+
+## Zweck
+
+Das Portal unterstützt die betriebliche Ausbildung: Ausbildungsplan, Ausbildungsnachweis (Berichtsheft nach § 13 BBiG), Urlaub der Azubis und ein freiwilliges Lernmodul. Eine Installation gehört zu einem Betrieb.
+
+**Nicht** Zweck: Leistungs- oder Verhaltenskontrolle über das vorgeschriebene Abzeichnen der Berichte hinaus. Deshalb gibt es keine Auswertung über Personen, keine Ranglisten, keine Statistik über Anmeldungen für Ausbilder, und das Protokoll enthält keine Ereignisse zu einzelnen Berichten.
+
+## Betroffene und Rollen
+
+| Rolle | Wer | sieht |
+| --- | --- | --- |
+| Azubi | Auszubildende (16 bis etwa 30 Jahre, auch Minderjährige) | nur die eigenen Daten |
+| Ausbildungsbeauftragte | Beschäftigte in Abteilungen | zugewiesene Azubis im Zeitraum der Zuweisung: Plan, Berichte, Urlaub |
+| Ausbilder | Ausbildungsleitung | zuständige Azubis (alle mit Schalter „alle Azubis“), Stammdaten, Konten |
+| Super-Admin | Betrieb des Portals (lokales Konto) | Konten, Protokoll, Fehlermeldungen – **keine** Pläne, Berichte, Urlaub oder Lernstände |
+
+Wer den Server betreibt, kann technisch alles in der Datenbank und in den Sicherungen lesen.
+
+## Daten, Herkunft, Speicherdauer
+
+| Daten | Tabellen | Herkunft | wer sieht | Speicherdauer |
+| --- | --- | --- | --- | --- |
+| Konto: Anmeldename, Objekt-ID aus Entra, Anzeigename, Rolle | `benutzer` | Anlage durch Ausbilder oder Super-Admin; Name bei jeder Anmeldung aus Microsoft Entra | Verwaltung; Name für alle, die mit der Person arbeiten | bis das Konto gelöscht wird |
+| Profilbild (freiwillig, `ENTRA_PROFILBILD`) | `benutzer_bild` | Microsoft 365 bei der Anmeldung | alle, die die Person im Portal sehen | bis zur Abschaltung oder Löschung des Kontos |
+| Sitzungen: Beginn, letzte Anfrage, Gerät (nur Browser und System) | `sitzung` | Anmeldung | die Person selbst („Angemeldete Geräte“) | Ende nach 8 Stunden ohne Aktivität, spätestens 24 Stunden |
+| Unterschrift (gezeichnet) | `unterschrift`, Kopie in `bericht_signatur` | die Person | auf Berichten und im PDF | aktuelle bis zur Änderung; Kopien mit dem Bericht |
+| Ausbildungsdaten: Beruf, Schule, Klasse, Beginn, Ende, Prüfungen, Urlaubstage, Wochenstunden | `azubi_profil` | Ausbilder | Azubi, Ausbilder, Beauftragte im Zeitraum | bis das Konto gelöscht wird |
+| Plan: Einsätze, Schulblöcke, Aufgaben, Notizen | `plan_eintrag`, `zuweisung` | Ausbilder, Beauftragte, Import | Azubi, Ausbilder, Beauftragte im Zeitraum | bis das Konto gelöscht wird |
+| Private Termine des Azubis | `plan_eintrag` (Art privat) | Azubi | **nur der Azubi** | bis das Konto gelöscht wird |
+| Berichtsheft: Inhalte, Stunden, Abwesenheit (ohne Grund), Anhänge, Verlauf | `bericht`, `bericht_anhang`, `bericht_signatur`, `bericht_verlauf` | Azubi; Abzeichnen und Kommentare durch Ausbilder oder Beauftragte | Azubi, Ausbilder, Beauftragte im Zeitraum; Entwürfe nur der Azubi | bis das Konto gelöscht wird **[OFFEN: Frist nach Ende der Ausbildung]** |
+| Urlaub: Zeitraum, Bemerkung, Status, Verlauf | `urlaub_antrag`, `urlaub_bestaetigung`, `urlaub_verlauf` | Azubi; Bestätigung und Genehmigung | Azubi, Ausbilder, Beauftragte im Zeitraum; Mail an die Personalstelle ohne Bemerkung | bis das Konto gelöscht wird |
+| Einsatzwünsche | `planungswunsch` | Azubi | Azubi, Ausbilder | Entscheidungen sichtbar 90 Tage |
+| Erinnerungen von Ausbildern und Beauftragten zu Azubis | `erinnerung` | die Person, die sie anlegt | **nur diese Person** | erledigte nach 90 Tagen gelöscht |
+| Lernmodul: Lernstand, Abzeichen, Karteikarten, Quiz, Planer für die Prüfung, Begleiter, Game Vault | `lern_*`, `planer`, `begleiter`, `regal*`, `duell` | Azubi | **nur der Azubi** (Termine aus dem Planer im Plan; Duelle nur die zwei Beteiligten) | bis das Konto gelöscht wird; Duelle nach dem Ansehen, spätestens nach 14 Tagen |
+| Glocke (Aktivitäten) | `aktivitaet` | Ereignisse im Portal | die Berechtigten des jeweiligen Azubis | 60 Tage |
+| Benachrichtigungen per Teams und E-Mail (freiwillig) | `benachrichtigung_*` | Einstellung der Person | – | Warteschlange bis zum Versand |
+| Kalender-Abo (geheimer Link) | `kalender_abo` | die Person | wer den Link hat | bis zur Erneuerung oder Löschung des Kontos |
+| Rückmeldungen: Fehler, Ideen (mit Person), Wünsche zu Lerninhalten (**ohne Person**) | `fehlermeldung`, `fehlermeldung_nachricht` | die Person | Fehler: Super-Admin; Ideen: Super-Admin und Ausbilder; Wünsche: nur Ausbilder | 30 Tage nach „erledigt“ |
+| Protokoll: Anmeldungen, Fehlversuche (mit IP), Änderungen an Konten, Rechten, Stammdaten | `protokoll` | Portal | nur Super-Admin | 90 Tage |
+| Importaufträge (PDF, gelesener Text) | `data/import/` | Azubi oder Ausbilder | die Person, die einliest | nach dem Übernehmen, spätestens nach 24 Stunden gelöscht |
+| Sicherungen der Datenbank | `data/backups/` | Portal | Serverbetrieb | 7 Tagesstände, je 10 vor Migrationen und auf Befehl |
+
+Wird ein Konto gelöscht, löscht die Datenbank alle zugehörigen Daten mit (Plan, Berichte, Urlaub, Lernmodul). Das Protokoll behält den Namen bis zum Ablauf seiner 90 Tage; Sicherungen enthalten die Daten, bis sie ersetzt sind.
+
+## Weitergabe
+
+- **Microsoft (Entra ID, Microsoft 365, Teams):** Anmeldung, freiwillig Profilbild, Benachrichtigungen im Aktivitätsfeed (ohne Inhalte, nur Anrede und Link), freiwillig Suche nach Personen beim Anlegen von Konten (nichts wird gespeichert). Berechtigungen in [berechtigungen.md](berechtigungen.md).
+- **Mailserver des Betriebs (freiwillig):** Benachrichtigungen ohne Inhalte; Mail an die Personalstelle zu genehmigtem Urlaub (Name, Zeitraum, Arbeitstage – ohne Bemerkung und Begründung).
+- **Kalenderdienste:** Wer seinen Abo-Link in Outlook oder Google Kalender einträgt, gibt die Termine an diesen Dienst weiter.
+- **Dienst „import“ (freiwillig):** läuft im selben Server ohne Netz; das Sprachmodell arbeitet lokal.
+- Keine weitere Weitergabe, keine Analyse- oder Werbedienste, keine externen Schriften.
+
+## Maßnahmen
+
+- Rechte nur im Server, an zentraler Stelle; Tests rufen jede Route mit jeder Rolle und als Fremder auf.
+- Private Daten (Lernmodul, Entwürfe, private Termine, eigene Erinnerungen) haben keine Route für andere Rollen.
+- Wünsche zu Lerninhalten ohne Konto, Namen, Uhrzeit und technische Angaben.
+- Benachrichtigungen ohne Inhalte und ohne Namen anderer Personen.
+- Anmeldung über Microsoft mit bedingtem Zugriff (zweiter Faktor) des Betriebs; Sitzungen nur als Hash gespeichert.
+- HTTPS über Reverse Proxy, empfohlen nur im VPN; Container gehärtet (siehe README).
+- Sicherheitsprüfung nach OWASP ASVS 5.0 Level 2 ([sicherheit.md](sicherheit.md)).
+
+## Offene Punkte
+
+- **[OFFEN]** Aufbewahrung nach dem Ende der Ausbildung: Wie lange bleiben Konto, Berichtsheft (Ausbildungsnachweis) und Urlaub nach dem Abschluss? Das Portal löscht heute nichts davon von selbst; gelöscht wird mit dem Konto. Der Betrieb legt die Frist fest (z. B. Export als PDF für die Personalakte, danach Löschung).
+- **[OFFEN]** Rechtsgrundlage und Eintrag im Verzeichnis der Verarbeitungstätigkeiten – beim Betreiber.
+- **[OFFEN]** Betriebsvereinbarung oder Zustimmung der Mitbestimmung – beim Betreiber; neue Daten und Rechte nennt jeder Pull Request.
+- **[OFFEN]** Informationen für Minderjährige und ggf. Erziehungsberechtigte – beim Betreiber.

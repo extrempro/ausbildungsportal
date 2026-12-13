@@ -65,6 +65,8 @@ Node ab 26. Lokal ohne Microsoft anmelden: `DEV_ANMELDUNG=true` (nie im Echtbetr
 | `docs/gestaltung.md` | Farben, Schrift und vorhandene Bausteine – **vor neuem CSS lesen** |
 | `docs/barrierefreiheit.md` | Stand nach WCAG 2.2 AA: erfüllt, offen, nicht geprüft – bei Änderungen an Bedienung oder Darstellung mitziehen |
 | `docs/berechtigungen.md` | Berechtigungen des Portals bei anderen Systemen (Entra/Graph) mit Zweck und Begründung – bei jeder neuen Anbindung mitziehen |
+| `docs/datenschutz.md` | welche Daten über Personen, wozu, wer sieht sie, Speicherdauer, offene Punkte – bei neuen Daten oder Fristen mitziehen |
+| `docs/entscheidungen.md` | technische Entscheidungen mit Grund (neueste oben) – bei neuen Grundsatzentscheidungen ergänzen |
 | `docs/sicherheit.md` | Sicherheitsprüfung nach OWASP ASVS 5.0 Level 2: Funde, Stand je Kapitel, offene Punkte – bei einer neuen Prüfung fortschreiben |
 | `docs/sicherheit-owasp.md` | Stand nach OWASP Top 10:2025 je Kategorie, offen, nicht geprüft; `server/test/owasp.test.ts` ruft jede Route mit Kennung als Fremder auf – neue Routen sind damit automatisch dabei |
 | `docs/handbuch-regeln.md` | Aufbau eines Handbuch-Kapitels (Gruppe, Einleitung, „So geht's“, „Begriffe“, „Gut zu wissen“) – **vor jedem neuen oder geänderten Kapitel lesen**; `handbuch.test.ts` prüft es |
@@ -76,7 +78,7 @@ Technik: `node:http` und `node:sqlite` ohne Server-Framework, React 19, reines C
 ## Bei jeder Änderung
 
 1. **Branch + Pull Request.** Nie direkt nach `main`; der Nutzer mergt.
-2. **Versionsnummer** an drei Stellen gleich erhöhen: `package.json`, `README.md` („Stand: Version …“), `docs/entra-einrichtung.md` („passt zu Version …“). `server/test/version.test.ts` prüft das.
+2. **Versionsnummer** – nur bei Änderungen an der App oder ihrem Betrieb; reine Repository-Änderungen (CI, Werkzeuge, Doku, Tests) kommen ohne neue Version in `CHANGELOG.md` unter `## Unveröffentlicht` – an drei Stellen gleich erhöhen: `package.json`, `README.md` („Stand: Version …“), `docs/entra-einrichtung.md` („passt zu Version …“). `server/test/version.test.ts` prüft das.
 3. **`CHANGELOG.md`**: neuer Abschnitt oben, `### Neu` / `### Geändert` / `### Behoben`, in Worten für Nutzer.
 4. **`docs/bedienregeln.md` durchgehen** und im Abschlussbericht sagen, dass geprüft wurde und wo abgewichen wird.
 5. **Handbuch mitziehen** (`src/pages/Handbuch.tsx`) – für jede Rolle, die die Änderung sieht – und an der Stelle im Portal einen `<HandbuchLink kapitel="…">` setzen. Ohne Aufforderung. Aufbau nach `docs/handbuch-regeln.md`.

@@ -1,5 +1,10 @@
 # Änderungen
 
+## Unveröffentlicht
+
+- Neue Dokumente: [Datenschutz](docs/datenschutz.md) (Daten, Zweck, Speicherdauer, offene Punkte) und [technische Entscheidungen](docs/entscheidungen.md).
+- Änderungen nur am Repository heben die Version nicht mehr; sie stehen hier.
+
 ## [0.93.3] – 2026-12-13
 
 ### Geändert
