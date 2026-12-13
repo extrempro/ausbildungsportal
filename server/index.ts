@@ -1,3 +1,4 @@
+import { meldeAbgelaufeneAusbildungen } from './aufbewahrung';
 import { fileURLToPath } from 'node:url';
 import { wechsleZumBesitzer } from './benutzer-wechsel';
 import { loadConfig } from './config';
@@ -37,6 +38,7 @@ if (cfg.devAnmeldung) console.warn('WARNUNG: DEV_ANMELDUNG ist an – Anmeldung 
  * - Protokolleinträge nach 90 Tagen löschen,
  * - erledigte Rückmeldungen 30 Tage nach „erledigt“ löschen,
  * - fällige Erinnerungen von Beauftragten und Ausbildern in die Glocke stellen,
+ * - 30 Tage nach dem Ende einer Ausbildung den zuständigen Ausbilder ans Löschen des Kontos erinnern (aufbewahrung.ts),
  * - einmal am Tag eine Sicherung anlegen (die letzten sieben bleiben, siehe KEEP in db.ts).
  */
 const pflege = () => {
@@ -48,6 +50,8 @@ const pflege = () => {
   if (meldungen > 0) console.log(`Rückmeldungen: ${meldungen} seit mehr als ${MELDUNG_TAGE} Tagen erledigte gelöscht`);
   const erinnert = meldeFaelligeErinnerungen(db, jetzt);
   if (erinnert > 0) console.log(`Erinnerungen: ${erinnert} fällig gemeldet`);
+  const beendet = meldeAbgelaufeneAusbildungen(db, jetzt);
+  if (beendet > 0) console.log(`Aufbewahrung: an ${beendet} beendete Ausbildungen erinnert`);
   dailyBackup(db, cfg.dataDir).then(
     (datei) => datei && console.log(`Tägliche Sicherung angelegt: ${datei}`),
     (e: unknown) => console.error(`FEHLER: Tägliche Sicherung fehlgeschlagen: ${e instanceof Error ? e.message : String(e)}`),

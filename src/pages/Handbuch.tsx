@@ -2435,6 +2435,9 @@ const BETREUUNG = (rolle: 'ausbilder' | 'beauftragter'): Kapitel[] => [
                 <li>
                   <strong>Sperren</strong> verhindert die Anmeldung, alle Daten bleiben. <strong>Löschen</strong> entfernt bei einem Azubi auch Berichte und Plan – das lässt sich nicht rückgängig machen. Vorher bei Bedarf das Berichtsheft als PDF herunterladen.
                 </li>
+                <li>
+                  <strong>Nach der Ausbildung:</strong> 30 Tage nach dem Ende laut Profil erinnert dich die Glocke, das Konto zu löschen. In der Liste steht dann „Ausbildung beendet am …“. Sichere vorher bei Bedarf das Berichtsheft als PDF für die Personalakte. Das Portal löscht nichts von selbst – du entscheidest.
+                </li>
                 <li>„Verknüpfung lösen“ brauchst du nur, wenn die IT das Microsoft-Konto einer Person neu angelegt hat. Es gehen keine Daten verloren. Bei deinen Azubis machst du das selbst; bei Ausbildungsbeauftragten löst die Verknüpfung – wie auch eine Änderung des Anmeldenamens – nur der Super-Admin.</li>
                 <li>Ein Konto, das schon eine andere Rolle hat (zum Beispiel eine Ausbildungsbeauftragte), macht nur der Super-Admin zum Azubi.</li>
                 <li>Den Namen, den du beim Anlegen einträgst, ersetzt das Portal bei der ersten Anmeldung durch den Namen aus Microsoft – und gleicht ihn bei jeder weiteren Anmeldung an. Unterschriften unter alten Berichten behalten den Namen von damals.</li>

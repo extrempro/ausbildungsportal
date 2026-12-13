@@ -1,6 +1,6 @@
 # Spezifikation Ausbildungsportal
 
-Stand: Version 0.93.4 · 13.12.2026
+Stand: Version 0.94.0 · 13.12.2026
 
 Diese Datei beschreibt in einem Dokument, **was** das Portal kann (Funktionen), **womit** es arbeitet (Datenmodell) und **wo** man es bedient (Screens). Einzelheiten stehen an anderer Stelle:
 
@@ -95,7 +95,8 @@ Eine Installation gehört zu **einem** Ausbildungsbetrieb. Das Portal führt Aus
 
 ### Glocke, Benachrichtigungen, Kalender
 
-- **Glocke:** neue Einträge, geänderte Schulblöcke, eingereichte, abgezeichnete und zurückgegebene Berichte, Urlaubsschritte, Einsatzwünsche (nicht für Beauftragte), fällige eigene Erinnerungen, Freischaltung des Planers, aktualisierte Lerninhalte, Rückfragen zu eigenen Rückmeldungen, Duelle im Game Vault (nur für den Azubi, ohne Teams und E-Mail); Löschung nach 60 Tagen.
+- **Glocke:** neue Einträge, geänderte Schulblöcke, eingereichte, abgezeichnete und zurückgegebene Berichte, Urlaubsschritte, Einsatzwünsche (nicht für Beauftragte), fällige eigene Erinnerungen, Freischaltung des Planers, aktualisierte Lerninhalte, Rückfragen zu eigenen Rückmeldungen, Duelle im Game Vault (nur für den Azubi, ohne Teams und E-Mail), beendete Ausbildungen (persönlich für den zuständigen Ausbilder, siehe Aufbewahrung); Löschung nach 60 Tagen.
+- **Aufbewahrung nach der Ausbildung:** 30 Tage nach dem Ende laut Profil erinnert die stündliche Pflege den zuständigen Ausbilder (ohne Ausbilder alle Ausbilder) einmal je Ende: Glocke mit Name und Datum, Teams und E-Mail ohne Namen. In der Liste der Konten steht „Ausbildung beendet am …“ mit Verweis aufs Berichtsheft (PDF), bis das Konto gelöscht ist. Gelöscht wird nur von Hand.
 - **Benachrichtigungen** per Teams und E-Mail, je Bereich (Berichtsheft, Urlaub, Ausbildungsplan, Rückmeldungen) selbst einschaltbar; ohne fremde Namen, ohne Inhalte. Teams über die Teams-App „Ausbildungsportal“ (Aktivitätsfeed über Microsoft Graph, Anwendungsberechtigung `TeamsActivity.Send`, Empfänger ist die Entra-Objekt-ID); ein Klick zeigt im Bereich „Aktivität“ einen Hinweis mit „In der App öffnen“. **In der App läuft das Portal**, angemeldet über Teams (Single Sign-on: Token von Teams, geprüft in `server/teams-sso.ts`; eigene Sitzung mit Cookie `ap_teams`, SameSite=None, partitioniert). In Teams entfällt der zusätzliche Rand für die Gestensteuerung unten (Klasse `in-teams`), weil Teams ihn selbst freihält.
 - **Kalender-Abo:** ein geheimer Link (iCal) mit Schule, Einsätzen, Prüfungen, genehmigtem Urlaub, privaten Terminen.
 
@@ -159,7 +160,7 @@ erDiagram
 
 | Tabelle | Inhalt | Schlüssel und Bezüge |
 | --- | --- | --- |
-| `azubi_profil` | Beruf, Berufsschule, Klasse, zuständiger Ausbilder, Beginn, Vertragsende, Verkürzung, vorzeitige Zulassung, Wochenstunden, Prüfungen (JSON), Urlaubstage, Berichtsform, Planer frei, Wochenende im Berichtsheft (Tagesform) | `benutzer_id` → `beruf`, `berufsschule`, `klasse`, `benutzer` |
+| `azubi_profil` | Beruf, Berufsschule, Klasse, zuständiger Ausbilder, Beginn, Vertragsende, Verkürzung, vorzeitige Zulassung, Wochenstunden, Prüfungen (JSON), Urlaubstage, Berichtsform, Planer frei, Wochenende im Berichtsheft (Tagesform), für welches Ende schon ans Löschen erinnert wurde | `benutzer_id` → `beruf`, `berufsschule`, `klasse`, `benutzer` |
 | `beruf` | Bezeichnung, Fachrichtung, Regeldauer, Lernpaket | `id` |
 | `berufsschule` | Name, Ort, Bundesland, Form (Block oder Teilzeit) | `id` |
 | `klasse` | Klasse an der Berufsschule: Name (je Schule einmalig), Beruf (freiwillig) | `id` → `berufsschule`, `beruf` |
@@ -212,7 +213,7 @@ Dazu, nicht privat: `lern_paket_stand` (Prüfsumme je Unterthema, für „Lernin
 
 | Tabelle | Inhalt |
 | --- | --- |
-| `aktivitaet` | Einträge der Glocke: Zeit, Azubi, wer, Art, Woche, Titel; Löschung nach 60 Tagen. Bei persönlichen Arten (aktualisierte Lerninhalte, Rückfragen, Duelle) steht in `azubi_id` die Person, für die der Eintrag ist – nur sie sieht ihn |
+| `aktivitaet` | Einträge der Glocke: Zeit, Azubi, wer, Art, Woche, Titel; Löschung nach 60 Tagen. Bei persönlichen Arten (aktualisierte Lerninhalte, Rückfragen, Duelle, beendete Ausbildungen) steht in `azubi_id` die Person, für die der Eintrag ist – nur sie sieht ihn |
 | `protokoll` | Zeit, Bereich, Aktion, wer, betroffen, Angabe; Löschung nach 90 Tagen |
 | `fehlermeldung` | Rückmeldungen aller drei Arten (`art`); bei Wünschen zu Lerninhalten ohne Person. Löschung 30 Tage nach „erledigt“ (`erledigt_am`), samt Gespräch und Bild. `antwort_neu`: die Person hat zuletzt geschrieben; `person_gesehen`: bis zu welcher Nachricht sie gelesen hat |
 | `fehlermeldung_nachricht` | Gespräch zu einem Fehler oder einer Idee: Zeit, wer (Konto, Name, Rolle), Text; wird mit der Meldung gelöscht |

@@ -1,3 +1,4 @@
+import { abgelaufeneAusbildungen } from './aufbewahrung';
 import { timingSafeEqual } from 'node:crypto';
 import { datumOderNull, Fehler, holeBenutzer, idAus, istObjekt, koerper, text } from './api-basis';
 import { ABO_ROUTEN } from './abo';
@@ -459,12 +460,20 @@ export const ROUTEN: Route[] = [
     wer: ['admin', 'ausbilder'],
     h: (c) => {
       const alle = c.k.db.prepare('SELECT * FROM benutzer ORDER BY anzeigename COLLATE NOCASE').all() as unknown as BenutzerZeile[];
+      // Ausbildung vor mindestens 30 Tagen beendet: Hinweis „Konto löschen?“ (aufbewahrung.ts)
+      const beendet = new Map(abgelaufeneAusbildungen(c.k.db, heute(c.k.jetzt())).map((a) => [a.azubiId, { ende: a.ende, loeschenAb: a.loeschenAb }]));
       return {
         status: 200,
         body: {
           konten: alle
             .filter((z) => darfKontoSehen(c.k.db, c.b, z))
-            .map((z) => ({ ...kontoFuer(c.b, z), verwaltbar: darfKontoVerwalten(c.k.db, c.b, z) && z.id !== c.b.id, bindungAenderbar: darfMicrosoftBindungAendern(c.k.db, c.b, z) && z.id !== c.b.id, loeschbar: darfKontoLoeschen(c.k.db, c.b, z) && z.id !== c.b.id })),
+            .map((z) => ({
+              ...kontoFuer(c.b, z),
+              verwaltbar: darfKontoVerwalten(c.k.db, c.b, z) && z.id !== c.b.id,
+              bindungAenderbar: darfMicrosoftBindungAendern(c.k.db, c.b, z) && z.id !== c.b.id,
+              loeschbar: darfKontoLoeschen(c.k.db, c.b, z) && z.id !== c.b.id,
+              ...(beendet.has(z.id) ? { ausbildungBeendet: beendet.get(z.id) } : {}),
+            })),
           rollen: ROLLEN.filter((r) => darfRolleVergeben(c.b, r)),
           // Suche nach Personen in Microsoft beim Anlegen mehrerer Konten (ENTRA_SUCHE)
           suche: c.k.cfg.entraSuche,

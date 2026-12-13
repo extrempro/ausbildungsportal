@@ -25,6 +25,8 @@ export interface Konto {
   loeschbar?: boolean;
   /** darf die Verknüpfung mit Microsoft lösen bzw. vor der ersten Anmeldung den Anmeldenamen ändern (bei Beauftragten und Ausbildern nur der Super-Admin) */
   bindungAenderbar?: boolean;
+  /** Azubi: Ausbildung laut Profil vor mindestens 30 Tagen beendet – Konto löschen? (Aufbewahrung) */
+  ausbildungBeendet?: { ende: string; loeschenAb: string };
 }
 
 export interface ProtokollEintrag {

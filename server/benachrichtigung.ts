@@ -90,6 +90,8 @@ const TEXT: Record<AktivitaetArt, [string, string, string, string]> = {
   wunsch_abgelehnt: ['Dein Einsatzwunsch wurde abgelehnt. Den Grund findest du im Portal.', '{n} deiner Einsatzwünsche wurden abgelehnt.', 'Ein Einsatzwunsch wurde abgelehnt.', '{n} Einsatzwünsche wurden abgelehnt.'],
   // persönlich: ohne Inhalt und ohne Namen – was fällig ist, steht im Portal
   erinnerung_faellig: ['Eine deiner Erinnerungen ist fällig. Du findest sie im Portal unter „Erinnerungen“.', '{n} deiner Erinnerungen sind fällig. Du findest sie im Portal unter „Erinnerungen“.', '', ''],
+  // persönlich für den Ausbilder: ohne Namen – wen es betrifft, steht im Portal
+  aufbewahrung_faellig: ['Eine Ausbildung ist seit 30 Tagen beendet. Bitte prüfe im Portal unter „Konten“, ob das Konto gelöscht werden kann.', 'Bei {n} Azubis ist die Ausbildung seit 30 Tagen beendet. Bitte prüfe im Portal unter „Konten“, ob die Konten gelöscht werden können.', '', ''],
   // gehen nie per Teams oder E-Mail hinaus (merkeDuell stellt nichts ein) – nur der Vollständigkeit halber
   duell_neu: ['Jemand fordert dich im Game Vault zu einem Duell heraus.', 'Du hast {n} neue Duell-Herausforderungen im Game Vault.', '', ''],
   duell_ergebnis: ['Ein Duell im Game Vault ist ausgewertet.', '{n} Duelle im Game Vault sind ausgewertet.', '', ''],
@@ -101,7 +103,7 @@ export type Ton = 'gut' | 'wartet' | 'achtung' | 'neutral';
 
 function tonVon(art: AktivitaetArt, eigenes: boolean): Ton {
   if (art === 'bericht_abgezeichnet' || art === 'urlaub_genehmigt' || art === 'urlaub_bestaetigt' || art === 'meldung_erledigt') return 'gut';
-  if (art === 'meldung_rueckfrage' || art === 'erinnerung_faellig') return 'wartet';
+  if (art === 'meldung_rueckfrage' || art === 'erinnerung_faellig' || art === 'aufbewahrung_faellig') return 'wartet';
   if (art === 'wunsch_genehmigt') return 'gut';
   if (art === 'wunsch_abgelehnt') return 'achtung';
   if (!eigenes && art === 'wunsch_neu') return 'wartet';

@@ -4,6 +4,7 @@ Neueste oben. Je Eintrag: Entscheidung, Grund, ab Version („–“: nicht mehr
 
 | Datum | Entscheidung | Grund | ab |
 | --- | --- | --- | --- |
+| 13.12.2026 | **Aufbewahrung: erinnern, nicht löschen** – 30 Tage nach dem Ende laut Profil erinnert das Portal den zuständigen Ausbilder; gelöscht wird von Hand. | Berichtsheft und Ausbildungsnachweis gehören vorher ggf. in die Personalakte; ein automatisches Löschen nimmt dem Betrieb diese Entscheidung ab und lässt sich nicht rückgängig machen. | 0.94.0 |
 | 13.12.2026 | **Bindung an Microsoft bei Beauftragten und Ausbildern nur beim Super-Admin** (Verknüpfung lösen, Anmeldenamen ändern, Wechsel zur Rolle Azubi). | Wer die Bindung ändert, bestimmt, welches Microsoft-Konto die Rechte dieses Kontos bekommt; das soll nicht an der Rolle Ausbilder hängen (P13, P14). | 0.93.4 |
 | 13.12.2026 | **Änderungen nur am Repository** (CI, Werkzeuge, Doku, Tests) heben die Version nicht, sondern kommen in `CHANGELOG.md` unter „Unveröffentlicht“. | Versionen sollen etwas bedeuten, das man in der App oder im Betrieb bemerkt. | – |
 | 13.12.2026 | **Abbild ohne npm**, eigene Befehle `backup` und `admin-reset` im Container; Dateisystem schreibgeschützt, Grenzen für Speicher, CPU und Prozesse; Basisabbild per Digest; Herkunftsnachweis und SBOM. | Kleinere Angriffsfläche; das mitgelieferte npm brachte bekannte Lücken in eigenen Paketen mit. | 0.93.3 |
