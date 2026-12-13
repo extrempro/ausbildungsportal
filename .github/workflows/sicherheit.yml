@@ -30,7 +30,9 @@ jobs:
       OPENGREP_SHA256: d6a68a84c01a3d8ee933f60847decf1b4d0fd7791a26833b32b95922baf28974
       # opengrep-rules, Stand des Commits
       REGELN_COMMIT: f1d2b562b414783763fd02a6ed2736eaed622efa
-      # Regelordner (ohne typescript/react/portability: meldet jeden deutschen Text als „nicht übersetzt“)
+      # Regelordner (ohne typescript/react/portability: meldet jeden deutschen Text als „nicht übersetzt“).
+      # Begründete Ausnahme: Dockerfile ohne USER – das Startskript wechselt zum Benutzer node (siehe .trivyignore).
+      # Die Regel-IDs enthalten den Ablageort der Regeln (RUNNER_TEMP).
       REGELN: >-
         --config /home/runner/work/_temp/regeln/javascript
         --config /home/runner/work/_temp/regeln/typescript/lang
@@ -40,6 +42,8 @@ jobs:
         --config /home/runner/work/_temp/regeln/dockerfile
         --config /home/runner/work/_temp/regeln/yaml/github-actions
         --exclude e2e --exclude server/test --exclude node_modules --exclude dist
+        --exclude-rule home.runner.work._temp.regeln.dockerfile.security.missing-user
+        --exclude-rule home.runner.work._temp.regeln.dockerfile.security.missing-user-entrypoint
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Opengrep und Regeln holen
