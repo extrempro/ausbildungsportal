@@ -15,6 +15,14 @@ services:
     restart: unless-stopped
     # Härtung: Der Prozess kann sich keine Rechte dazuholen, und der Container hat nur die Linux-Rechte, die das
     # Startskript braucht (Datenordner dem Benutzer „node“ geben, dann zu ihm wechseln). Die App läuft als „node“.
+    # Das Dateisystem des Containers ist schreibgeschützt; schreiben kann die App nur in ./data (Volume) und /tmp.
+    read_only: true
+    tmpfs:
+      - /tmp
+    # Grenzen für Speicher, CPU und Prozesse – anpassbar über PORTAL_SPEICHER und PORTAL_CPUS in der .env
+    mem_limit: ${PORTAL_SPEICHER:-2g}
+    cpus: ${PORTAL_CPUS:-2}
+    pids_limit: 200
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -45,6 +53,8 @@ services:
       CONTENT_DIR: /app/content
       LERN_DIR: /app/lerninhalte
       NODE_ENV: production
+      # npm (für „npm run backup“ und „npm run admin-reset“) schreibt Cache und Logs nach /tmp – der Rest ist schreibgeschützt
+      npm_config_cache: /tmp/npm
     volumes:
       # Datenbank und Sicherungen – bleiben bei Updates erhalten. Gehört nie ins Git oder ins Image.
       - ./data:/app/data

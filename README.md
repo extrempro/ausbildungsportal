@@ -2,7 +2,7 @@
 
 Ausbildungsplan, Berichtsheft, Urlaub und Lernmodul für einen Ausbildungsbetrieb – mit Anmeldung und Rollen. Azubis, Ausbildungsbeauftragte und Ausbilder melden sich mit ihrem Microsoft-Konto (Entra ID) an; ein lokaler Super-Admin verwaltet die Konten.
 
-**Stand: Version 0.93.2.** Fertig sind Anmeldung, Konten, Rechte und Protokoll, Stammdaten und Azubi-Profile, der Ausbildungsplan, das Berichtsheft mit Abzeichnen, Urlaub, das Lernmodul mit Planer für die Prüfung, Benachrichtigungen, ein Handbuch je Rolle und das Docker-Setup.
+**Stand: Version 0.93.3.** Fertig sind Anmeldung, Konten, Rechte und Protokoll, Stammdaten und Azubi-Profile, der Ausbildungsplan, das Berichtsheft mit Abzeichnen, Urlaub, das Lernmodul mit Planer für die Prüfung, Benachrichtigungen, ein Handbuch je Rolle und das Docker-Setup.
 
 **So sieht es aus:** [Bildschirmfotos aller Bereiche](docs/bilder/README.md) – je Rolle, am PC und am Handy, mit erfundenen Beispieldaten.
 
@@ -43,6 +43,8 @@ docker compose logs app   # beim ersten Start steht hier das Startpasswort des S
 - Ohne HTTPS funktioniert nur die lokale Anmeldung des Super-Admins. Microsoft nimmt als Umleitungs-URI nur `https://` an (Ausnahme `http://localhost`) – für die Microsoft-Anmeldung braucht es also den Reverse Proxy mit Zertifikat.
 - Datenbank und Sicherungen liegen im Ordner `./data` neben der Compose-Datei und bleiben bei Updates und bei `docker compose down` erhalten.
 - Die App läuft im Container als Benutzer mit der UID 1000, nicht als root. Die Rechte am Ordner `./data` richtet der Container beim Start selbst; nur wenn das nicht geht (z. B. Netzlaufwerk), von Hand: `sudo chown -R 1000:1000 ./data`.
+- **Gehärtet:** Das Dateisystem des Containers ist schreibgeschützt (schreiben nur in `./data` und `/tmp`), keine zusätzlichen Rechte (`no-new-privileges`, `cap_drop: ALL`), Grenzen für Speicher (`PORTAL_SPEICHER`, Standard 2g), CPU (`PORTAL_CPUS`, Standard 2) und Prozesse.
+- **Herkunft prüfen:** Jedes Abbild auf ghcr.io ist vor dem Veröffentlichen mit Trivy geprüft und trägt einen Herkunftsnachweis und eine Stückliste (SBOM). Prüfen mit der GitHub-CLI: `gh attestation verify oci://ghcr.io/extrempro/ausbildungsportal:<Version> --owner extrempro`.
 - Nach einer Änderung an der `.env`: `docker compose up -d`. **Update:** `git pull`, dann `docker compose pull` und `docker compose up -d` (die Compose-Datei kommt aus Git, das Abbild von ghcr.io).
 
 Zum Ausprobieren ohne Proxy und ohne `.env` reicht `docker compose up -d` und im Browser `http://localhost:3000` (nicht `127.0.0.1` – die Adresse muss zu `APP_URL` passen). Dann kann sich nur der Super-Admin anmelden.

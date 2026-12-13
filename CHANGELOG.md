@@ -1,5 +1,11 @@
 # Änderungen
 
+## [0.93.3] – 2026-12-13
+
+### Geändert
+
+- **Betrieb:** Der Container der App läuft mit schreibgeschütztem Dateisystem und mit Grenzen für Speicher (Standard 2 GB, `PORTAL_SPEICHER`) und CPU (Standard 2, `PORTAL_CPUS`). Die Abbilder auf ghcr.io werden vor dem Veröffentlichen auf bekannte Lücken geprüft und tragen einen Herkunftsnachweis und eine Stückliste (SBOM). An der Bedienung ändert sich nichts.
+
 ## [0.93.2] – 2026-12-13
 
 ### Geändert
