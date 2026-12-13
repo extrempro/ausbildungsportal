@@ -1,0 +1,46 @@
+# Sicherheitskritische Pfade des Ausbildungsportals – ein Glob-Muster je Zeile (** = beliebig viele Ordner).
+# Ändert ein Pull Request eine dieser Dateien, muss er auch docs/sicherheit.md ergänzen (Nachprüfung mit
+# unabhängigem Prüfer, siehe CLAUDE.md). Die CI prüft das im Schritt „sicherheitskritisch“.
+# Diese Liste selbst ist sicherheitskritisch: nur in eigenen, ausdrücklich gewollten Pull Requests ändern.
+
+# Anmeldung, Sitzungen, Passwörter
+server/entra.ts
+server/entra-suche.ts
+server/teams-sso.ts
+server/teams.ts
+server/sitzung.ts
+server/passwort.ts
+server/benutzer-wechsel.ts
+
+# Rechte, Einstieg der API, Header und Auslieferung
+server/rechte.ts
+server/api.ts
+server/api-basis.ts
+server/http.ts
+server/abo.ts
+server/config.ts
+
+# Uploads, Dateien, Bereinigung
+server/bericht-anhang.ts
+server/bild.ts
+server/png.ts
+server/zip.ts
+server/lern-einreichung.ts
+server/lernen/store.ts
+server/berichtsheft-import.ts
+server/import-dienst.ts
+
+# Datenbank-Schema
+server/migrations/**
+
+# Service Worker, Betrieb, Lieferkette, Regeln
+# (package.json und package-lock.json nicht: jede Version und jedes Paket-Update ändert sie; dafür gelten
+#  min-release-age, npm audit und Trivy)
+public/sw.js
+Dockerfile
+docker-compose.yml
+docker-entrypoint.sh
+.npmrc
+.github/**
+CLAUDE.md
+CONTRIBUTING.md

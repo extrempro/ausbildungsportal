@@ -16,7 +16,7 @@ Stand: 05.12.2026 · Nachprüfung an Version 0.91.2, Korrekturen in 0.91.3 (vorh
   2. Eigene Prüfung mit echten Anfragen gegen die laufende Instanz (curl, Playwright), nach ASVS-Kapiteln.
   3. Unabhängiger Prüfer: ein eigener Agent, der nur Adresse, Zugänge je Rolle und den Pfad zum Code bekam – keine eigenen Funde, keine Absichten, keine Doku-Bewertungen – und die Instanz selbst angegriffen hat. Bei der Nachprüfung nach 5.0 ein neuer Prüfer, ebenfalls ohne Vorwissen.
   4. Jeden Fund selbst nachgeprüft, Schwere bewertet, behebbare Funde mit Test korrigiert und den Angriff wiederholt.
-- **Dauerhaft im Repository:** `server/test/owasp.test.ts` (jede Route mit fremden Kennungen, kein GET ändert etwas), `server/test/api.test.ts` (jede Route mit jeder Rolle), `server/test/http.test.ts` (Header, Dateien, Typen), CI mit `npm audit`, CodeQL und Dependabot.
+- **Dauerhaft im Repository:** `server/test/owasp.test.ts` (jede Route mit fremden Kennungen, kein GET ändert etwas), `server/test/api.test.ts` (jede Route mit jeder Rolle), `server/test/http.test.ts` (Header, Dateien, Typen), CI mit `npm audit`, CodeQL und Dependabot. Seit 0.93.2 zusätzlich `.github/workflows/sicherheit.yml` (Opengrep, Betterleaks über den Git-Verlauf, Trivy; bei jedem Pull Request und wöchentlich) und der Schritt `sicherheitskritisch` in der CI: Wer einen Pfad aus `.github/sicherheitskritisch.txt` ändert, muss diese Datei um eine Nachprüfung ergänzen.
 
 ## Funde und Korrekturen (eigene Prüfung)
 
@@ -188,3 +188,10 @@ Gezielt geprüft, was seit 0.83.2 dazugekommen ist: Game Vault (Pflanzenregal, L
 - Lokal lief die Prüfung mit Node 22 und TypeScript 6; die CI prüft mit Node 26 und TypeScript 7.
 
 Diese Prüfung ersetzt keinen Penetrationstest durch Dritte. Nach größeren Änderungen – neue Rollen, neue Uploads, neue ausgehende Verbindungen, neue öffentliche Routen – wiederholen.
+
+## Änderungen an der Prüfung selbst (13.12.2026, Version 0.93.2)
+
+- **Was sich ändert:** neue Sicherheitsprüfungen in der CI (Opengrep, Betterleaks, Trivy), Liste der sicherheitskritischen Pfade mit Pflichtprüfung, Regeln für KI-Sitzungen in `CLAUDE.md` und `CONTRIBUTING.md`. Der Code der App ist unverändert.
+- **Berührte kritische Pfade:** `.github/**`, `CLAUDE.md`, `CONTRIBUTING.md`, `.npmrc` (vorher in 0.93.1: Actions per Commit-SHA, `min-release-age`).
+- **Geprüft:** Werkzeuge per Version und SHA-256 festgelegt (Betterleaks mit der Prüfsumme des Releases, Opengrep mit einer beim Festlegen berechneten), Regeln per Commit, Actions per Commit-SHA; alle Workflows nur mit `contents: read`; kein `pull_request_target`, kein Code aus dem Pull Request mit Schreibrechten. Das Prüfskript für kritische Pfade liest nur `git diff` und die Liste.
+- **Keine unabhängige Nachprüfung:** Es ändert sich kein Code der App; die Workflows haben nur Leserechte. Eine Nachprüfung mit getrenntem Prüfer ist ab der nächsten Änderung an einem kritischen Pfad Pflicht.

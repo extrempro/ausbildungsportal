@@ -1,0 +1,97 @@
+# Sicherheitsprüfungen bei jedem Pull Request, auf main und wöchentlich (Montag 05:17 UTC):
+# - Opengrep: statische Analyse (JavaScript/TypeScript inkl. XSS, Dockerfile, GitHub Actions) mit den Regeln aus opengrep-rules
+# - Betterleaks: Geheimnisse im ganzen Git-Verlauf (Nachfolger von gitleaks; eigene Muster in .betterleaks.toml)
+# - Trivy: bekannte Lücken in Abhängigkeiten, Konfiguration (Dockerfile, Compose) und Geheimnisse im Arbeitsstand
+#
+# Lieferkette der Werkzeuge: Programme per Version und SHA-256 festgelegt, Regeln per Commit, Actions per Commit-SHA.
+# Im März 2026 wurden unter bekannten Tags manipulierte Trivy-Versionen verteilt – Updates nur nach Prüfung des
+# neuen Releases und frühestens 7 Tage nach Erscheinen (wie .npmrc und Dependabot).
+name: Sicherheit
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  opengrep:
+    name: Opengrep (statische Analyse)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Release v2.1.0 vom 25.11.2026; Prüfsumme beim Festlegen aus dem heruntergeladenen Release berechnet
+      OPENGREP_VERSION: v2.1.0
+      OPENGREP_SHA256: d6a68a84c01a3d8ee933f60847decf1b4d0fd7791a26833b32b95922baf28974
+      # opengrep-rules, Stand des Commits
+      REGELN_COMMIT: f1d2b562b414783763fd02a6ed2736eaed622efa
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Opengrep und Regeln holen
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/opengrep" \
+            "https://github.com/opengrep/opengrep/releases/download/${OPENGREP_VERSION}/opengrep_linux_x86"
+          echo "${OPENGREP_SHA256}  $RUNNER_TEMP/opengrep" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/opengrep"
+          git init -q "$RUNNER_TEMP/regeln"
+          git -C "$RUNNER_TEMP/regeln" fetch -q --depth=1 https://github.com/opengrep/opengrep-rules.git "$REGELN_COMMIT"
+          git -C "$RUNNER_TEMP/regeln" checkout -q FETCH_HEAD
+      - name: Opengrep
+        run: >
+          "$RUNNER_TEMP/opengrep" scan
+          --config "$RUNNER_TEMP/regeln/javascript"
+          --config "$RUNNER_TEMP/regeln/typescript"
+          --config "$RUNNER_TEMP/regeln/html"
+          --config "$RUNNER_TEMP/regeln/dockerfile"
+          --config "$RUNNER_TEMP/regeln/yaml/github-actions"
+          --exclude e2e
+          --exclude server/test
+          --exclude node_modules
+          --exclude dist
+          --error
+          .
+
+  betterleaks:
+    name: Betterleaks (Geheimnisse im Git-Verlauf)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Release v1.10.1 vom 06.11.2026, Prüfsumme aus checksums.txt des Releases
+      BETTERLEAKS_VERSION: 1.10.1
+      BETTERLEAKS_SHA256: c174b42d7aa60caf58c0c3e555c0e4bed01fe6b0d99a412bce777b5af4ce913e
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Betterleaks holen
+        run: |
+          curl -fsSL -o betterleaks.tar.gz \
+            "https://github.com/betterleaks/betterleaks/releases/download/v${BETTERLEAKS_VERSION}/betterleaks_${BETTERLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${BETTERLEAKS_SHA256}  betterleaks.tar.gz" | sha256sum -c -
+          tar -xzf betterleaks.tar.gz -C "$RUNNER_TEMP" betterleaks
+          rm betterleaks.tar.gz
+      - name: Betterleaks
+        run: '"$RUNNER_TEMP/betterleaks" git --config .betterleaks.toml --redact --verbose .'
+
+  trivy:
+    name: Trivy (Abhängigkeiten, Konfiguration, Geheimnisse)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Trivy Dateisystem-Scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.76.2
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,misconfig,secret
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          skip-dirs: node_modules,dist
+          exit-code: '1'
