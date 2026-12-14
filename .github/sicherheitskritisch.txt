@@ -44,3 +44,9 @@ docker-entrypoint.sh
 .github/**
 CLAUDE.md
 CONTRIBUTING.md
+
+# Ausnahmen der Scanner: ein Eintrag dort schaltet eine Prüfung ab
+.zap/**
+.trivyignore
+.betterleaks.toml
+.dockerignore
