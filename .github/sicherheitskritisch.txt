@@ -49,11 +49,14 @@ CONTRIBUTING.md
 # die die Werkzeuge aber von selbst lesen würden)
 .zap/**
 .trivyignore
+.trivyignore.yaml
 trivy.yaml
+trivy-secret.yaml
 .betterleaks.toml
 .betterleaksignore
 .gitleaksignore
 .semgrepignore
+.opengrepignore
 
 # was ins Abbild kommt oder draußen bleibt: ein fehlender Eintrag bringt Dateien ins Abbild bzw. ins Repository
 .dockerignore
@@ -61,6 +64,11 @@ trivy.yaml
 scripts/**
 import/**
 docker-compose.build.yml
+
+# Einstellungen, die eine Prüfung schwächen können: Git (z. B. eine Datei als binär markieren, dann zeigt der Diff
+# ihren Inhalt nicht) und die Typprüfung (strict, include, skipLibCheck)
+**/.gitattributes
+**/tsconfig*.json
 
 # die Tests, die Rechte für jede Route prüfen – wer sie lockert, schaltet eine Prüfung ab
 server/test/api.test.ts
