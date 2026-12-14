@@ -171,7 +171,7 @@ jobs:
       # DAST: ZAP greift den laufenden Container von außen an (Baseline: Spider und passive Regeln, ohne Anmeldung) –
       # wie im Betrieb mit --production. Jede Warnung lässt den Lauf scheitern; Ausnahmen mit Begründung in .zap/regeln.tsv.
       # Bewusst ohne Bericht als Artefakt und ohne Issue: offene Funde werden nicht veröffentlicht.
-      # Die Einzelheiten gehen nicht ins (öffentliche) Log, nur die Zahl der Funde. Nachstellen: Container wie hier starten,
+      # Die Einzelheiten gehen nicht ins (öffentliche) Log, nur Regel und Anzahl (ohne Adressen). Nachstellen: Container wie hier starten,
       # dann denselben Befehl ohne Umleitung – siehe docs/sicherheit.md, Abschnitt „DAST“.
       - name: DAST (ZAP Baseline)
         run: |
@@ -183,7 +183,8 @@ jobs:
             echo "ZAP: keine Funde."
           else
             # 0 Funde heißt: ZAP selbst ist gescheitert (z. B. Ziel nicht erreichbar) – dann lokal nachstellen
-            echo "ZAP: $(grep -cE '^(WARN|FAIL)-NEW' /tmp/zap/ausgabe.txt || true) Funde – Einzelheiten bewusst nicht im Log."
+            echo "ZAP: $(grep -cE '^(WARN|FAIL)-NEW' /tmp/zap/ausgabe.txt || true) Funde – Adressen bewusst nicht im Log."
+            grep -E '^(WARN|FAIL)-NEW' /tmp/zap/ausgabe.txt | sed -E 's/ x [0-9]+.*$//' || true
             exit 1
           fi
       - name: Sicherung im Container
