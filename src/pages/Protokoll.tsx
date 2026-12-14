@@ -6,6 +6,8 @@ import { HandbuchLink } from '../handbuchLink';
 const AKTION: Record<string, string> = {
   anmeldung: 'Anmeldung',
   anmeldung_fehlgeschlagen: 'Anmeldung fehlgeschlagen',
+  anmeldung_gesperrt: 'Nach Fehlversuchen vorübergehend gesperrt',
+  alarm_abgelehnt: 'Alarm: viele abgelehnte Zugriffe',
   abmeldung: 'Abmeldung',
   konto_angelegt: 'Konto angelegt',
   konto_geaendert: 'Konto geändert',

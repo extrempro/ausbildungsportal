@@ -68,6 +68,45 @@ Alles nach dem Zeitpunkt der Sicherung ist danach weg. Die CI spielt diesen Abla
 - **Protokoll im Portal** (nur Super-Admin): Anmeldungen, Fehlversuche mit IP, Änderungen an Konten und Rechten; 90 Tage.
 - **Fehler an einen Kanal:** mit `FEHLER_WEBHOOK_URL` schickt das Portal Fehlermeldungen in einen Teams-Kanal (ohne Namen).
 
+### Alarm an die IT
+
+Mit `ALARM_WEBHOOK_URL` (eigener Teams-Kanal der IT) und/oder `ALARM_MAIL` (Adressen mit Komma, braucht `SMTP_*`) meldet das Portal Sicherheitsereignisse – nur Art, Zeit und Anzahl, keine Namen, keine IP-Adressen. Wer und von wo steht im Protokoll des Super-Admins. Ohne beides stehen die Alarme nur im Log (`ALARM [art] …`). Anmeldung des Super-Admins, Notfallzugang und erweiterte Rechte gehen jedes Mal einzeln hinaus. Die übrigen Arten höchstens einmal in 15 Minuten (abgelehnte Zugriffe je Konto); was in der Zeit dazukommt, geht nach Ablauf als Sammelmeldung hinaus („noch N weitere Male“).
+
+| Alarm | Wann | Woher |
+| --- | --- | --- |
+| Super-Admin angemeldet | jede Anmeldung | Protokoll |
+| Notfallzugang benutzt | `admin-reset` auf der Kommandozeile | Protokoll (gelesen wird jede Minute; die gelesene Stelle steht in der Datenbank, nach einem Neustart wird nachgeholt) |
+| Rechte erweitert | Rolle Ausbilder vergeben (neues Konto oder Wechsel), Gesamtsicht eingeschaltet | Protokoll |
+| Viele fehlgeschlagene Anmeldungen | `ALARM_FEHLVERSUCHE` (Standard 20) in 15 Minuten, alle Konten und Wege zusammen | Protokoll |
+| Super-Admin gesperrt | nach fünf Fehlversuchen für 15 Minuten | Protokoll |
+| Viele abgelehnte Zugriffe eines Kontos | `ALARM_ABGELEHNT` (Standard 30) Antworten 403/404 an ein angemeldetes Konto in 5 Minuten; welches Konto, steht im Protokoll („Alarm: viele abgelehnte Zugriffe“) | API |
+| Tägliche Sicherung fehlgeschlagen | jedes Mal | Pflege |
+| Stündliche Pflege fehlgeschlagen | jedes Mal (Einzelheiten nur im Log) | Pflege |
+| Zugriff auf Microsoft gestört | Graph scheitert seit 3 Stunden (nur mit Teams-App oder Suche in Microsoft) | Teams-App, Suche |
+
+Die Schwellen sind geschätzt; nach zwei Wochen Betrieb mit dem Protokoll abgleichen. Der Alarm ersetzt nicht die Weitergabe des Logs an ein getrenntes System: Wer den Server übernimmt, kann auch den Alarm abschalten.
+
+### Messwerte für Zabbix
+
+Mit `METRIKEN_TOKEN` (mindestens 32 Zeichen, zufällig erzeugen: `openssl rand -hex 32`) liefert `GET /metrics` Messwerte im Textformat von Prometheus; ohne Token gibt es den Pfad nicht. Die Zähler beginnen bei jedem Start bei 0.
+
+| Messwert | Bedeutung |
+| --- | --- |
+| `ausbildungsportal_info{version="…"}` | laufende Version |
+| `ausbildungsportal_ereignisse_total{art="…"}` | Ereignisse je Art: die Alarme oben, `anmeldung_fehlgeschlagen`, `microsoft_ok`, `microsoft_fehler` |
+| `ausbildungsportal_anfragen_total{status="2xx"…"5xx"}` | Antworten der API |
+| `ausbildungsportal_sicherung_alter_sekunden` | Alter der letzten täglichen Sicherung (−1 bis zur ersten Pflege) |
+| `ausbildungsportal_pflege_dauer_sekunden` | Dauer der letzten stündlichen Pflege |
+| `ausbildungsportal_microsoft_gestoert` | 1, wenn der letzte Zugriff auf Microsoft scheiterte |
+
+Einrichtung in Zabbix (ab 6.0):
+
+1. **Hauptwert:** Item vom Typ „HTTP-Agent“, URL `http://<Server>:<Port>/metrics` (intern, nicht über den Reverse Proxy), Kopfzeile `Authorization: Bearer <Token>`, Intervall z. B. 1 Minute, Typ „Text“, Verlauf 0 (nur Weitergabe).
+2. **Abhängige Items** je Messwert mit der Vorverarbeitung „Prometheus pattern“, z. B. `ausbildungsportal_ereignisse_total{art="admin_anmeldung"}`; für Zähler dazu „Change per second“ oder „Simple change“.
+3. **Trigger** z. B. `last(/Portal/sicherung_alter) > 90000` (älter als 25 Stunden), `last(/Portal/anfragen_5xx,#1) - last(/Portal/anfragen_5xx,#2) > 10`, `nodata(/Portal/metrics,5m) = 1` (Portal antwortet nicht).
+
+Den Pfad `/metrics` im Reverse Proxy nicht nach außen geben; der Token schützt ihn zusätzlich.
+
 ## 7. Störungen
 
 | Was passiert | Ursache | Abhilfe |

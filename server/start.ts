@@ -1,3 +1,4 @@
+import { merkeMicrosoft } from './alarm';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { ersterStart } from './api';
@@ -71,6 +72,27 @@ export async function erzeugeKontext(
         return { ok: r.ok, status: r.status };
       }),
   };
+  // jeder Zugriff auf Microsoft Graph zählt für den Alarm „seit Stunden gestört“ (alarm.ts)
+  if (cfg.entra) {
+    const { graph: senden, graphLesen: lesen } = k;
+    k.graph = (pfad, body) => senden(pfad, body).then(
+      () => merkeMicrosoft(k, true),
+      (e: unknown) => {
+        merkeMicrosoft(k, false);
+        throw e;
+      },
+    );
+    k.graphLesen = (pfad, kopf) => lesen(pfad, kopf).then(
+      (x) => {
+        merkeMicrosoft(k, true);
+        return x;
+      },
+      (e: unknown) => {
+        merkeMicrosoft(k, false);
+        throw e;
+      },
+    );
+  }
   await ersterStart(k);
   // TEAMS_APP_ID aus der .env gilt weiter: übernehmen und einschalten
   uebernimmTeamsAusEnv(k);

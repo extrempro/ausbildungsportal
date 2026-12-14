@@ -2514,7 +2514,7 @@ const ADMIN: Kapitel[] = [
     gruppe: 'Verwaltung',
     inhalt: (
       <p>
-        Das <Link zu="/verwaltung/protokoll">Protokoll</Link> zeigt Anmeldungen und Änderungen an Konten, Zuweisungen, Stammdaten und Azubi-Profilen. Berichte und Ausbildungspläne erscheinen dort nicht – weder ihr Inhalt noch, wer wann eingereicht oder abgezeichnet hat. Nur du kannst das Protokoll einsehen. Nach 90 Tagen löscht das Portal jeden Eintrag von selbst – auch Anmeldungen.
+        Das <Link zu="/verwaltung/protokoll">Protokoll</Link> zeigt Anmeldungen und Änderungen an Konten, Zuweisungen, Stammdaten und Azubi-Profilen. Berichte und Ausbildungspläne erscheinen dort nicht – weder ihr Inhalt noch, wer wann eingereicht oder abgezeichnet hat. Nur du kannst das Protokoll einsehen. Nach 90 Tagen löscht das Portal jeden Eintrag von selbst – auch Anmeldungen. Ist der Alarm an die IT eingerichtet, meldet das Portal dorthin unter anderem jede Anmeldung des Super-Admins, den Notfallzugang und gehäufte Fehlversuche – nur Art und Zeit, ohne Namen; was genau geschah, steht hier im Protokoll.
       </p>
     ),
   },

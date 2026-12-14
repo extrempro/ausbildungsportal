@@ -1,3 +1,4 @@
+import { merkeAbgelehnt, merkeAnfrage } from './alarm';
 import { abgelaufeneAusbildungen } from './aufbewahrung';
 import { timingSafeEqual } from 'node:crypto';
 import { datumOderNull, Fehler, holeBenutzer, idAus, istObjekt, koerper, text } from './api-basis';
@@ -235,6 +236,7 @@ export const ROUTEN: Route[] = [
           const n = lokal.fehlversuche + 1;
           if (n >= MAX_FEHLVERSUCHE) {
             c.k.db.prepare('UPDATE benutzer SET fehlversuche = 0, gesperrt_bis = ? WHERE id = ?').run(new Date(jetzt.getTime() + WARTEZEIT_MS).toISOString(), lokal.id);
+            protokolliere(c.k.db, jetzt, 'konto', 'anmeldung_gesperrt', null, lokal, `nach ${MAX_FEHLVERSUCHE} Fehlversuchen für ${Math.round(WARTEZEIT_MS / 60000)} Minuten`);
           } else {
             c.k.db.prepare('UPDATE benutzer SET fehlversuche = ? WHERE id = ?').run(n, lokal.id);
           }
@@ -880,6 +882,15 @@ function zuVieleVersuche(k: Kontext, ip: string, grenze: number): boolean {
 
 /** Einziger Einstieg: prüft Herkunft, Sitzung, Rolle und ausstehenden Passwortwechsel und ruft dann die Route auf. */
 export async function behandle(k: Kontext, a: Anfrage): Promise<Antwort> {
+  const angemeldet: { id: number | null } = { id: null };
+  const antwort = await behandleRoute(k, a, angemeldet);
+  // Messwerte und Alarm (alarm.ts): abgelehnte Zugriffe eines angemeldeten Kontos – Hinweis auf Durchprobieren fremder Kennungen
+  merkeAnfrage(k, antwort.status);
+  if ((antwort.status === 403 || antwort.status === 404) && angemeldet.id !== null) merkeAbgelehnt(k, angemeldet.id);
+  return antwort;
+}
+
+async function behandleRoute(k: Kontext, a: Anfrage, angemeldet: { id: number | null }): Promise<Antwort> {
   try {
     const treffer = finde(a.methode, a.pfad);
     if (treffer === 'methode') throw new Fehler(405, 'Methode nicht erlaubt');
@@ -912,6 +923,7 @@ export async function behandle(k: Kontext, a: Anfrage): Promise<Antwort> {
     if (route.wer !== 'offen') {
       b = pruefeSitzung(k.db, token, k.jetzt());
       if (!b) throw new Fehler(401, 'Nicht angemeldet', 'anmeldung');
+      angemeldet.id = b.id;
       if (route.wer !== 'alle' && !route.wer.includes(b.rolle)) throw new Fehler(403, 'Dafür fehlt die Berechtigung', 'rolle');
       if (b.passwort_wechsel === 1 && !route.trotzWechsel) throw new Fehler(403, 'Bitte zuerst das Passwort ändern', 'passwort_wechsel');
     }

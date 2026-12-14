@@ -300,3 +300,19 @@ Diese Prüfung ersetzt keinen Penetrationstest durch Dritte. Nach größeren Än
 
 - **Was sich ändert:** `.github/sicherheitskritisch.txt` nennt zusätzlich `.gitattributes` (in jedem Ordner) (kann eine Datei als binär markieren, dann zeigt der Diff ihren Inhalt nicht), `tsconfig*.json` in jedem Ordner (Strenge der Typprüfung) und Dateien, die Trivy und Opengrep von selbst lesen könnten (`.trivyignore.yaml`, `trivy-secret.yaml`, `.opengrepignore`). Aus den Hinweisen des unabhängigen Prüfers zur Prüfung auf Ausnahme-Kommentare.
 - **Berührte kritische Pfade:** `.github/sicherheitskritisch.txt` (eigener Pull Request, wie die Liste es verlangt). Nur Zeilen ergänzt, kein Muster entfernt oder gelockert; die neuen Muster mit dem Prüfskript getestet. Unabhängiger Prüfer: kein Fund; sein Hinweis, die Muster auch für Unterordner gelten zu lassen, ist umgesetzt.
+
+## Nachprüfung 14.12.2026 (Version 0.96.0): Alarm an die IT und Messwerte
+
+- **Was sich ändert:** `server/alarm.ts` meldet Sicherheitsereignisse an einen Teams-Kanal und Mail-Adressen der IT (nur Art, Zeit, Anzahl) und zählt Messwerte; `GET /metrics` (`server/http.ts`) liefert sie mit Bearer-Token (`METRIKEN_TOKEN`, Vergleich in konstanter Zeit, ohne Token 404). `server/api.ts` zählt Antworten und abgelehnte Zugriffe angemeldeter Konten und protokolliert die Sperre des Super-Admins. Graph-Zugriffe werden für den Alarm „Microsoft gestört“ gezählt (`server/start.ts`).
+- **Berührte kritische Pfade:** `server/api.ts`, `server/http.ts`, `server/config.ts`, `docker-compose.yml`.
+- **Unabhängiger Prüfer:** 20 Angriffswege als Tests in `server/test/alarm-nachpruefung.test.ts`. Ohne Fund: `/metrics` (Token, Methoden, Pfadvarianten, Inhalt ohne Personen), Einschleusen über Namen und Anmeldenamen in Karte, Mail und Log, Speicher bei vielen Konten und Fehlversuchen, Zählung aller Anmeldewege, keine Fehlalarme bei gewöhnlicher Bedienung. Vor dem Ausrollen umgesetzt:
+
+| # | Fund | Schwere | Stand |
+| --- | --- | --- | --- |
+| P23 | Was in der Ruhezeit unterdrückt wurde, ging nur mit einem späteren Ereignis derselben Art hinaus – eine zweite Anmeldung des Super-Admins kurz nach der ersten blieb so unbemerkt. | mittel | **behoben:** Anmeldung des Super-Admins, Notfallzugang und Rechte ohne Ruhezeit; sonst Sammelmeldung nach Ablauf, auch ohne neues Ereignis. |
+| P24 | Ruhezeit je Art: ein Konto mit vielen abgelehnten Zugriffen verdeckte ein zweites; die Sperre lief unter „Fehlversuche“. | mittel | **behoben:** Ruhezeit je Konto, Sperre als eigene Art. |
+| P25 | Der Leser des Protokolls las alle Aktionen, höchstens 1000 je Minute – viele harmlose Einträge verzögerten Alarme. | mittel | **behoben:** nur die Aktionen, die einen Alarm auslösen, und so lange, bis nichts mehr nachkommt. |
+| P26 | Nach einem Neustart begann der Leser am Ende des Protokolls – Ereignisse kurz davor oder bei gestopptem Portal gingen verloren. | mittel | **behoben:** gelesene Stelle in der Datenbank. |
+| P27 | Der Alarm „abgelehnt“ nannte kein Konto, auch nicht im Protokoll; der Fehlertext der Pflege ging ungefiltert ins Log und nach außen; Schwellen nahmen `1e3` oder `0x10` an. | niedrig | **behoben:** Protokolleintrag mit dem Konto, Fehlertext nur im (gefilterten) Log, Schwellen nur aus Ziffern. |
+
+- **Nicht geprüft:** echter Teams-Webhook, echter Mailserver und Entra-Mandant; ob `/metrics` über den Reverse Proxy erreichbar ist (Betrieb: nicht nach außen geben); wie zufällig ein gesetzter `METRIKEN_TOKEN` ist (nur die Länge wird geprüft).

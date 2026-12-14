@@ -1,3 +1,5 @@
+import { timingSafeEqual } from 'node:crypto';
+import { metriken } from './alarm';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
@@ -174,6 +176,15 @@ export function erzeugeServer(k: Kontext, distDir: string): Server {
       const r = teamsReiter(k, url.searchParams.get('ziel'), Boolean(teamsAktiv(k)) && existsSync(join(wurzel, 'teams', 'teams.js')), url.searchParams.has('abgemeldet'));
       const { 'X-Frame-Options': _ohne, ...ohneRahmenverbot } = basis;
       return sende(res, 200, { ...ohneRahmenverbot, 'Content-Security-Policy': r.csp, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }, req.method === 'HEAD' ? undefined : r.html);
+    }
+    // Messwerte für Zabbix/Prometheus – nur mit METRIKEN_TOKEN, sonst gibt es den Pfad nicht
+    if (url.pathname === '/metrics') {
+      const token = k.cfg.metrikenToken;
+      if (!token || req.method !== 'GET') return sende(res, 404, basis, 'Nicht gefunden');
+      const gesendet = Buffer.from(String(req.headers.authorization ?? ''));
+      const erwartet = Buffer.from(`Bearer ${token}`);
+      if (gesendet.length !== erwartet.length || !timingSafeEqual(gesendet, erwartet)) return sende(res, 401, { ...basis, 'WWW-Authenticate': 'Bearer' }, 'Nicht angemeldet');
+      return sende(res, 200, { ...basis, 'Content-Type': 'text/plain; version=0.0.4; charset=utf-8', 'Cache-Control': 'no-store' }, metriken(k));
     }
     if (url.pathname.startsWith('/api/')) {
       api(k, req, res, url, basis).catch((e) => {

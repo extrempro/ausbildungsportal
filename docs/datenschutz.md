@@ -1,6 +1,6 @@
 # Datenschutz
 
-Stand: 13.12.2026
+Stand: 14.12.2026
 
 Diese Datei beschreibt, welche Daten über Personen das Portal verarbeitet, wozu, wer sie sieht und wann sie gelöscht werden. Sie ist die Grundlage für das Verzeichnis der Verarbeitungstätigkeiten und für die Leistungsbeschreibung an die Mitbestimmung. Sie ersetzt keine Prüfung durch den Datenschutz des Betreibers. Offene Punkte sind mit **[OFFEN]** markiert.
 
@@ -43,7 +43,7 @@ Wer den Server betreibt, kann technisch alles in der Datenbank und in den Sicher
 | Benachrichtigungen per Teams und E-Mail (freiwillig) | `benachrichtigung_*` | Einstellung der Person | – | Warteschlange bis zum Versand |
 | Kalender-Abo (geheimer Link) | `kalender_abo` | die Person | wer den Link hat | bis zur Erneuerung oder Löschung des Kontos |
 | Rückmeldungen: Fehler, Ideen (mit Person), Wünsche zu Lerninhalten (**ohne Person**) | `fehlermeldung`, `fehlermeldung_nachricht` | die Person | Fehler: Super-Admin; Ideen: Super-Admin und Ausbilder; Wünsche: nur Ausbilder | 30 Tage nach „erledigt“ |
-| Protokoll: Anmeldungen, Fehlversuche (mit IP), Änderungen an Konten, Rechten, Stammdaten | `protokoll` | Portal | nur Super-Admin | 90 Tage |
+| Protokoll: Anmeldungen, Fehlversuche (mit IP), Sperren nach Fehlversuchen, Alarme wegen vieler abgelehnter Zugriffe (mit Konto), Änderungen an Konten, Rechten, Stammdaten | `protokoll` | Portal | nur Super-Admin | 90 Tage |
 | Importaufträge (PDF, gelesener Text) | `data/import/` | Azubi oder Ausbilder | die Person, die einliest | nach dem Übernehmen, spätestens nach 24 Stunden gelöscht |
 | Sicherungen der Datenbank | `data/backups/` | Portal | Serverbetrieb | 7 Tagesstände, je 10 vor Migrationen und auf Befehl |
 
@@ -54,6 +54,8 @@ Wird ein Konto gelöscht, löscht die Datenbank alle zugehörigen Daten mit (Pla
 - **Microsoft (Entra ID, Microsoft 365, Teams):** Anmeldung, freiwillig Profilbild, Benachrichtigungen im Aktivitätsfeed (ohne Inhalte, nur Anrede und Link), freiwillig Suche nach Personen beim Anlegen von Konten (nichts wird gespeichert). Berechtigungen in [berechtigungen.md](berechtigungen.md).
 - **Mailserver des Betriebs (freiwillig):** Benachrichtigungen ohne Inhalte; Mail an die Personalstelle zu genehmigtem Urlaub (Name, Zeitraum, Arbeitstage – ohne Bemerkung und Begründung).
 - **Kalenderdienste:** Wer seinen Abo-Link in Outlook oder Google Kalender einträgt, gibt die Termine an diesen Dienst weiter.
+- **Alarm an die IT (freiwillig, ab 0.96.0):** Teams-Kanal und Mail-Adressen der IT bekommen bei Sicherheitsereignissen Art, Zeit und Anzahl – keine Namen, keine IP-Adressen, keine Inhalte. Mittelbar personenbezogen ist „Super-Admin angemeldet“: Gibt es nur einen Super-Admin, zeigt der Alarm, wann diese Person im Portal gearbeitet hat (IT-Personal, keine Azubis). Zweck ist allein die Sicherheit des Portals. Löst ein Konto den Alarm „viele abgelehnte Zugriffe“ aus, steht im Protokoll, welches – nur der Super-Admin sieht das. Anlässe in [inbetriebnahme.md](inbetriebnahme.md).
+- **Messwerte (freiwillig, ab 0.96.0):** `GET /metrics` für das Monitoring (z. B. Zabbix) enthält nur Zähler je Art und Statusklasse – keine Personen, keine Kennungen.
 - **Dienst „import“ (freiwillig):** läuft im selben Server ohne Netz; das Sprachmodell arbeitet lokal.
 - Keine weitere Weitergabe, keine Analyse- oder Werbedienste, keine externen Schriften.
 

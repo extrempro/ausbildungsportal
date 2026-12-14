@@ -13,6 +13,14 @@
 - Neue Ausnahme-Kommentare für Scanner im Code (z. B. `nosemgrep`, `gitleaks:allow`, `@ts-ignore`) brauchen wie sicherheitskritische Pfade eine Nachprüfung; die CI meldet sie.
 - Weitere Pfade gelten als sicherheitskritisch (Änderungen brauchen eine Nachprüfung): die Ausnahmen der Scanner, `.dockerignore`, `.gitignore`, `scripts/`, `import/`, `docker-compose.build.yml` und die Rechte-Tests.
 
+## [0.96.0] – 2026-12-14
+
+### Neu
+
+- **Alarm an die IT:** Bei Sicherheitsereignissen – Anmeldung des Super-Admins, Notfallzugang, erweiterte Rechte, viele fehlgeschlagene Anmeldungen, viele abgelehnte Zugriffe eines Kontos, fehlgeschlagene Sicherung oder Pflege, dauerhaft gestörter Zugriff auf Microsoft – schickt das Portal eine Nachricht an einen Teams-Kanal und/oder an Mail-Adressen der IT (`ALARM_WEBHOOK_URL`, `ALARM_MAIL`). Nur Art, Zeit und Anzahl, keine Namen.
+- **Messwerte für Zabbix:** `GET /metrics` mit Token (`METRIKEN_TOKEN`) im Textformat von Prometheus. Einrichtung in Zabbix in der Anleitung zur Inbetriebnahme.
+- **Protokoll:** Eine Sperre des Super-Admins nach Fehlversuchen steht jetzt eigens im Protokoll, ebenso, welches Konto den Alarm „viele abgelehnte Zugriffe“ ausgelöst hat.
+
 ## [0.95.2] – 2026-12-14
 
 ### Behoben
