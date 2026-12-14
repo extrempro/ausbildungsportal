@@ -8,6 +8,7 @@
 - Die CI prüft jetzt auch das Wiederherstellen aus einer Sicherung.
 - Bildschirmfotos neu (Version 0.93.3), dazu die Anmeldeseite und „Mehrere Konten auf einmal“.
 - Commits nach Conventional Commits, Branch-Namen nach Art der Änderung.
+- Neue Ausnahme-Kommentare für Scanner im Code (z. B. `nosemgrep`, `gitleaks:allow`, `@ts-ignore`) brauchen wie sicherheitskritische Pfade eine Nachprüfung; die CI meldet sie.
 - Weitere Pfade gelten als sicherheitskritisch (Änderungen brauchen eine Nachprüfung): die Ausnahmen der Scanner, `.dockerignore`, `.gitignore`, `scripts/`, `import/`, `docker-compose.build.yml` und die Rechte-Tests.
 
 ## [0.95.2] – 2026-12-14

@@ -23,7 +23,12 @@ jobs:
         env:
           BASIS: ${{ github.event.pull_request.base.sha }}
           KOPF: ${{ github.event.pull_request.head.sha }}
-        run: python3 .github/scripts/sicherheitskritisch.py "$BASIS" "$KOPF"
+        # Skript und Liste aus dem Basis-Commit: Ein Pull Request kann die Prüfung nicht für sich selbst abschwächen.
+        # Änderungen daran wirken erst nach dem Merge.
+        run: |
+          git show "$BASIS":.github/scripts/sicherheitskritisch.py > "$RUNNER_TEMP/pruefung.py"
+          git show "$BASIS":.github/sicherheitskritisch.txt > "$RUNNER_TEMP/liste.txt"
+          SICHERHEITSKRITISCH_LISTE="$RUNNER_TEMP/liste.txt" python3 "$RUNNER_TEMP/pruefung.py" "$BASIS" "$KOPF"
 
   pruefen:
     runs-on: ubuntu-latest
