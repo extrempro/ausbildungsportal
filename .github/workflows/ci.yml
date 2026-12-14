@@ -174,6 +174,8 @@ jobs:
       # Bewusst ohne Bericht als Artefakt und ohne Issue: offene Funde werden nicht veröffentlicht.
       # Die Einzelheiten gehen nicht ins (öffentliche) Log, nur Regel und Anzahl (ohne Adressen). Nachstellen: Container wie hier starten,
       # dann denselben Befehl ohne Umleitung – siehe docs/sicherheit.md, Abschnitt „DAST“.
+      - name: ZAP-Digest (vorübergehend)
+        run: docker buildx imagetools inspect ghcr.io/zaproxy/zaproxy:stable | head -3
       - name: DAST (ZAP Baseline)
         run: |
           docker build -q -t zap-ci .zap
