@@ -13,7 +13,7 @@ Neue Funktionen halten sich an die Punkte „Tastatur“, „Jedes Gerät“ und
 - **Wer:** eine Durchsicht durch den Entwickler (hier: Claude), keine Zertifizierung durch Dritte.
 - **Umfang:** 45 Seiten aus allen vier Rollen mit erfundenen Beispieldaten, hell und dunkel, bei 1280, 820, 640, 390 und 320 px; drei geöffnete Fenster.
 - **Werkzeuge:** eigene Prüfskripte im Browser (Chromium über Playwright) für Kontrast, Namen und Beschriftungen, Überschriften, Bedienflächen, Seitentitel, Umbruch, Textabstände, verdeckten Fokus und Fokus in Fenstern; dazu eine Durchsicht des Codes (Zeitbegrenzung, Unterschrift, Statusmeldungen, Bewegung, Ausrichtung).
-- **Dauerhaft im Test:** `e2e/11-fokus.test.ts` (Fokus nicht verdeckt, Fenster), `e2e/12-kontrast.test.ts` (Kontrast hell und dunkel, eigenes Skript), `e2e/06-handy.test.ts` (kein Überlauf bei 390 und 320 px), `e2e/10-navigation.test.ts`, `e2e/13-sitzung.test.ts` (Warnung vor dem Abmelden), `e2e/15-unterschrift.test.ts` (Unterschrift nur mit der Tastatur).
+- **Dauerhaft im Test:** `e2e/29-axe.test.ts` (axe-core mit den Regeln für WCAG 2.2 A und AA auf den wichtigen Seiten jeder Rolle, PC hell und Handy dunkel, ab 0.95.1), `e2e/28-bedienflaechen.test.ts` (44 × 44 px), `e2e/11-fokus.test.ts` (Fokus nicht verdeckt, Fenster), `e2e/12-kontrast.test.ts` (Kontrast hell und dunkel, eigenes Skript), `e2e/06-handy.test.ts` (kein Überlauf bei 390 und 320 px), `e2e/10-navigation.test.ts`, `e2e/13-sitzung.test.ts` (Warnung vor dem Abmelden), `e2e/15-unterschrift.test.ts` (Unterschrift nur mit der Tastatur).
 
 ## Erfüllt
 
@@ -40,7 +40,7 @@ Neue Funktionen halten sich an die Punkte „Tastatur“, „Jedes Gerät“ und
 
 ## Offen
 
-Aus der Prüfung an Version 0.61.0 ist nichts mehr offen. Neue Befunde kommen hierher.
+Aus der Prüfung an Version 0.61.0 ist nichts mehr offen. Der erste Lauf von axe-core (0.95.1) fand drei Dinge, die behoben sind: Der Name des Menüs am Namen und der Knöpfe zum Blättern zwischen Wochen begann nicht mit dem sichtbaren Text (2.5.3), die Zoomstufen der Zeitleiste hießen am Handy anders als angezeigt (2.5.3), die Wochentage im Jahreskalender hatten zu wenig Kontrast (1.4.3). Neue Befunde kommen hierher.
 
 ## Nicht geprüft
 

@@ -708,13 +708,14 @@ export function App() {
           {konto.rolle !== 'admin' && <Glocke konto={konto} pfad={pfad} offen={menue === 'glocke'} onSchalte={() => schalte('glocke')} />}
           </div>
           <div className="menue ich">
-            <button type="button" className="menue-knopf" aria-expanded={menue === 'ich'} aria-controls="menue-ich" aria-label={`Menü für ${konto.anzeigename}`} onClick={() => schalte('ich')}>
+            <button type="button" className="menue-knopf" aria-expanded={menue === 'ich'} aria-controls="menue-ich" onClick={() => schalte('ich')}>
               <Avatar name={konto.anzeigename} bild={konto.bild} />
               <span className="ich-name">
                 {konto.anzeigename}
                 {/* weiches Trennzeichen: in der Kopfzeile darf das lange Wort umbrechen (siehe .leiste .ich-name small) */}
                 <small>{konto.rolle === 'beauftragter' ? 'Ausbildungs\u00ADbeauftragte' : ROLLE_TEXT[konto.rolle]}</small>
               </span>
+              <span className="nur-vorleser">, Menü</span>
               {zahlKnopf(summe(persoenlich))}
               <Icon name="unten" groesse={16} />
             </button>

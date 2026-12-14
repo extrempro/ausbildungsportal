@@ -54,3 +54,16 @@ updates:
     groups:
       actions:
         patterns: ['*']
+
+  # das Abbild für den DAST-Lauf (ZAP) in der CI
+  - package-ecosystem: docker
+    directory: /.zap
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Berlin
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: 'Docker'

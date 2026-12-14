@@ -74,6 +74,36 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  e2e-abbild:
+    # Dieselben Abläufe gegen den Container aus dem gebauten Abbild (E2E_ABBILD, e2e/hilfe.ts): schreibgeschütztes Dateisystem,
+    # eigener Benutzer, nur die Pakete für den Betrieb – so fällt auf, was im Abbild fehlt oder anders ist als im Quelltext.
+    # Ohne „--production“ (sonst keine Anmeldung ohne Microsoft); die Einstellungen für den Betrieb prüft der Job „docker“.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - run: npm ci --no-audit --no-fund
+      - name: Browser installieren
+        run: npx playwright install --with-deps chromium
+      - name: Abbild bauen
+        run: docker build -t ausbildungsportal-e2e:test .
+      - run: npm run e2e
+        env:
+          E2E_ABBILD: ausbildungsportal-e2e:test
+      - name: Bildschirmfotos der gescheiterten Abläufe
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-abbild-bilder
+          path: e2e/ergebnis/
+          if-no-files-found: ignore
+          retention-days: 7
+
   docker:
     # Baut das Image und prüft, dass der Container startet, gesund wird und seine Daten behält.
     # Gebaut wird aus dem Quelltext (docker-compose.build.yml) – nicht das veröffentlichte Abbild von ghcr.io.
@@ -138,6 +168,26 @@ jobs:
           grep -q 'Super-Admin „admin“ angelegt' /tmp/start.log
           sudo test -f data/ausbildungsportal.db
           docker compose exec -T app test -f /app/content/ferien/HH.json
+      # DAST: ZAP greift den laufenden Container von außen an (Baseline: Spider, AJAX-Spider für die Seiten aus JavaScript
+      # und passive Regeln, ohne Anmeldung) –
+      # wie im Betrieb mit --production. Jede Warnung lässt den Lauf scheitern; Ausnahmen mit Begründung in .zap/regeln.tsv.
+      # Bewusst ohne Bericht als Artefakt und ohne Issue: offene Funde werden nicht veröffentlicht.
+      # Die Einzelheiten gehen nicht ins (öffentliche) Log, nur Regel und Anzahl (ohne Adressen). Nachstellen: Container wie hier starten,
+      # dann denselben Befehl ohne Umleitung – siehe docs/sicherheit.md, Abschnitt „DAST“.
+      - name: DAST (ZAP Baseline)
+        run: |
+          docker build -q -t zap-ci .zap
+          mkdir -p /tmp/zap && cp .zap/regeln.tsv /tmp/zap/ && chmod -R a+rwX /tmp/zap
+          # im Netz des App-Containers: ZAP erreicht nur die App, nicht den Rechner; -silent: keine Updates, keine Add-ons nachladen
+          if docker run --rm --network container:ausbildungsportal -v /tmp/zap:/zap/wrk:rw zap-ci \
+            zap-baseline.py -t http://127.0.0.1:3000 -c regeln.tsv -m 2 -j -s -z "-silent -config ajaxSpider.maxDuration=3" > /tmp/zap/ausgabe.txt 2>&1; then
+            echo "ZAP: keine Funde."
+          else
+            # 0 Funde heißt: ZAP selbst ist gescheitert (z. B. Ziel nicht erreichbar) – dann lokal nachstellen
+            echo "ZAP: $(grep -cE '^(WARN|FAIL)-NEW: [^0-9]' /tmp/zap/ausgabe.txt || true) Funde – Adressen bewusst nicht im Log."
+            grep -E '^(WARN|FAIL)-NEW: [^0-9]' /tmp/zap/ausgabe.txt | sed -E 's/ x [0-9]+.*$//' || true
+            exit 1
+          fi
       - name: Sicherung im Container
         run: |
           # Stand vor der Sicherung merken (Passwort-Hash des Super-Admins), um das Wiederherstellen zu prüfen

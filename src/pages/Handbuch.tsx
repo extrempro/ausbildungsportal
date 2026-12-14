@@ -251,7 +251,7 @@ const BARRIEREFREIHEIT: Kapitel = {
           <strong>Keine Hektik:</strong> Bevor dich das Portal nach langer Pause abmeldet, warnt es fünf Minuten vorher. Was du gerade eingibst, geht nicht verloren – mehr im Kapitel „Bedienung auf PC, Tablet und Handy“.
         </li>
         <li>
-          <strong>Vorleseprogramme:</strong> Knöpfe, Felder und Symbole haben Namen, „Gespeichert“ und Fehler werden angesagt. Mit einem echten Vorleseprogramm ist das Portal aber noch nicht getestet – deine Rückmeldung hilft hier besonders.
+          <strong>Vorleseprogramme:</strong> Knöpfe, Felder und Symbole haben Namen, die mit dem sichtbaren Text beginnen – so findet auch die Sprachsteuerung sie. „Gespeichert“ und Fehler werden angesagt. Ein Prüfprogramm (axe-core) und eigene Tests prüfen das bei jeder Änderung. Mit einem echten Vorleseprogramm ist das Portal aber noch nicht getestet – deine Rückmeldung hilft hier besonders.
         </li>
         <li>
           <strong>Noch nicht geprüft:</strong> Safari und Firefox, echte Handys und Tablets, der Kontrastmodus von Windows; Karteikarten, Quiz, Planer, Begleiter und Jahreskalender im Einzelnen mit der Tastatur. Bilder und Tabellen in den Lerninhalten kommen aus den Lernmodulen und werden dort gepflegt.
