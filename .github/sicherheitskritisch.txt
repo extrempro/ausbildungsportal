@@ -45,8 +45,23 @@ docker-entrypoint.sh
 CLAUDE.md
 CONTRIBUTING.md
 
-# Ausnahmen der Scanner: ein Eintrag dort schaltet eine Prüfung ab
+# Ausnahmen der Scanner: ein Eintrag schaltet eine Prüfung ab (auch Dateien, die es noch nicht gibt,
+# die die Werkzeuge aber von selbst lesen würden)
 .zap/**
 .trivyignore
+trivy.yaml
 .betterleaks.toml
+.betterleaksignore
+.gitleaksignore
+.semgrepignore
+
+# was ins Abbild kommt oder draußen bleibt: ein fehlender Eintrag bringt Dateien ins Abbild bzw. ins Repository
 .dockerignore
+.gitignore
+scripts/**
+import/**
+docker-compose.build.yml
+
+# die Tests, die Rechte für jede Route prüfen – wer sie lockert, schaltet eine Prüfung ab
+server/test/api.test.ts
+server/test/owasp.test.ts

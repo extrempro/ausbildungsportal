@@ -11,3 +11,4 @@ docker-compose.override.yml
 # Lerninhalte kommen von außen (eigene Repositories), nur die Anleitung liegt hier
 lerninhalte/*
 !lerninhalte/README.md
+__pycache__/

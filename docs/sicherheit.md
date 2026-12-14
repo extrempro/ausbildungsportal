@@ -274,5 +274,9 @@ Diese Prüfung ersetzt keinen Penetrationstest durch Dritte. Nach größeren Än
 
 ## Nachprüfung 14.12.2026: Ausnahmen der Scanner als sicherheitskritisch
 
-- **Was sich ändert:** `.github/sicherheitskritisch.txt` nennt jetzt auch `.zap/**`, `.trivyignore`, `.betterleaks.toml` und `.dockerignore` (erledigt P21). Ein Eintrag dort schaltet eine Prüfung ab oder bringt Dateien ins Abbild; ohne Nachprüfung ließe sich so DAST, Trivy oder der Geheimnis-Scan aushebeln.
+- **Was sich ändert:** `.github/sicherheitskritisch.txt` nennt jetzt auch (erledigt P21):
+  - die Ausnahmen der Scanner – `.zap/**`, `.trivyignore`, `.betterleaks.toml` und Dateien, die Trivy, Betterleaks und Opengrep von selbst lesen würden (`trivy.yaml`, `.betterleaksignore`, `.gitleaksignore`, `.semgrepignore`); ein Eintrag dort schaltet eine Prüfung ab;
+  - was ins Abbild kommt oder draußen bleibt – `.dockerignore`, `.gitignore`, `scripts/**` (Sicherung, Zurücksetzen des Super-Admins, Build), `import/**` (zweites Abbild), `docker-compose.build.yml`; ein fehlender Eintrag bringt Dateien ins Abbild oder Geheimnisse ins Repository;
+  - die Rechte-Tests `server/test/api.test.ts` und `server/test/owasp.test.ts`.
 - **Berührte kritische Pfade:** `.github/sicherheitskritisch.txt` (in einem eigenen Pull Request, wie die Liste es verlangt).
+- **Unabhängiger Prüfer:** kein bisher geschützter Pfad entfernt oder gelockert; die neuen Muster treffen mit `.github/scripts/sicherheitskritisch.py` die gemeinten Dateien. Seine Vorschläge für weitere Pfade sind übernommen (die Liste oben). **Grenze:** Ausnahmen mitten im Code (`nosemgrep`, `gitleaks:allow`) erfasst eine Pfadliste nicht – ein eigener CI-Schritt, der solche neuen Kommentare im Diff meldet, ist ein möglicher nächster Schritt.
