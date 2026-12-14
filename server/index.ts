@@ -2,7 +2,8 @@ import { meldeAbgelaufeneAusbildungen } from './aufbewahrung';
 import { fileURLToPath } from 'node:url';
 import { wechsleZumBesitzer } from './benutzer-wechsel';
 import { loadConfig } from './config';
-import { dailyBackup, openDatabase } from './db';
+import { dailyBackup, letzteTaeglicheSicherung, openDatabase } from './db';
+import { merkePflege, merkeSicherung, pruefeProtokoll } from './alarm';
 import { erzeugeServer } from './http';
 import { loescheErledigteMeldungen, MELDUNG_TAGE } from './meldungen';
 import { loescheAltesProtokoll, PROTOKOLL_TAGE } from './protokoll';
@@ -42,6 +43,28 @@ if (cfg.devAnmeldung) console.warn('WARNUNG: DEV_ANMELDUNG ist an – Anmeldung 
  * - einmal am Tag eine Sicherung anlegen (die letzten sieben bleiben, siehe KEEP in db.ts).
  */
 const pflege = () => {
+  const start = Date.now();
+  try {
+    pflegeSchritte();
+    merkePflege(k, Date.now() - start, null);
+  } catch (e) {
+    // über k.log: ohne eingeschleuste Zeilen (sichererLog)
+    k.log(`FEHLER: Pflege fehlgeschlagen: ${e instanceof Error ? e.message : String(e)}`);
+    merkePflege(k, Date.now() - start, e instanceof Error ? e.message : String(e));
+  }
+  dailyBackup(db, cfg.dataDir).then(
+    (datei) => {
+      if (datei) console.log(`Tägliche Sicherung angelegt: ${datei}`);
+      const zeit = letzteTaeglicheSicherung(cfg.dataDir);
+      if (zeit !== null) merkeSicherung(k, true, zeit);
+    },
+    (e: unknown) => {
+      console.error(`FEHLER: Tägliche Sicherung fehlgeschlagen: ${e instanceof Error ? e.message : String(e)}`);
+      merkeSicherung(k, false);
+    },
+  );
+};
+const pflegeSchritte = () => {
   const jetzt = new Date();
   raeumeAuf(db, jetzt);
   const geloescht = loescheAltesProtokoll(db, jetzt);
@@ -57,13 +80,21 @@ const pflege = () => {
   } catch (e) {
     console.error('Aufbewahrung: Erinnerungen fehlgeschlagen', e instanceof Error ? e.message : e);
   }
-  dailyBackup(db, cfg.dataDir).then(
-    (datei) => datei && console.log(`Tägliche Sicherung angelegt: ${datei}`),
-    (e: unknown) => console.error(`FEHLER: Tägliche Sicherung fehlgeschlagen: ${e instanceof Error ? e.message : String(e)}`),
-  );
 };
 pflege();
 setInterval(pflege, 60 * 60 * 1000).unref();
+// Alarm an die IT (alarm.ts): jede Minute neue Einträge im Protokoll ansehen – auch Schritte über die Kommandozeile
+pruefeProtokoll(k);
+setInterval(() => {
+  try {
+    pruefeProtokoll(k);
+  } catch (e) {
+    console.error('Alarm: Protokoll nicht lesbar', e instanceof Error ? e.message : e);
+  }
+}, 60 * 1000).unref();
+if (cfg.alarm.webhook || cfg.alarm.mail.length) console.log(`Alarm an die IT eingerichtet: ${[cfg.alarm.webhook ? 'Teams-Kanal' : '', cfg.alarm.mail.length ? `Mail an ${cfg.alarm.mail.length} Adresse(n)` : ''].filter(Boolean).join(' und ')}.`);
+else console.log('Alarm an die IT nicht eingerichtet (ALARM_WEBHOOK_URL, ALARM_MAIL) – Alarme stehen nur im Log.');
+if (cfg.alarm.mail.length && !cfg.smtp) console.warn('WARNUNG: ALARM_MAIL ist gesetzt, aber der Mailversand nicht (SMTP_HOST) – Alarme per Mail gehen nicht hinaus.');
 // Benachrichtigungen per Teams und E-Mail: jede Minute verschicken, was lange genug gesammelt wurde
 setInterval(() => void verschickeFaellige(k).catch(() => k.log('Benachrichtigungen konnten nicht verschickt werden')), 60 * 1000).unref();
 

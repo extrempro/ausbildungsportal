@@ -150,6 +150,11 @@ export async function dailyBackup(db: DB, dataDir: string): Promise<string | nul
   return backupDatabase(db, dataDir, 'taeglich');
 }
 
+/** Zeitpunkt der letzten täglichen Sicherung (ms) oder null – für die Messwerte (alarm.ts) */
+export function letzteTaeglicheSicherung(dataDir: string): number | null {
+  return latestBackupOfArt(dataDir, 'taeglich');
+}
+
 function latestBackupOfArt(dataDir: string, art: BackupArt): number | null {
   const dir = backupDir(dataDir);
   if (!existsSync(dir)) return null;

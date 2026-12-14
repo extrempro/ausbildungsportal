@@ -34,6 +34,10 @@ export interface Config {
   fehlerWebhook: string | null;
   /** auch den Text der Meldung an Teams schicken (sonst nur: dass eine Meldung da ist) */
   fehlerWebhookMitText: boolean;
+  /** Alarm an die IT (alarm.ts): Teams-Kanal, Mail-Adressen und Schwellen */
+  alarm: { webhook: string | null; mail: string[]; fehlversuche: number; abgelehnt: number };
+  /** Token für GET /metrics (Zabbix, Prometheus); ohne Token gibt es den Pfad nicht */
+  metrikenToken: string | null;
   /** ID der Teams-App (TEAMS_APP_ID): erst damit gehen Benachrichtigungen per Teams hinaus; null = nicht eingerichtet */
   teamsAppId: string | null;
   /** TEAMS_CHAT_WEBHOOK_URL ist noch gesetzt – wird seit 0.77.0 nicht mehr genutzt (Hinweis im Log) */
@@ -80,6 +84,28 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, argv: string[] 
     if (!ziel || ziel.protocol !== 'https:') throw new Error('FEHLER_WEBHOOK_URL muss eine vollständige https-Adresse sein');
   }
 
+  const alarmWebhook = (env.ALARM_WEBHOOK_URL || '').trim() || null;
+  if (alarmWebhook) {
+    let ziel: URL | null = null;
+    try {
+      ziel = new URL(alarmWebhook);
+    } catch {
+      // unten gemeldet
+    }
+    if (!ziel || ziel.protocol !== 'https:') throw new Error('ALARM_WEBHOOK_URL muss eine vollständige https-Adresse sein');
+  }
+  const alarmMail = (env.ALARM_MAIL || '').split(',').map((s) => s.trim()).filter(Boolean);
+  for (const a of alarmMail) if (!istMailAdresse(a)) throw new Error(`ALARM_MAIL: „${a.slice(0, 80)}“ ist keine Mail-Adresse (mehrere mit Komma trennen)`);
+  const schwelle = (name: string, standard: number) => {
+    const roh = (env[name] || '').trim();
+    if (roh && !/^\d+$/.test(roh)) throw new Error(`${name} muss eine ganze Zahl ab 1 sein`);
+    const n = roh ? Number(roh) : standard;
+    if (!Number.isInteger(n) || n < 1 || n > 100_000) throw new Error(`${name} muss eine ganze Zahl ab 1 sein`);
+    return n;
+  };
+  const metrikenToken = (env.METRIKEN_TOKEN || '').trim() || null;
+  if (metrikenToken && (metrikenToken.length < 32 || /\s/.test(metrikenToken))) throw new Error('METRIKEN_TOKEN muss mindestens 32 Zeichen ohne Leerzeichen haben, z. B. aus: openssl rand -hex 32');
+
   const teamsAppId = (env.TEAMS_APP_ID || '').trim().toLowerCase() || null;
   if (teamsAppId && !GUID.test(teamsAppId)) throw new Error('TEAMS_APP_ID muss eine GUID sein – die App-ID steht im Portal unter „Erscheinungsbild“ → „Teams-App“');
   if (teamsAppId && !entra) throw new Error('TEAMS_APP_ID braucht die Anmeldung mit Microsoft (ENTRA_TENANT_ID, ENTRA_CLIENT_ID, ENTRA_CLIENT_SECRET)');
@@ -117,6 +143,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, argv: string[] 
     devAnmeldung: !production && env.DEV_ANMELDUNG === 'true',
     fehlerWebhook,
     fehlerWebhookMitText: env.FEHLER_WEBHOOK_MIT_TEXT === 'true',
+    alarm: { webhook: alarmWebhook, mail: alarmMail, fehlversuche: schwelle('ALARM_FEHLVERSUCHE', 20), abgelehnt: schwelle('ALARM_ABGELEHNT', 30) },
+    metrikenToken,
     teamsAppId,
     teamsWebhookAlt: Boolean((env.TEAMS_CHAT_WEBHOOK_URL || '').trim()),
     smtp,
