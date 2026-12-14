@@ -261,7 +261,7 @@ Diese Prüfung ersetzt keinen Penetrationstest durch Dritte. Nach größeren Än
 
 | # | Hinweis | Schwere | Stand |
 | --- | --- | --- | --- |
-| P18 | ZAP-Abbild nur über den Namen `stable` eingebunden, von Dependabot nicht gepflegt. | mittel | **teilweise:** eigene `.zap/Dockerfile` mit Dependabot-Eintrag; ZAP startet mit `-silent` (lädt nichts nach). Die feste Prüfsumme (Digest) kommt nach dem ersten Lauf aus dem Log – **offen**. |
+| P18 | ZAP-Abbild nur über den Namen `stable` eingebunden, von Dependabot nicht gepflegt. | mittel | **behoben:** eigene `.zap/Dockerfile` per Digest (`sha256:d0fa70b1…`) mit Dependabot-Eintrag; ZAP startet mit `-silent` (lädt nichts nach). |
 | P19 | ZAP schreibt jeden Fund mit Adresse ins Log, und die Logs des öffentlichen Repositorys sind öffentlich. | mittel | **behoben:** Ausgabe nur in eine Datei auf dem Runner, ins Log kommen nur Zahl, Name und Nummer der ZAP-Regeln – keine Adressen, keine Belege; kein Bericht als Artefakt, kein Issue. |
 | P20 | ZAP lief im Netz des Rechners. | niedrig | **behoben:** im Netz des App-Containers (`--network container:ausbildungsportal`). |
 | P21 | `.zap/**` (und `.trivyignore`, `.betterleaks.toml`) stehen nicht in `.github/sicherheitskritisch.txt` – eine Ausnahme könnte den Lauf ohne Nachprüfung aushebeln. | mittel | **offen:** Die Liste wird nach ihrer eigenen Regel nur in einem eigenen Pull Request geändert. |
