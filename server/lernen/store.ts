@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { closeSync, existsSync, fstatSync, openSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BILD_DATEI, ID_MUSTER, parseThemaMarkdown } from './parse';
 import { parsePlaner, PLANER_DATEI } from './planer';
@@ -246,17 +246,32 @@ class BildCache {
 
   fuelle(b: Bild): void {
     const pfad = join(this.dir, 'bilder', b.datei);
-    if (!existsSync(pfad)) {
+    // einmal öffnen, dann Stand und Inhalt aus derselben Datei – kein Prüfen-dann-Lesen über den Namen
+    let fd: number;
+    try {
+      fd = openSync(pfad, 'r');
+    } catch {
       this.meldungen.push({ level: 'fehler', datei: this.datei, text: `Bild "bilder/${b.datei}" fehlt` });
       return;
     }
-    const mtime = statSync(pfad).mtimeMs;
-    const alt = BildCache.cache.get(pfad);
-    if (alt && alt.mtime === mtime) {
-      b.svg = alt.svg;
+    let mtime: number;
+    let inhalt: string | null = null;
+    try {
+      mtime = fstatSync(fd).mtimeMs;
+      const alt = BildCache.cache.get(pfad);
+      if (alt && alt.mtime === mtime) {
+        b.svg = alt.svg;
+        return;
+      }
+      inhalt = readFileSync(fd, 'utf8');
+    } catch {
+      // z. B. ein Ordner an Stelle der Datei: nur dieses Bild melden, nicht das ganze Paket
+      this.meldungen.push({ level: 'fehler', datei: `bilder/${b.datei}`, text: 'Bild nicht lesbar' });
       return;
+    } finally {
+      closeSync(fd);
     }
-    const svg = bereinigeSvg(readFileSync(pfad, 'utf8'));
+    const svg = bereinigeSvg(inhalt);
     if (!/^<svg[\s>]/i.test(svg) || !/viewBox=/.test(svg)) {
       this.meldungen.push({
         level: 'fehler',

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, rmSync, writeFileSync } from 'node:fs';
+import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, before, test } from 'node:test';
@@ -17,9 +17,12 @@ let selbstAngelegt = false;
 let p: Portal;
 before(async () => {
   // ohne mitgebaute Bibliothek zeigt der Reiter nur „Im Browser öffnen“ – für diesen Test eine Datei anlegen
-  if (!existsSync(DIST_TEAMS)) {
-    writeFileSync(DIST_TEAMS, '/* Platzhalter für den Test */');
+  // „wx“: nur anlegen, wenn es die Datei noch nicht gibt (ohne vorher nachzusehen)
+  try {
+    writeFileSync(DIST_TEAMS, '/* Platzhalter für den Test */', { flag: 'wx' });
     selbstAngelegt = true;
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
   }
   p = await startePortal({
     env: { ENTRA_TENANT_ID: '11111111-2222-4333-8444-555555555555', ENTRA_CLIENT_ID: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee', ENTRA_CLIENT_SECRET: 'geheim', TEAMS_APP_ID: '7a1b2c3d-0000-4000-8000-000000000001' },

@@ -55,7 +55,8 @@ function sicherheitsHeader(k: Kontext): Record<string, string> {
 }
 
 function cookiesAus(header: string | undefined): Record<string, string> {
-  const r: Record<string, string> = {};
+  // ohne Prototyp: Namen wie „__proto__“ oder „constructor“ aus dem Header sind gewöhnliche Schlüssel
+  const r: Record<string, string> = Object.create(null) as Record<string, string>;
   for (const teil of (header ?? '').split(';')) {
     const i = teil.indexOf('=');
     if (i > 0) r[teil.slice(0, i).trim()] = teil.slice(i + 1).trim();
