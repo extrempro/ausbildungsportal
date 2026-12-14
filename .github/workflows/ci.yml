@@ -168,7 +168,8 @@ jobs:
           grep -q 'Super-Admin „admin“ angelegt' /tmp/start.log
           sudo test -f data/ausbildungsportal.db
           docker compose exec -T app test -f /app/content/ferien/HH.json
-      # DAST: ZAP greift den laufenden Container von außen an (Baseline: Spider und passive Regeln, ohne Anmeldung) –
+      # DAST: ZAP greift den laufenden Container von außen an (Baseline: Spider, AJAX-Spider für die Seiten aus JavaScript
+      # und passive Regeln, ohne Anmeldung) –
       # wie im Betrieb mit --production. Jede Warnung lässt den Lauf scheitern; Ausnahmen mit Begründung in .zap/regeln.tsv.
       # Bewusst ohne Bericht als Artefakt und ohne Issue: offene Funde werden nicht veröffentlicht.
       # Die Einzelheiten gehen nicht ins (öffentliche) Log, nur Regel und Anzahl (ohne Adressen). Nachstellen: Container wie hier starten,
@@ -179,12 +180,12 @@ jobs:
           mkdir -p /tmp/zap && cp .zap/regeln.tsv /tmp/zap/ && chmod -R a+rwX /tmp/zap
           # im Netz des App-Containers: ZAP erreicht nur die App, nicht den Rechner; -silent: keine Updates, keine Add-ons nachladen
           if docker run --rm --network container:ausbildungsportal -v /tmp/zap:/zap/wrk:rw zap-ci \
-            zap-baseline.py -t http://127.0.0.1:3000 -c regeln.tsv -m 2 -s -z "-silent" > /tmp/zap/ausgabe.txt 2>&1; then
+            zap-baseline.py -t http://127.0.0.1:3000 -c regeln.tsv -m 2 -j -s -z "-silent -config ajaxSpider.maxDuration=3" > /tmp/zap/ausgabe.txt 2>&1; then
             echo "ZAP: keine Funde."
           else
             # 0 Funde heißt: ZAP selbst ist gescheitert (z. B. Ziel nicht erreichbar) – dann lokal nachstellen
-            echo "ZAP: $(grep -cE '^(WARN|FAIL)-NEW' /tmp/zap/ausgabe.txt || true) Funde – Adressen bewusst nicht im Log."
-            grep -E '^(WARN|FAIL)-NEW' /tmp/zap/ausgabe.txt | sed -E 's/ x [0-9]+.*$//' || true
+            echo "ZAP: $(grep -cE '^(WARN|FAIL)-NEW: [^0-9]' /tmp/zap/ausgabe.txt || true) Funde – Adressen bewusst nicht im Log."
+            grep -E '^(WARN|FAIL)-NEW: [^0-9]' /tmp/zap/ausgabe.txt | sed -E 's/ x [0-9]+.*$//' || true
             exit 1
           fi
       - name: Sicherung im Container
