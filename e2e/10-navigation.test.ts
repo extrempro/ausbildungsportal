@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { ADMIN, ANNA, BEA, HANDY, mitFoto, oeffne, PETRA, startePortal, ueberlauf } from './hilfe';
+import { ADMIN, ANNA, BEA, HANDY, inTagen, mitFoto, montagVon, oeffne, PETRA, startePortal, ueberlauf } from './hilfe';
 import type { Portal } from './hilfe';
 import type { Page } from 'playwright';
 
@@ -97,7 +97,7 @@ test(
 );
 
 test(
-  'Navigation: Reiter zwischen den Seiten eines Azubis, Zurück-Link zur Liste',
+  'Navigation: Reiter zwischen den Seiten eines Azubis, Pfad zur Liste',
   mitFoto(() => p, 'navigation-reiter', async () => {
     for (const groesse of [{ breite: 1280, hoehe: 900 }, HANDY]) {
       const s = await p.seite(PETRA, groesse);
@@ -111,8 +111,14 @@ test(
         await s.waitForURL(p.url + pfad);
         await s.locator('main h1').waitFor();
         assert.equal(await s.locator('nav.reiter a[aria-current="page"]').textContent(), text);
-        assert.equal(await s.locator('main a:has-text("← Alle Azubis")').count(), 1);
+        assert.deepEqual(await s.locator('main nav.pfad a').allTextContents(), ['Azubis']);
       }
+      // eine Ebene tiefer: der Bericht einer Woche zeigt den ganzen Pfad
+      await oeffne(s, p.url, `/azubis/${anna}/berichtsheft/${montagVon(inTagen(-7))}`);
+      await s.locator('main nav.pfad').waitFor();
+      assert.deepEqual(await s.locator('main nav.pfad a').allTextContents(), ['Azubis', 'Anna Azubi', 'Berichtsheft']);
+      // kein Zurück-Link mehr neben dem Pfad
+      assert.equal(await s.locator('main a:has-text("← ")').count(), 0);
       await s.context().close();
     }
     assert.deepEqual(p.probleme, []);

@@ -1,3 +1,4 @@
+import { Pfad } from '../pfad';
 import { Ladefehler } from '../dialoge';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -297,9 +298,7 @@ export function BerichteDruck({ azubiId }: { azubiId: number }) {
   return (
     <>
       <div className="nicht-drucken">
-        <p className="klein">
-          <Link zu={berichtsheftPfad(azubiId, daten.eigenes)}>← Berichtsheft</Link>
-        </p>
+        <Pfad schritte={daten.eigenes ? [{ zu: '/berichtsheft', text: 'Berichtsheft' }] : [{ zu: '/azubis', text: 'Azubis' }, { zu: `/azubis/${azubiId}`, text: daten.azubi.anzeigename }, { zu: berichtsheftPfad(azubiId, false), text: 'Berichtsheft' }]} />
         <h1>Berichtsheft drucken oder als PDF herunterladen</h1>
         <p className="leise">
           {daten.azubi.anzeigename} · Aus den gewählten Berichten wird ein Dokument: {deckblatt ? 'ein Deckblatt, dann ' : ''}jede Woche auf einer eigenen Seite. Einen einzelnen Bericht bekommst du auf der Seite des Berichts über „Als PDF herunterladen“.

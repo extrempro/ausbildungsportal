@@ -1,3 +1,4 @@
+import { Pfad } from './pfad';
 import { useEffect, useState } from 'react';
 import { api } from './api';
 import type { Rolle } from './api';
@@ -86,9 +87,7 @@ export function AzubiWechsel({ id }: { id: number }) {
 export function ZurueckZuAzubis({ id }: { id: number }) {
   return (
     <div className="azubi-kopfzeile nicht-drucken">
-      <p className="klein">
-        <Link zu="/azubis">← Alle Azubis</Link>
-      </p>
+      <Pfad schritte={[{ zu: '/azubis', text: 'Azubis' }]} />
       <AzubiWechsel id={id} />
     </div>
   );

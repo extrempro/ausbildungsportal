@@ -1,3 +1,4 @@
+import { Pfad } from '../pfad';
 import { begleiterSagt } from '../begleiter';
 import { useCallback, useEffect, useState } from 'react';
 import { api, datum } from '../api';
@@ -164,9 +165,7 @@ export function LernKarten({ feld }: { feld: string }) {
 
   return (
     <>
-      <p className="klein">
-        <Link zu="/lernen/ueben">← Üben</Link>
-      </p>
+      <Pfad schritte={[{ zu: '/lernen', text: 'Lernen' }, { zu: '/lernen/ueben', text: 'Üben' }]} />
       <h1>Karteikarten: {d.feldTitel}</h1>
       <p className="leise">
         Lies die Vorderseite, überleg dir die Antwort und dreh die Karte um. Dann sagst du ehrlich, ob du es wusstest. <HandbuchLink kapitel="ueben">Üben mit Karteikarten und Quiz</HandbuchLink>
@@ -329,9 +328,7 @@ export function LernQuiz({ id }: { id: string }) {
 
   return (
     <>
-      <p className="klein">
-        <Link zu="/lernen/ueben">← Üben</Link>
-      </p>
+      <Pfad schritte={[{ zu: '/lernen', text: 'Lernen' }, { zu: '/lernen/ueben', text: 'Üben' }]} />
       <h1>Quiz: {q.titel}</h1>
       <p className="leise">
         {q.feldTitel} · {q.fragen.length} Fragen · bestanden ab {q.bestehenAb} richtigen Antworten. Zu jeder Erklärung suchst du den passenden Begriff. <HandbuchLink kapitel="ueben">Üben mit Karteikarten und Quiz</HandbuchLink>

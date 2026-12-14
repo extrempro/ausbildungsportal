@@ -102,14 +102,14 @@ Vollständig in `docs/bedienregeln.md` (Verhalten) und `docs/gestaltung.md` (Aus
 - **Ungespeichertes:** `useUngespeichert()`; Seitenwechsel nur über `geheZu` oder `<Link>`.
 - **Knöpfe:** Tätigkeit + Gegenstand. Hauptknopf `.knopf`, Nebenknopf `.knopf.schlicht`. Gefüllter roter Knopf ist `knopf rot`; `.gefahr` ist nur rote Schrift für schlichte Knöpfe.
 - **Aufklappen:** `details.karte` oder `details.klapp` – keine eigene Bauform.
-- **Navigation überall gleich** (jede Rolle, PC, Tablet, Handy): Punkte nur in `src/App.tsx` pflegen, gleiche Seitenart in derselben Gruppe, Zahlen auch in Menüs und am Knopf davor, eine Grenze bei 1024 px, Seiten-Navigation heißt „Inhalt“, Reiter nur zwischen gleichrangigen Seiten (sonst Zurück-Link). `e2e/10-navigation.test.ts` prüft es. Einzelheiten in `docs/bedienregeln.md`.
+- **Navigation überall gleich** (jede Rolle, PC, Tablet, Handy): Punkte nur in `src/App.tsx` pflegen, gleiche Seitenart in derselben Gruppe, Zahlen auch in Menüs und am Knopf davor, eine Grenze bei 1024 px, Seiten-Navigation heißt „Inhalt“, Reiter nur zwischen gleichrangigen Seiten, eine Ebene tiefer der Pfad (`<Pfad>` aus `src/pfad.tsx`) statt Zurück-Links. `e2e/10-navigation.test.ts` prüft es. Einzelheiten in `docs/bedienregeln.md`.
 - **Plan-Einträge:** immer über `EintragFelder` (`src/eintragFelder.tsx`).
 - **Personen:** `<Avatar>` aus `src/avatar.tsx`.
 - **Farben:** nur über die Variablen `--c-…` in `src/index.css` (hell und dunkel sind dort festgelegt). Keine festen Farbwerte in neuen Regeln. Einzige Ausnahme: die Figuren des Begleiters haben eigene Farben `--bf-…`.
 - **Schmal und breit:** Hilfsklassen `nur-breit`, `nur-schmal`, `nicht-drucken`, `nur-vorleser`. Das Attribut `hidden` wird vom Stylesheet überschrieben – Elemente stattdessen bedingt rendern.
 - **Einrichtungs-Schalter** nie ausblenden: sperren und erklären, was fehlt.
 - **Sprache:** „du“, kurze Sätze, erklärte Fachwörter (Azubis sind 16 bis 30). Feste Begriffe: Bericht, Azubi, Ausbildungsbeauftragte, Planbaustein, Sammelplanung.
-- **Geräte:** PC, Tablet, Handy. Bedienflächen mindestens 40 × 40 px, Schrift mindestens 12 px.
+- **Geräte:** PC, Tablet, Handy. Bedienflächen mindestens 44 × 44 px (`e2e/28-bedienflaechen.test.ts`), Schrift mindestens 12 px.
 
 ## Datenschutz und Recht – nicht verhandelbar
 

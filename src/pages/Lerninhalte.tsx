@@ -1,3 +1,4 @@
+import { Pfad } from '../pfad';
 import { useCallback, useEffect, useState } from 'react';
 import { api, datum, zeit } from '../api';
 import { Ladefehler } from '../dialoge';
@@ -199,9 +200,7 @@ export function LerninhalteUebersicht() {
   return (
     <>
       {!anleitungen && (
-        <p className="klein">
-          <Link zu="/lerninhalte">← Alle Lernmodule</Link>
-        </p>
+        <Pfad schritte={[{ zu: '/lerninhalte', text: 'Lerninhalte' }]} />
       )}
       <h1>{daten.paket.titel}</h1>
       <LernReiter />

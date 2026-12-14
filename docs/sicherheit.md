@@ -246,3 +246,9 @@ Diese Prüfung ersetzt keinen Penetrationstest durch Dritte. Nach größeren Än
 **Ohne Fund geprüft:** Azubis und Beauftragte rufen die Liste der Konten nicht ab (403); Ausbilder sehen das Ende nur bei Azubis, die sie sehen; die Glocke nur beim zuständigen Ausbilder (Vertretung, Gesamtsicht, Beauftragte, Azubi nicht; Super-Admin 403); gesperrter zuständiger Ausbilder → alle aktiven Ausbilder; gesperrter oder gelöschter Azubi ohne Fehler; Teams und E-Mail nur an die Empfänger, ohne Namen; kaputte Profildaten ohne 500; Anzeigename mit HTML bleibt Text.
 
 **Nicht geprüft:** Oberfläche im Browser durch den Prüfer, echter Versand über Teams und SMTP, Migration auf einer Datenbank mit Altdaten, gleichzeitige Pflegeläufe.
+
+## Nachprüfung 14.12.2026 (Version 0.95.0): Bedienregeln in `CLAUDE.md`
+
+- **Was sich ändert:** In `CLAUDE.md` nur zwei Bedienregeln: Bedienflächen 44 × 44 px statt 40 × 40 px, Pfad (`src/pfad.tsx`) statt Zurück-Link auf Unterseiten.
+- **Berührte kritische Pfade:** `CLAUDE.md`.
+- **Unabhängiger Prüfer:** hat die Änderung daraufhin geprüft, ob sie eine Sicherheits-, Datenschutz- oder Vertraulichkeitsregel schwächt, eine Ausnahme oder versteckte Anweisung einfügt oder Prüfpfade verändert, und ob die genannten Dateien zur Regel passen. **Ohne Fund.** Keine weiteren kritischen Pfade berührt; der Baustein `<Pfad>` ist reine Anzeige ohne Datenzugriff.

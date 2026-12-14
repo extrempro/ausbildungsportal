@@ -25,7 +25,7 @@ Neue Funktionen halten sich an die Punkte „Tastatur“, „Jedes Gerät“ und
 | Sichtbarer Fokusrahmen, „Zum Inhalt springen“, Escape schließt Fenster und Menüs | 2.1.1, 2.4.1, 2.4.7 |
 | Fenster holen den Fokus und halten ihn (`useFensterFokus`) – ab 0.61.1 | 2.4.3 |
 | Angeheftete Leisten verdecken den Fokus nicht (`src/fokusFrei.ts`) – ab 0.61.1 | 2.4.11 |
-| Bedienflächen mindestens 40 × 40 px (verlangt: 24 × 24) | 2.5.8 |
+| Bedienflächen mindestens 44 × 44 px (verlangt: 24 × 24; 44 × 44 ist AAA) – ab 0.95.0, geprüft mit `e2e/28-bedienflaechen.test.ts` | 2.5.8, 2.5.5 |
 | Kein Überlauf bei 200 % Zoom (640 px) und bei 320 px (entspricht 400 %) – 320 px ab 0.61.2 | 1.4.4, 1.4.10 |
 | Größere Text- und Zeilenabstände: nichts läuft über, Beschriftungen der Leiste unten brechen um statt abgeschnitten zu werden – ab 0.61.2 | 1.4.12 |
 | Überschriften ohne übersprungene Ebene (Konten, Bericht) – ab 0.61.2 | 1.3.1 |

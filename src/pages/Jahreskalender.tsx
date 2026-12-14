@@ -1,3 +1,4 @@
+import { Pfad } from '../pfad';
 import { useEffect, useMemo, useState } from 'react';
 import { AnsichtKnoepfe } from '../ansicht';
 import { api, datum } from '../api';
@@ -75,14 +76,10 @@ export function Jahreskalender({ azubiId }: { azubiId?: number }) {
   return (
     <>
       {d.eigenes ? (
-        <p className="klein nicht-drucken">
-          <Link zu="/">← Ausbildungsplan</Link>
-        </p>
+        <Pfad schritte={[{ zu: '/', text: 'Ausbildungsplan' }]} />
       ) : (
         einer && (
-          <p className="klein nicht-drucken">
-            <Link zu="/jahreskalender">← Jahreskalender aller Azubis</Link>
-          </p>
+          <Pfad schritte={[{ zu: '/jahreskalender', text: 'Jahreskalender' }]} />
         )
       )}
       {/* Lesemodus: Leisten und Menüs weg, der Kalender behält seine Breite (jk-kopf, siehe index.css) */}

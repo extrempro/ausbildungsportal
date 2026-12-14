@@ -1,3 +1,4 @@
+import { Pfad } from '../pfad';
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, datum, plusTage } from '../api';
@@ -70,9 +71,7 @@ export function WuenscheAzubi({ azubiId }: { azubiId: number }) {
   if (!d) return <p className="leise">Lädt …</p>;
   return (
     <>
-      <p className="klein nicht-drucken">
-        <Link zu="/">← Ausbildungsplan</Link>
-      </p>
+      <Pfad schritte={[{ zu: '/', text: 'Ausbildungsplan' }]} />
       <h1>Einsatz wünschen</h1>
       <p className="leise">
         Du möchtest eine Abteilung kennenlernen? Wünsch dir einen Einsatz dort. Dein Ausbilder entscheidet – genehmigt er, steht der Einsatz in deinem Ausbildungsplan.{' '}

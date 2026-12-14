@@ -1,3 +1,4 @@
+import { Pfad } from '../pfad';
 import { begleiterSagt } from '../begleiter';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
@@ -170,9 +171,7 @@ export function LernThema({ id }: { id: string }) {
           </aside>
         ))}
       <div className="lern-haupt">
-        <p className="klein">
-          <Link zu={basis}>{anleitungen ? '← Alle Anleitungen' : '← Alle Themenfelder'}</Link>
-        </p>
+        <Pfad schritte={[{ zu: basis, text: 'Lernen' }]} />
         {navi && (
           <details className="karte lern-navi-klapp nicht-drucken" open={naviOffen} onToggle={(e) => setNaviOffen(e.currentTarget.open)}>
             <summary>

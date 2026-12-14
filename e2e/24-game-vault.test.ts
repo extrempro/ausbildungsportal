@@ -45,7 +45,7 @@ test(
     await s.locator('h1:has-text("Gärtnerei")').waitFor();
     await s.click('button:has-text("Dünger kaufen")');
     await s.locator('.hinweis.gut:has-text("liegt im Vorrat")').waitFor();
-    await s.click('a:has-text("← Pflanzenregal")');
+    await s.click('nav.pfad a:has-text("Pflanzenregal")');
     await s.click('summary:has-text("Booster geben")');
     await s.click('button:has-text("Dünger (1)")');
     await s.locator('.vault-seite .hinweis.gut').waitFor();

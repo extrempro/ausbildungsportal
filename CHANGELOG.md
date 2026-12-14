@@ -9,6 +9,13 @@
 - Bildschirmfotos neu (Version 0.93.3), dazu die Anmeldeseite und „Mehrere Konten auf einmal“.
 - Commits nach Conventional Commits, Branch-Namen nach Art der Änderung.
 
+## [0.95.0] – 2026-12-14
+
+### Geändert
+
+- **Bedienung:** Alle Knöpfe, Links und Felder sind mindestens 44 × 44 px groß – am Handy trifft man sie sicherer. Die Monate neben dem Ausbildungsplan waren bisher deutlich kleiner.
+- **Navigation:** Auf Seiten weiter innen steht über der Überschrift der Pfad (zum Beispiel „Azubis › Anna Azubi › Berichtsheft“) statt eines Links „← Zurück“. Jeder Teil führt auf die Seite dort.
+
 ## [0.94.0] – 2026-12-13
 
 ### Neu

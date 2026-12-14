@@ -1,3 +1,4 @@
+import { Pfad } from '../pfad';
 import { StundenFeld } from '../stundenFeld';
 import { begleiterSagt } from '../begleiter';
 import type { Anlass } from '../begleiter';
@@ -787,9 +788,7 @@ export function BerichtSeite({ azubiId, montag, eigenes }: { azubiId: number; mo
   return (
     <>
       <div className="azubi-kopfzeile nicht-drucken">
-        <p className="klein">
-          <Link zu={zurListe}>← Berichtsheft{eigenes ? '' : ` von ${b.kopf.azubi}`}</Link>
-        </p>
+        <Pfad schritte={eigenes ? [{ zu: zurListe, text: 'Berichtsheft' }] : [{ zu: '/azubis', text: 'Azubis' }, { zu: `/azubis/${azubiId}`, text: b.kopf.azubi }, { zu: zurListe, text: 'Berichtsheft' }]} />
         {/* Ausbilder und Beauftragte: derselbe Bericht beim nächsten Azubi */}
         {!eigenes && <AzubiWechsel id={azubiId} />}
       </div>
