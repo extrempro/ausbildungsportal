@@ -497,11 +497,15 @@ function WochenBlaettern({ nachbarn, onWechsel }: { nachbarn: Bericht['nachbarn'
   if (!nachbarn.vorher && !nachbarn.nachher) return null;
   const knopf = (n: BerichtNachbar | null, richtung: 'vorher' | 'nachher') =>
     n ? (
-      <button type="button" className="knopf schlicht" aria-label={`${richtung === 'vorher' ? 'Vorherige' : 'Nächste'} Woche: KW ${n.kw}/${n.jahr}, ${STATUS_TEXT[n.status]}`} onClick={() => onWechsel(n.montag)}>
+      <button type="button" className="knopf schlicht" onClick={() => onWechsel(n.montag)}>
+        {/* der Name beginnt mit dem sichtbaren Text (WCAG 2.5.3); Richtung und Jahr nur für Vorleseprogramme */}
         {richtung === 'vorher' && <span aria-hidden="true">←</span>}
         <span>
           KW {n.kw}
           <span className="woche-stand">{STATUS_TEXT[n.status]}</span>
+          <span className="nur-vorleser">
+            , {richtung === 'vorher' ? 'vorherige' : 'nächste'} Woche {n.jahr}
+          </span>
         </span>
         {richtung === 'nachher' && <span aria-hidden="true">→</span>}
       </button>

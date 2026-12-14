@@ -9,6 +9,16 @@
 - Bildschirmfotos neu (Version 0.93.3), dazu die Anmeldeseite und „Mehrere Konten auf einmal“.
 - Commits nach Conventional Commits, Branch-Namen nach Art der Änderung.
 
+## [0.95.1] – 2026-12-14
+
+### Behoben
+
+- **Barrierefreiheit:** Vorleseprogramme lesen beim Menü an deinem Namen, bei den Knöpfen zum Blättern zwischen Wochen und bei den Zoomstufen der Zeitleiste jetzt zuerst den Text, den man sieht – Sprachsteuerung findet die Knöpfe damit. Die Wochentage im Jahreskalender haben mehr Kontrast.
+
+### Geändert
+
+- **Prüfungen:** Die CI prüft die Barrierefreiheit zusätzlich mit axe-core, greift den laufenden Container mit ZAP an (DAST) und spielt die Abläufe im Browser auch gegen das fertige Abbild durch.
+
 ## [0.95.0] – 2026-12-14
 
 ### Geändert

@@ -180,7 +180,7 @@ export function Zeitleiste({ azubiId }: { azubiId: number }) {
             </span>
             <div role="group" aria-labelledby="zl-zoom-titel" className="umschalter">
               {STUFEN.map((s, i) => (
-                <button key={s.name} type="button" aria-pressed={stufe === i} aria-label={s.name} onClick={() => setStufe(i)}>
+                <button key={s.name} type="button" aria-pressed={stufe === i} onClick={() => setStufe(i)}>
                   {s.kurz ? (
                     <>
                       <span className="nur-breit">{s.name}</span>

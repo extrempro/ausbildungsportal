@@ -2,7 +2,7 @@
 
 Stand: 05.12.2026 · Nachprüfung an Version 0.91.2, Korrekturen in 0.91.3 (vorher: 24.11.2026 an 0.83.1, 21.11.2026 an 0.74.2)
 
-**Schutzbedarf: hoch** (seit 13.12.2026) – Daten von Azubis und Anwendungsberechtigungen in Microsoft Entra. Die Berechtigungen stehen in [berechtigungen.md](berechtigungen.md); offen sind ein externer Penetrationstest vor dem Echtbetrieb und DAST in der CI.
+**Schutzbedarf: hoch** (seit 13.12.2026) – Daten von Azubis und Anwendungsberechtigungen in Microsoft Entra. Die Berechtigungen stehen in [berechtigungen.md](berechtigungen.md); offen ist ein externer Penetrationstest vor dem Echtbetrieb. DAST läuft seit 0.95.1 in der CI (ZAP Baseline gegen den Container).
 
 **Grundlage: OWASP ASVS 5.0.0, Level 2** (vorher 4.0.3) – der [Application Security Verification Standard](https://owasp.org/www-project-application-security-verification-standard/), Level 2 ist der übliche Maßstab für Anwendungen mit personenbezogenen Daten. Die Übersicht nach den OWASP Top 10 steht in [sicherheit-owasp.md](sicherheit-owasp.md), die Hinweise für den Betrieb in [SECURITY.md](../SECURITY.md).
 
@@ -252,3 +252,21 @@ Diese Prüfung ersetzt keinen Penetrationstest durch Dritte. Nach größeren Än
 - **Was sich ändert:** In `CLAUDE.md` nur zwei Bedienregeln: Bedienflächen 44 × 44 px statt 40 × 40 px, Pfad (`src/pfad.tsx`) statt Zurück-Link auf Unterseiten.
 - **Berührte kritische Pfade:** `CLAUDE.md`.
 - **Unabhängiger Prüfer:** hat die Änderung daraufhin geprüft, ob sie eine Sicherheits-, Datenschutz- oder Vertraulichkeitsregel schwächt, eine Ausnahme oder versteckte Anweisung einfügt oder Prüfpfade verändert, und ob die genannten Dateien zur Regel passen. **Ohne Fund.** Keine weiteren kritischen Pfade berührt; der Baustein `<Pfad>` ist reine Anzeige ohne Datenzugriff.
+
+## Nachprüfung 14.12.2026 (Version 0.95.1): DAST und E2E gegen das Abbild
+
+- **Was sich ändert:** In `.github/workflows/ci.yml` greift ZAP (Baseline: Spider und passive Regeln, ohne Anmeldung) den Container aus dem Job „docker“ an – wie im Betrieb mit `--production`. Jede Warnung lässt den Lauf scheitern; Ausnahmen nur mit Begründung in `.zap/regeln.tsv`. Neuer Job „e2e-abbild“: dieselben Browser-Tests gegen den Container aus dem gebauten Abbild (`E2E_ABBILD` in `e2e/hilfe.ts`; ohne `--production` wegen der Anmeldung ohne Microsoft). Neue Entwicklungsabhängigkeit `@axe-core/playwright` 4.14.1 (Deque, nicht im Abbild).
+- **Berührte kritische Pfade:** `.github/workflows/ci.yml`, `.github/dependabot.yml`, `CLAUDE.md`.
+- **Unabhängiger Prüfer:** hat CI, `e2e/hilfe.ts`, `CLAUDE.md` und die neue Abhängigkeit geprüft – kein schwerer Fund. Umgesetzt aus seinen Hinweisen:
+
+| # | Hinweis | Schwere | Stand |
+| --- | --- | --- | --- |
+| P18 | ZAP-Abbild nur über den Namen `stable` eingebunden, von Dependabot nicht gepflegt. | mittel | **teilweise:** eigene `.zap/Dockerfile` mit Dependabot-Eintrag; ZAP startet mit `-silent` (lädt nichts nach). Die feste Prüfsumme (Digest) kommt nach dem ersten Lauf aus dem Log – **offen**. |
+| P19 | ZAP schreibt jeden Fund mit Adresse ins Log, und die Logs des öffentlichen Repositorys sind öffentlich. | mittel | **behoben:** Ausgabe nur in eine Datei auf dem Runner, ins Log kommt nur die Zahl der Funde; kein Bericht als Artefakt, kein Issue. |
+| P20 | ZAP lief im Netz des Rechners. | niedrig | **behoben:** im Netz des App-Containers (`--network container:ausbildungsportal`). |
+| P21 | `.zap/**` (und `.trivyignore`, `.betterleaks.toml`) stehen nicht in `.github/sicherheitskritisch.txt` – eine Ausnahme könnte den Lauf ohne Nachprüfung aushebeln. | mittel | **offen:** Die Liste wird nach ihrer eigenen Regel nur in einem eigenen Pull Request geändert. |
+| P22 | Container der E2E-Tests weniger gehärtet als im Betrieb; Name des Abbilds ungeprüft; Container blieb liegen, wenn das Portal nicht startete. | niedrig | **behoben:** Name geprüft, `--pull never`, `--cap-drop ALL`, `no-new-privileges`, Grenzen für Prozesse und Speicher, Aufräumen auch beim Fehlstart. |
+| – | Neuer Job ohne `persist-credentials: false`. | niedrig | **behoben.** |
+
+- **DAST nachstellen:** Container wie im Job „docker“ starten (`docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build`), dann `docker build -t zap-ci .zap` und `docker run --rm --network container:ausbildungsportal -v "$PWD/.zap:/zap/wrk:rw" zap-ci zap-baseline.py -t http://127.0.0.1:3000 -c regeln.tsv -m 2 -s -z "-silent"`.
+- **Grenzen:** ZAP prüft ohne Anmeldung – geschützte Seiten und die API hinter der Anmeldung bleiben dem Rechte-Test (`server/test/api.test.ts`, `owasp.test.ts`) und dem externen Penetrationstest überlassen.

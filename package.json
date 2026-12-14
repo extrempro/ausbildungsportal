@@ -1,6 +1,6 @@
 {
   "name": "ausbildungsportal",
-  "version": "0.95.0",
+  "version": "0.95.1",
   "private": true,
   "license": "MIT",
   "description": "Ausbildungsplan, Berichtsheft, Urlaub und Lernmodul für einen Ausbildungsbetrieb – mit Anmeldung über Microsoft Entra ID und Rollen",
@@ -27,6 +27,7 @@
     "tsx": "^4.23.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.0.0",

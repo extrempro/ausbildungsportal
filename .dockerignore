@@ -12,3 +12,4 @@ data
 docker-compose.override.yml
 lerninhalte
 e2e
+.zap

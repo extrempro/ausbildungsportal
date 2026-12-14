@@ -23,7 +23,7 @@ test(
     assert.ok(normal < 1400, `normal schmaler als das Fenster (${normal})`);
 
     // über das Menü am Namen
-    await anna.click('button[aria-label^="Menü für"]');
+    await anna.click('button[aria-controls="menue-ich"]');
     await anna.click('#menue-ich button:has-text("Volle Breite")');
     assert.equal(await breiteMain(anna), 1600);
     assert.equal(await ueberlauf(anna), 0);

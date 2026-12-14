@@ -1,0 +1,3 @@
+# Regeln für den DAST-Lauf (ZAP Baseline) in .github/workflows/ci.yml, Job „docker“.
+# Format: Regel-ID<TAB>IGNORE|WARN|FAIL<TAB>Begründung. Ohne Eintrag lässt jede Warnung den Lauf scheitern.
+# Eine Ausnahme nur mit Begründung und nach Rückfrage (CLAUDE.md, „Sicherheitsprüfungen der CI“).

@@ -24,7 +24,7 @@ async function amPc(s: Page): Promise<string[]> {
     alle.push(...(await ziele(s, '.haupt-nav .menue-flaeche a')));
     await knopf.click();
   }
-  await s.click('button[aria-label^="Menü für"]');
+  await s.click('button[aria-controls="menue-ich"]');
   alle.push(...(await ziele(s, '#menue-ich a')));
   await s.keyboard.press('Escape');
   return sortiert(alle);

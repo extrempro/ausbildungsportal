@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
@@ -18,6 +18,9 @@ import type { Browser, Page } from 'playwright';
 
 const WURZEL = fileURLToPath(new URL('..', import.meta.url));
 export const BILDER = join(WURZEL, 'e2e', 'ergebnis');
+/** `E2E_ABBILD=<Abbild>`: die Tests laufen gegen den Container aus diesem Abbild statt gegen den Quelltext (CI, Schritt „e2e-abbild“). */
+const ABBILD = process.env.E2E_ABBILD ?? '';
+if (ABBILD && !/^[a-z0-9][a-z0-9._/:@-]*$/.test(ABBILD)) throw new Error(`E2E_ABBILD ist kein Name eines Abbilds: ${ABBILD}`);
 
 export const ADMIN = { name: 'chef', start: 'Start-Passwort-2026!', passwort: 'Neues-Passwort-2026!' };
 export const PETRA = 'petra.lang@firma.test';
@@ -144,23 +147,39 @@ export async function startePortal(o: { lernmodul?: (ordner: string) => void; de
   o.lernmodul?.(join(ordner, 'lernen', 'muster'));
 
   let ausgabe = '';
-  const server: ChildProcess = spawn(process.execPath, ['--import', 'tsx', 'server/index.ts'], {
-    cwd: WURZEL,
-    env: {
-      ...process.env,
-      NODE_ENV: 'development',
-      PORT: String(port),
-      HOST: '127.0.0.1',
-      APP_URL: url,
-      DATA_DIR: join(ordner, 'daten'),
-      LERN_DIR: join(ordner, 'lernen'),
-      DEV_ANMELDUNG: 'true',
-      ADMIN_BENUTZER: ADMIN.name,
-      ADMIN_PASSWORT: ADMIN.start,
-      ...o.env,
-    },
-    stdio: ['ignore', 'pipe', 'pipe'],
+  const umgebung = (daten: string, lernen: string): Record<string, string> => ({
+    NODE_ENV: 'development',
+    PORT: String(port),
+    HOST: '127.0.0.1',
+    APP_URL: url,
+    DATA_DIR: daten,
+    LERN_DIR: lernen,
+    DEV_ANMELDUNG: 'true',
+    ADMIN_BENUTZER: ADMIN.name,
+    ADMIN_PASSWORT: ADMIN.start,
+    ...o.env,
   });
+  const server: ChildProcess = ABBILD
+    ? // gegen das gebaute Abbild: derselbe Ablauf im Container – schreibgeschützt wie im Betrieb, eigener Benutzer, Netz des Rechners
+      // (Testdienste wie der vorgetäuschte Mailserver laufen auf 127.0.0.1). Ohne „--production“, sonst gibt es keine Anmeldung ohne Microsoft.
+      spawn(
+        'docker',
+        [
+          // gehärtet wie im Betrieb (docker-compose.yml); nur ein lokal gebautes Abbild, nie eines aus dem Netz
+          'run', '--rm', '--pull', 'never', '--name', `portal-e2e-${port}`, '--network', 'host', '--read-only', '--tmpfs', '/tmp',
+          '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--pids-limit', '200', '--memory', '2g',
+          '--user', `${process.getuid?.() ?? 1000}:${process.getgid?.() ?? 1000}`,
+          '-v', `${join(ordner, 'daten')}:/daten`, '-v', `${join(ordner, 'lernen')}:/lernen:ro`,
+          ...Object.entries({ ...umgebung('/daten', '/lernen'), TZ: Intl.DateTimeFormat().resolvedOptions().timeZone }).flatMap(([k, v]) => ['-e', `${k}=${v}`]),
+          ABBILD, 'node_modules/.bin/tsx', 'server/index.ts',
+        ],
+        { stdio: ['ignore', 'pipe', 'pipe'] },
+      )
+    : spawn(process.execPath, ['--import', 'tsx', 'server/index.ts'], {
+        cwd: WURZEL,
+        env: { ...process.env, ...umgebung(join(ordner, 'daten'), join(ordner, 'lernen')) },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
   server.stdout?.on('data', (d: Buffer) => (ausgabe += d.toString()));
   server.stderr?.on('data', (d: Buffer) => (ausgabe += d.toString()));
   let beendet = false;
@@ -170,6 +189,7 @@ export async function startePortal(o: { lernmodul?: (ordner: string) => void; de
   for (let i = 0; ; i++) {
     if (beendet || i > 150) {
       server.kill();
+      if (ABBILD) spawnSync('docker', ['rm', '-f', `portal-e2e-${port}`], { stdio: 'ignore' });
       throw new Error(`Das Portal ist nicht gestartet:\n${ausgabe.slice(-2000)}`);
     }
     try {
@@ -253,6 +273,8 @@ export async function startePortal(o: { lernmodul?: (ordner: string) => void; de
         server.kill('SIGTERM');
         await new Promise((r) => (beendet ? r(null) : server.once('exit', r)));
       }
+      // falls der Container das Signal nicht mitbekommen hat
+      if (ABBILD) spawnSync('docker', ['rm', '-f', `portal-e2e-${port}`], { stdio: 'ignore' });
       rmSync(ordner, { recursive: true, force: true });
     },
   };
