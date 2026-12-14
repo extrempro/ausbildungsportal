@@ -264,10 +264,19 @@ Diese Prüfung ersetzt keinen Penetrationstest durch Dritte. Nach größeren Än
 | P18 | ZAP-Abbild nur über den Namen `stable` eingebunden, von Dependabot nicht gepflegt. | mittel | **behoben:** eigene `.zap/Dockerfile` per Digest (`sha256:d0fa70b1…`) mit Dependabot-Eintrag; ZAP startet mit `-silent` (lädt nichts nach). |
 | P19 | ZAP schreibt jeden Fund mit Adresse ins Log, und die Logs des öffentlichen Repositorys sind öffentlich. | mittel | **behoben:** Ausgabe nur in eine Datei auf dem Runner, ins Log kommen nur Zahl, Name und Nummer der ZAP-Regeln – keine Adressen, keine Belege; kein Bericht als Artefakt, kein Issue. |
 | P20 | ZAP lief im Netz des Rechners. | niedrig | **behoben:** im Netz des App-Containers (`--network container:ausbildungsportal`). |
-| P21 | `.zap/**` (und `.trivyignore`, `.betterleaks.toml`) stehen nicht in `.github/sicherheitskritisch.txt` – eine Ausnahme könnte den Lauf ohne Nachprüfung aushebeln. | mittel | **offen:** Die Liste wird nach ihrer eigenen Regel nur in einem eigenen Pull Request geändert. |
+| P21 | `.zap/**` (und `.trivyignore`, `.betterleaks.toml`) stehen nicht in `.github/sicherheitskritisch.txt` – eine Ausnahme könnte den Lauf ohne Nachprüfung aushebeln. | mittel | **behoben** in einem eigenen Pull Request (siehe „Ausnahmen der Scanner als sicherheitskritisch“). |
 | P22 | Container der E2E-Tests weniger gehärtet als im Betrieb; Name des Abbilds ungeprüft; Container blieb liegen, wenn das Portal nicht startete. | niedrig | **behoben:** Name geprüft, `--pull never`, `--cap-drop ALL`, `no-new-privileges`, Grenzen für Prozesse und Speicher, Aufräumen auch beim Fehlstart. |
 | – | Neuer Job ohne `persist-credentials: false`. | niedrig | **behoben.** |
 
 - **Erster Lauf:** 61 Regeln bestanden, eine Meldung „Modern Web Application“ [10109] – nur ein Hinweis, dass die Seiten per JavaScript entstehen. Ausnahme in `.zap/regeln.tsv` (Entscheidung des Betreibers 14.12.2026); dafür läuft zusätzlich der AJAX-Spider (`-j`, höchstens 3 Minuten).
 - **DAST nachstellen:** Container wie im Job „docker“ starten (`docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build`), dann `docker build -t zap-ci .zap` und `docker run --rm --network container:ausbildungsportal -v "$PWD/.zap:/zap/wrk:rw" zap-ci zap-baseline.py -t http://127.0.0.1:3000 -c regeln.tsv -m 2 -j -s -z "-silent -config ajaxSpider.maxDuration=3"`.
 - **Grenzen:** ZAP prüft ohne Anmeldung – geschützte Seiten und die API hinter der Anmeldung bleiben dem Rechte-Test (`server/test/api.test.ts`, `owasp.test.ts`) und dem externen Penetrationstest überlassen.
+
+## Nachprüfung 14.12.2026: Ausnahmen der Scanner als sicherheitskritisch
+
+- **Was sich ändert:** `.github/sicherheitskritisch.txt` nennt jetzt auch (erledigt P21):
+  - die Ausnahmen der Scanner – `.zap/**`, `.trivyignore`, `.betterleaks.toml` und Dateien, die Trivy, Betterleaks und Opengrep von selbst lesen würden (`trivy.yaml`, `.betterleaksignore`, `.gitleaksignore`, `.semgrepignore`); ein Eintrag dort schaltet eine Prüfung ab;
+  - was ins Abbild kommt oder draußen bleibt – `.dockerignore`, `.gitignore`, `scripts/**` (Sicherung, Zurücksetzen des Super-Admins, Build), `import/**` (zweites Abbild), `docker-compose.build.yml`; ein fehlender Eintrag bringt Dateien ins Abbild oder Geheimnisse ins Repository;
+  - die Rechte-Tests `server/test/api.test.ts` und `server/test/owasp.test.ts`.
+- **Berührte kritische Pfade:** `.github/sicherheitskritisch.txt` (in einem eigenen Pull Request, wie die Liste es verlangt).
+- **Unabhängiger Prüfer:** kein bisher geschützter Pfad entfernt oder gelockert; die neuen Muster treffen mit `.github/scripts/sicherheitskritisch.py` die gemeinten Dateien. Seine Vorschläge für weitere Pfade sind übernommen (die Liste oben). **Grenze:** Ausnahmen mitten im Code (`nosemgrep`, `gitleaks:allow`) erfasst eine Pfadliste nicht – ein eigener CI-Schritt, der solche neuen Kommentare im Diff meldet, ist ein möglicher nächster Schritt.
