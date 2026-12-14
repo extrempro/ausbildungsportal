@@ -10,6 +10,12 @@
 - Commits nach Conventional Commits, Branch-Namen nach Art der Änderung.
 - Weitere Pfade gelten als sicherheitskritisch (Änderungen brauchen eine Nachprüfung): die Ausnahmen der Scanner, `.dockerignore`, `.gitignore`, `scripts/`, `import/`, `docker-compose.build.yml` und die Rechte-Tests.
 
+## [0.95.2] – 2026-12-14
+
+### Behoben
+
+- **Sicherheit:** kleinere Härtungen beim Lesen von Cookies und von Bildern der Lerninhalte. Ein unlesbares Bild in einem Lernmodul wird jetzt einzeln gemeldet, statt das ganze Lernmodul als unlesbar anzuzeigen.
+
 ## [0.95.1] – 2026-12-14
 
 ### Behoben

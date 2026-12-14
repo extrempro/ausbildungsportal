@@ -136,3 +136,13 @@ test('jede Antwort mit Inhalt nennt Typ und Zeichensatz – auch Fehlertexte au�
     assert.match(r.headers.get('content-type') ?? '', /charset=utf-8/, `${methode} ${pfad} → ${r.status}`);
   }
 });
+
+test('Cookies mit Namen wie __proto__ oder constructor sind gewöhnliche Namen – kein Fehler, keine Anmeldung', async () => {
+  for (const cookie of ['__proto__=x', 'constructor=y; toString=z', '__proto__=a; hasOwnProperty=b']) {
+    const r = await fetch(`${basis}/api/auth/status`, { headers: { cookie } });
+    assert.equal(r.status, 200, cookie);
+    assert.equal((await r.json()).angemeldet ?? false, false, cookie);
+  }
+  const ich = await fetch(`${basis}/api/ich`, { headers: { cookie: '__proto__=x' } });
+  assert.equal(ich.status, 401);
+});
