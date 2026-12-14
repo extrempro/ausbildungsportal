@@ -1,3 +1,4 @@
+import { Pfad } from '../pfad';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { Ladefehler } from '../dialoge';
@@ -156,9 +157,7 @@ export function BegriffeMemory() {
 
   return (
     <>
-      <p>
-        <Link zu="/lernen/vault">← Game Vault</Link>
-      </p>
+      <Pfad schritte={[{ zu: '/lernen', text: 'Lernen' }, { zu: '/lernen/vault', text: 'Game Vault' }]} />
       <div className="vault-kopf">
         <div>
           <h1>Begriffe-Memory</h1>
@@ -310,9 +309,7 @@ export function ZeitSprint() {
 
   return (
     <>
-      <p>
-        <Link zu="/lernen/vault">← Game Vault</Link>
-      </p>
+      <Pfad schritte={[{ zu: '/lernen', text: 'Lernen' }, { zu: '/lernen/vault', text: 'Game Vault' }]} />
       <div className="vault-kopf">
         <div>
           <h1>Zeit-Sprint</h1>

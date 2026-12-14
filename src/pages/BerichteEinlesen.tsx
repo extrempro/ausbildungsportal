@@ -1,3 +1,4 @@
+import { Pfad } from '../pfad';
 import { DateiAblage, DateiZeile } from '../dateiAblage';
 import { Ladefehler, melde } from '../dialoge';
 import { useCallback, useEffect, useState } from 'react';
@@ -193,9 +194,7 @@ export function BerichteEinlesen({ azubiId }: { azubiId: number }) {
 
   return (
     <>
-      <p className="klein nicht-drucken">
-        <Link zu="/berichtsheft">← Berichtsheft</Link>
-      </p>
+      <Pfad schritte={[{ zu: '/berichtsheft', text: 'Berichtsheft' }]} />
       <h1>Alte Berichte einlesen</h1>
       <p className="leise">
         Du hast dein Berichtsheft bisher auf Papier oder in einer Datei geführt? Lade es als PDF hoch – auch eingescannt – oder füge den Text ein. Das Portal erkennt die Wochen und macht daraus Entwürfe. Du prüfst sie, reichst sie ein, und dein Ausbilder zeichnet sie ab.{' '}

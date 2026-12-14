@@ -1,3 +1,4 @@
+import { Pfad } from '../pfad';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { Avatar } from '../avatar';
@@ -105,9 +106,7 @@ export function Duelle() {
 
   return (
     <>
-      <p>
-        <Link zu="/lernen/vault">← Game Vault</Link>
-      </p>
+      <Pfad schritte={[{ zu: '/lernen', text: 'Lernen' }, { zu: '/lernen/vault', text: 'Game Vault' }]} />
       <h1>Duelle</h1>
       <p className="leise">
         Fordere andere Azubis aus deinem Ausbildungsberuf heraus. Ihr bekommt dieselbe Runde und spielt, wann ihr wollt. Das Ergebnis seht nur ihr zwei – danach ist das Duell gelöscht. <HandbuchLink kapitel="duelle">Duelle</HandbuchLink>
@@ -570,9 +569,7 @@ export function DuellSpielen({ id }: { id: string }) {
 
   return (
     <>
-      <p>
-        <Link zu="/lernen/vault/duelle">← Duelle</Link>
-      </p>
+      <Pfad schritte={[{ zu: '/lernen', text: 'Lernen' }, { zu: '/lernen/vault', text: 'Game Vault' }, { zu: '/lernen/vault/duelle', text: 'Duelle' }]} />
       <h1>
         {d.spiel === 'memory' ? 'Memory-Duell' : 'Duell'} gegen {er}
       </h1>

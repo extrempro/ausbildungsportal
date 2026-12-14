@@ -1,3 +1,4 @@
+import { Pfad } from '../pfad';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { api, datum } from '../api';
@@ -345,9 +346,7 @@ export function PflanzenRegal() {
   if (!istVoll(regal) || !regal.an || !regal.erlaubt)
     return (
       <>
-        <p>
-          <Link zu="/lernen/vault">← Game Vault</Link>
-        </p>
+        <Pfad schritte={[{ zu: '/lernen', text: 'Lernen' }, { zu: '/lernen/vault', text: 'Game Vault' }]} />
         <h1>Pflanzenregal</h1>
         <p className="hinweis">{!regal.erlaubt ? 'Der Game Vault ist im Moment ausgeschaltet.' : 'Leg dein Regal im Game Vault an.'}</p>
       </>
@@ -396,9 +395,7 @@ export function PflanzenRegal() {
 
   return (
     <>
-      <p>
-        <Link zu="/lernen/vault">← Game Vault</Link>
-      </p>
+      <Pfad schritte={[{ zu: '/lernen', text: 'Lernen' }, { zu: '/lernen/vault', text: 'Game Vault' }]} />
       <div className="vault-kopf">
         <div>
           <h1>Dein Pflanzenregal</h1>
@@ -636,9 +633,7 @@ export function Gaertnerei() {
   if (!istVoll(regal) || !regal.an || !regal.erlaubt)
     return (
       <>
-        <p>
-          <Link zu="/lernen/vault">← Game Vault</Link>
-        </p>
+        <Pfad schritte={[{ zu: '/lernen', text: 'Lernen' }, { zu: '/lernen/vault', text: 'Game Vault' }]} />
         <h1>Gärtnerei</h1>
         <p className="hinweis">{!regal.erlaubt ? 'Der Game Vault ist im Moment ausgeschaltet.' : 'Leg dein Regal im Game Vault an.'}</p>
       </>
@@ -658,9 +653,7 @@ export function Gaertnerei() {
   };
   return (
     <>
-      <p>
-        <Link zu="/lernen/vault/regal">← Pflanzenregal</Link>
-      </p>
+      <Pfad schritte={[{ zu: '/lernen', text: 'Lernen' }, { zu: '/lernen/vault', text: 'Game Vault' }, { zu: '/lernen/vault/regal', text: 'Pflanzenregal' }]} />
       <div className="vault-kopf">
         <div>
           <h1>Gärtnerei</h1>
@@ -725,9 +718,7 @@ export function VaultTropfen() {
   const t = r?.regeln.tropfen;
   return (
     <>
-      <p>
-        <Link zu={r ? '/lernen/vault/regal' : '/lernen/vault'}>{r ? '← Pflanzenregal' : '← Game Vault'}</Link>
-      </p>
+      <Pfad schritte={r ? [{ zu: '/lernen', text: 'Lernen' }, { zu: '/lernen/vault', text: 'Game Vault' }, { zu: '/lernen/vault/regal', text: 'Pflanzenregal' }] : [{ zu: '/lernen', text: 'Lernen' }, { zu: '/lernen/vault', text: 'Game Vault' }]} />
       <h1>So bekommst du Tropfen und Funken</h1>
       <p className="leise">
         Tropfen sind für die Pflege, Funken für Booster. Beides gibt es nur für dich – es zählt nirgends, niemand sieht deinen Stand, und es gibt keine Fristen. <HandbuchLink kapitel="game-vault">Game Vault</HandbuchLink>

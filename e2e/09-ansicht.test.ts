@@ -98,7 +98,7 @@ test(
     assert.equal(await handy.locator('.tabs').first().isVisible(), true);
 
     await handy.click('.ansicht-knoepfe button:has-text("Lesemodus")');
-    await handy.click('main a:has-text("Alle Themenfelder")');
+    await handy.click('main nav.pfad a:has-text("Lernen")');
     await handy.waitForURL(/\/lernen$/);
     assert.equal(await handy.locator('.lesemodus-ende').count(), 0, 'Lesemodus endet außerhalb der Leseseiten');
 

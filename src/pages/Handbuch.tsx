@@ -182,6 +182,7 @@ const BEDIENUNG: Kapitel = {
       <h3>Gut zu wissen</h3>
       <ul className="punkte">
         <li>Am PC steht das Menü oben. Auf Tablet und Handy steht es unten; weitere Punkte findest du unter „Mehr“.</li>
+        <li>Auf Seiten weiter innen steht über der Überschrift der Pfad, zum Beispiel „Lernen › Game Vault“. Tippe auf einen Teil, um dorthin zurückzugehen.</li>
       <li>Dieses Handbuch hat links ein Inhaltsverzeichnis mit Suchfeld (am Handy oben unter „Inhalt und Suche“ – die Zeile bleibt beim Rollen stehen). Jedes Kapitel ist gleich aufgebaut: erst wozu es da ist, dann „So geht's“, „Begriffe“ und „Gut zu wissen“.</li>
         <li className="nur-mit-glocke">Die Glocke oben rechts zeigt, was es Neues gibt. Mehr dazu im Kapitel „Die Glocke“.</li>
         <li>Etwas funktioniert nicht, oder dir fehlt etwas? Das Symbol mit den zwei Daumen oben in der Leiste öffnet „Rückmeldung geben“. Dort meldest du einen Fehler – wenn du magst, mit Bildschirmfoto – oder schickst eine Idee fürs Portal. Mehr dazu im Kapitel „Rückmeldung geben“.</li>

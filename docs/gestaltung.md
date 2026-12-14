@@ -71,7 +71,8 @@ Regeln dazu:
 | `.knopf.symbol` | nur Symbol | braucht `aria-label` und `title` |
 | `.link-knopf` | sieht aus wie ein Link | kleine Handlung im Text („Bearbeiten“) |
 
-- Knöpfe sind mindestens 44 px hoch, kleine mindestens 40 px.
+- Knöpfe und alle anderen Bedienflächen sind mindestens 44 × 44 px, auch kleine (`.knopf.klein`); bleibt die sichtbare Fläche kleiner, bekommt sie eine Trefferfläche von 44 px (Beispiel `.begleiter-falten::before`).
+- Unterseiten zeigen über der Überschrift den Pfad (`.pfad`, `src/pfad.tsx`).
 - Knopfzeilen stehen in `.aktionen` (rechtsbündig) oder `.aktionen.links` – als `<div>` oder `<p>`. Die Klasse sorgt für 8 px Abstand zwischen den Knöpfen und den Umbruch am Handy; Knöpfe nie ohne sie nebeneinander setzen.
 - **Achtung:** `.gefahr` allein färbt nur die Schrift rot. Auf einem gefüllten Knopf ergibt das rote Schrift auf Blau – dafür ist `.knopf.rot` da.
 

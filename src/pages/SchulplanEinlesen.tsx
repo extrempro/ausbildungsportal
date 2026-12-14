@@ -1,3 +1,4 @@
+import { Pfad } from '../pfad';
 import { Ladefehler, melde } from '../dialoge';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiFehler, datum, ladeHoch } from '../api';
@@ -165,9 +166,7 @@ export function SchulplanEinlesen() {
 
   return (
     <>
-      <p className="klein nicht-drucken">
-        <Link zu="/planung/schulbloecke">← Schulblöcke</Link>
-      </p>
+      <Pfad schritte={[{ zu: '/planung/schulbloecke', text: 'Schulblöcke' }]} />
       <h1>Plan der Schule einlesen</h1>
       <p className="leise">
         Lade den Plan der Berufsschule als PDF hoch oder füge seinen Text ein. Das Portal schlägt die Schulblöcke je Klasse vor – du prüfst sie und übernimmst, was stimmt.{' '}
