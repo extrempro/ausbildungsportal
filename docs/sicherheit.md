@@ -295,3 +295,8 @@ Diese Prüfung ersetzt keinen Penetrationstest durch Dritte. Nach größeren Än
 - **Berührte kritische Pfade:** `.github/scripts/sicherheitskritisch.py`, `.github/workflows/ci.yml`, `CLAUDE.md`.
 - **Unabhängiger Prüfer:** hat versucht, die Prüfung zu umgehen. Umgesetzt aus seinen Funden: Kurzform `nosem` und `@ts-expect-error` erkannt; Dateinamen mit Umlauten oder Anführungszeichen, vorgetäuschte Kopfzeilen im Diff und Dateien, die `.gitattributes` als binär markiert, werden erkannt (Diff je Datei, als Text); Geheimnis-Marker auch in Doku; Skript und Liste aus dem Basis-Commit (vorher konnte ein Pull Request beides für sich selbst ändern). Geprüft mit Beispiel-Commits in einer Kopie.
 - **Grenzen:** `eslint-disable` gehört nicht dazu (die CI hat keinen Lint-Schritt; im Code stehen nur Ausnahmen für React-Hooks).
+
+## Nachprüfung 14.12.2026: weitere sicherheitskritische Pfade
+
+- **Was sich ändert:** `.github/sicherheitskritisch.txt` nennt zusätzlich `.gitattributes` (in jedem Ordner) (kann eine Datei als binär markieren, dann zeigt der Diff ihren Inhalt nicht), `tsconfig*.json` in jedem Ordner (Strenge der Typprüfung) und Dateien, die Trivy und Opengrep von selbst lesen könnten (`.trivyignore.yaml`, `trivy-secret.yaml`, `.opengrepignore`). Aus den Hinweisen des unabhängigen Prüfers zur Prüfung auf Ausnahme-Kommentare.
+- **Berührte kritische Pfade:** `.github/sicherheitskritisch.txt` (eigener Pull Request, wie die Liste es verlangt). Nur Zeilen ergänzt, kein Muster entfernt oder gelockert; die neuen Muster mit dem Prüfskript getestet. Unabhängiger Prüfer: kein Fund; sein Hinweis, die Muster auch für Unterordner gelten zu lassen, ist umgesetzt.
