@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- E2E-Test des Memory-Spiels stabil: Ist das letzte Paar gefunden, verschwindet im Duell das Feld – der Test wartet dann nicht mehr auf Karten, die es nicht mehr gibt (auch wenn schon beim ersten Aufdecken alle Paare nebeneinanderliegen).
 - Neue Dokumente: [Datenschutz](docs/datenschutz.md) (Daten, Zweck, Speicherdauer, offene Punkte) und [technische Entscheidungen](docs/entscheidungen.md).
 - Änderungen nur am Repository heben die Version nicht mehr; sie stehen hier.
 - [Inbetriebnahme und Betrieb](docs/inbetriebnahme.md) an einer Stelle: Einrichten, Updates, Sicherung, Wiederherstellen, Überwachung, Störungen.
