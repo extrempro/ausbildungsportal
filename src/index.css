@@ -1806,7 +1806,7 @@ td select {
   }
 }
 
-/* ---------- Bedienflächen: mindestens 40 × 40 px, auch für Finger (ISO 9241-110 Steuerbarkeit, WCAG 2.5.8) ---------- */
+/* ---------- Bedienflächen: mindestens 44 × 44 px, auch für Finger (ISO 9241-110 Steuerbarkeit, WCAG 2.5.8) ---------- */
 .knopf {
   border-radius: 10px;
 }
@@ -5881,7 +5881,7 @@ tr.lern-markiert td:first-child {
   border-top: 0;
 }
 
-/* ---------- Reiter: gleichrangige Seiten eines Bereichs (Lernen; ein Azubi) – eine Ebene tiefer steht ein Zurück-Link ---------- */
+/* ---------- Reiter: gleichrangige Seiten eines Bereichs (Lernen; ein Azubi) – eine Ebene tiefer steht der Pfad (.pfad) ---------- */
 .reiter {
   display: flex;
   flex-wrap: wrap;
