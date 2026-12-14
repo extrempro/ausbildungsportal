@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { ANNA, BEN, HANDY, PC, PETRA, inTagen, mitFoto, oeffne, startePortal, text, ueberlauf } from './hilfe';
 import type { Grunddaten, Portal } from './hilfe';
+import type { Page } from 'playwright';
 
 /** Game Vault: Super-Admin schaltet ein, Anna legt ihr Regal an, öffnet ein Samenpaket, kauft und gibt Dünger. Andere sehen nichts. */
 let p: Portal;
@@ -11,6 +12,14 @@ before(async () => {
   g = await p.grunddaten();
 });
 after(() => p.stop());
+
+
+/** Liegt die Karte nicht mehr im Feld oder ist schon gefunden? Ohne auf die Karte zu warten (sonst 10 s Zeitüberschreitung). */
+const erledigt = (s: Page, i: number) =>
+  s.evaluate((n) => {
+    const k = document.querySelectorAll('.memory-karte')[n];
+    return !k || k.classList.contains('weg');
+  }, i);
 
 test(
   'Game Vault: anfangs aus – nach dem Einschalten Regal anlegen, Samenpaket öffnen, Dünger kaufen und geben',
@@ -75,7 +84,8 @@ test(
     }
     for (const paar of memory.paare as { begriff: string; erklaerung: string }[]) {
       const [a, b] = [lage.get(paar.begriff)!, lage.get(paar.erklaerung)!];
-      if (await feld.nth(a).evaluate((e) => e.classList.contains('weg'))) continue;
+      // ohne Warten nachsehen: Ist das letzte Paar gefunden, verschwindet das Feld (Duell) – dann gibt es die Karte nicht mehr
+      if (await erledigt(s, a)) continue;
       await feld.nth(a).click();
       await feld.nth(b).click();
     }
@@ -143,7 +153,8 @@ test(
     }
     for (const paar of paare) {
       const [a, b] = [lage.get(paar.begriff)!, lage.get(paar.erklaerung)!];
-      if (await feld.nth(a).evaluate((e) => e.classList.contains('weg'))) continue;
+      // ohne Warten nachsehen: Ist das letzte Paar gefunden, verschwindet das Feld (Duell) – dann gibt es die Karte nicht mehr
+      if (await erledigt(s, a)) continue;
       await feld.nth(a).click();
       await feld.nth(b).click();
     }
