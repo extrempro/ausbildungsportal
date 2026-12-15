@@ -1,6 +1,6 @@
 # Datenschutz
 
-Stand: 14.12.2026
+Stand: 15.12.2026
 
 Diese Datei beschreibt, welche Daten über Personen das Portal verarbeitet, wozu, wer sie sieht und wann sie gelöscht werden. Sie ist die Grundlage für das Verzeichnis der Verarbeitungstätigkeiten und für die Leistungsbeschreibung an die Mitbestimmung. Sie ersetzt keine Prüfung durch den Datenschutz des Betreibers. Offene Punkte sind mit **[OFFEN]** markiert.
 
@@ -17,7 +17,7 @@ Das Portal unterstützt die betriebliche Ausbildung: Ausbildungsplan, Ausbildung
 | Rolle | Wer | sieht |
 | --- | --- | --- |
 | Azubi | Auszubildende (16 bis etwa 30 Jahre, auch Minderjährige) | nur die eigenen Daten |
-| Ausbildungsbeauftragte | Beschäftigte in Abteilungen | zugewiesene Azubis im Zeitraum der Zuweisung: Plan, Berichte, Urlaub |
+| Ausbildungsbeauftragte | Beschäftigte in Abteilungen | zugewiesene Azubis, solange die Zuweisung läuft: Plan, Berichte, Urlaub. Nach dem Ende nur noch die Berichte der Wochen des eigenen Zeitraums (lesen, abzeichnen) |
 | Ausbilder | Ausbildungsleitung | zuständige Azubis (alle mit Schalter „alle Azubis“), Stammdaten, Konten |
 | Super-Admin | Betrieb des Portals (lokales Konto) | Konten, Protokoll, Fehlermeldungen – **keine** Pläne, Berichte, Urlaub oder Lernstände |
 
@@ -63,6 +63,8 @@ Wird ein Konto gelöscht, löscht die Datenbank alle zugehörigen Daten mit (Pla
 
 - Rechte nur im Server, an zentraler Stelle; Tests rufen jede Route mit jeder Rolle und als Fremder auf.
 - Private Daten (Lernmodul, Entwürfe, private Termine, eigene Erinnerungen) haben keine Route für andere Rollen.
+- Die Verknüpfung eines Kontos mit Microsoft löst nur der Super-Admin; den Anmeldenamen ändert ein Ausbilder nur bei einem eigenen Azubi, der sich noch nie angemeldet hat. So kommt niemand über ein zweites Microsoft-Konto in ein fremdes Portal-Konto und an dessen private Daten.
+- Die Mail-Adresse der Personalstelle (Ziel der Urlaubsmails) ändert nur der Super-Admin; jede Änderung steht mit altem und neuem Wert im Protokoll.
 - Wünsche zu Lerninhalten ohne Konto, Namen, Uhrzeit und technische Angaben.
 - Benachrichtigungen ohne Inhalte und ohne Namen anderer Personen.
 - Anmeldung über Microsoft mit bedingtem Zugriff (zweiter Faktor) des Betriebs; Sitzungen nur als Hash gespeichert.

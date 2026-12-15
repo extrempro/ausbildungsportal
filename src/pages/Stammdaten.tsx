@@ -380,7 +380,7 @@ export function Stammdaten() {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     try {
-      await api('PUT', '/api/stammdaten/betrieb', { name: f.get('name'), anschrift: f.get('anschrift'), bundesland: f.get('bundesland'), personalMail: f.get('personalMail'), personalAnrede: f.get('personalAnrede'), berichtForm: f.get('berichtForm') });
+      await api('PUT', '/api/stammdaten/betrieb', { name: f.get('name'), anschrift: f.get('anschrift'), bundesland: f.get('bundesland'), personalAnrede: f.get('personalAnrede'), berichtForm: f.get('berichtForm') });
       eingaben.gespeichert();
       await fertig('Angaben zum Betrieb gespeichert.');
     } catch (err) {
@@ -455,10 +455,11 @@ export function Stammdaten() {
             </select>
             <span className="leise klein">Gilt für Berichte, die ab jetzt begonnen werden. Schon gespeicherte Berichte behalten ihre Form. Für einzelne Azubis stellst du es im Profil des Azubis anders ein.</span>
           </label>
-          <label className="ganz">
-            Mail-Adresse der Personalstelle (für genehmigten Urlaub)
-            <input name="personalMail" type="email" defaultValue={daten.betrieb.personalMail} maxLength={200} placeholder="personal@firma.de" autoComplete="off" />
-          </label>
+          <div className="ganz">
+            <strong>Mail-Adresse der Personalstelle (für genehmigten Urlaub)</strong>
+            <p>{daten.betrieb.personalMail || 'Noch keine Adresse eingetragen.'}</p>
+            <p className="leise klein">Die Adresse trägt der Super-Admin ein und ändert sie – dorthin gehen die Urlaubsmails aller Azubis. Du siehst sie hier und kannst unten eine Testmail senden.</p>
+          </div>
           <label className="ganz">
             Anrede in der Mail an die Personalstelle (freiwillig)
             <input name="personalAnrede" defaultValue={daten.betrieb.personalAnrede} maxLength={80} placeholder="Guten Tag" autoComplete="off" />
@@ -473,14 +474,14 @@ export function Stammdaten() {
         </p>
         {!daten.mailversand && (
           <p className="hinweis" role="note">
-            <strong>Im Portal ist noch kein Mailversand eingerichtet</strong> – deshalb gehen im Moment keine Mails raus. Das richtet der Betreiber des Portals ein (Mailserver in der Datei <code>.env</code>, beschrieben in der README). Die Adresse kannst du schon eintragen.
+            <strong>Im Portal ist noch kein Mailversand eingerichtet</strong> – deshalb gehen im Moment keine Mails raus. Das richtet der Betreiber des Portals ein (Mailserver in der Datei <code>.env</code>, beschrieben in der README). 
           </p>
         )}
         <p className="aktionen links">
           <button type="button" className="knopf schlicht" disabled={!daten.mailversand || !daten.betrieb.personalMail || testLaeuft} onClick={() => void sendeTestmail()}>
             Testmail an die Personalstelle senden
           </button>
-          {daten.mailversand && !daten.betrieb.personalMail && <span className="leise klein"> Erst die Adresse eintragen und speichern.</span>}
+          {daten.mailversand && !daten.betrieb.personalMail && <span className="leise klein"> Erst muss der Super-Admin die Adresse eintragen.</span>}
         </p>
         {test && (
           <p className={`hinweis${test.fehler ? ' fehler' : ' gut'}`} role={test.fehler ? 'alert' : 'status'}>

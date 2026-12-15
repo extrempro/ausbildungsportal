@@ -4,7 +4,8 @@ import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import { extname, join, normalize, resolve, sep } from 'node:path';
-import { behandle } from './api';
+import { behandle, cookieName } from './api';
+import { pruefeSitzung } from './sitzung';
 import { TEAMS_EINBETTEN, teamsAktiv, teamsReiter } from './teams';
 import type { Anfrage, Kontext } from './api';
 
@@ -75,13 +76,18 @@ function clientIp(k: Kontext, req: IncomingMessage): string {
   return req.socket.remoteAddress ?? '';
 }
 
-async function leseBody(req: IncomingMessage, pfad: string): Promise<unknown> {
-  if (req.method === 'GET' || req.method === 'HEAD') return undefined;
+/** Welche Art Körper die Anfrage hat und wie groß er sein darf – Dateien nur auf ihren Routen, sonst JSON bis 256 KB. */
+function koerperArt(req: IncomingMessage, pfad: string): { typ: string; upload: boolean; grenze: number } {
   const typ = String(req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
   const anhang = req.method === 'POST' && ANHANG_PFAD.test(pfad) && typ === 'application/octet-stream';
   const pdf = req.method === 'POST' && PDF_PFAD.test(pfad) && typ === 'application/pdf';
   const upload = anhang || pdf || (req.method === 'POST' && pfad === UPLOAD_PFAD && typ === 'application/zip');
-  const grenze = anhang ? MAX_ANHANG_UPLOAD : pdf ? MAX_PDF_UPLOAD : upload ? MAX_UPLOAD : MAX_BODY;
+  return { typ, upload, grenze: anhang ? MAX_ANHANG_UPLOAD : pdf ? MAX_PDF_UPLOAD : upload ? MAX_UPLOAD : MAX_BODY };
+}
+
+async function leseBody(req: IncomingMessage, pfad: string): Promise<unknown> {
+  if (req.method === 'GET' || req.method === 'HEAD') return undefined;
+  const { typ, upload, grenze } = koerperArt(req, pfad);
   const teile: Buffer[] = [];
   let groesse = 0;
   for await (const stueck of req) {
@@ -107,6 +113,18 @@ function sende(res: ServerResponse, status: number, header: Record<string, strin
 async function api(k: Kontext, req: IncomingMessage, res: ServerResponse, url: URL, basis: Record<string, string>): Promise<void> {
   // X-App-Version: Daran merkt eine noch geöffnete, ältere Oberfläche, dass der Server aktualisiert wurde
   const kopf = { ...basis, 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8', 'X-App-Version': k.version };
+  // Große Körper (Dateien) nimmt der Server nur von angemeldeten Konten an und nie über die angekündigte Grenze hinaus –
+  // sonst könnte jeder ohne Konto viele Megabyte in den Speicher legen, bevor die Anmeldung geprüft wird.
+  const art = koerperArt(req, url.pathname);
+  const ablehnen = (status: number, fehler: Record<string, string>) => {
+    res.once('finish', () => req.destroy());
+    sende(res, status, { ...kopf, Connection: 'close' }, JSON.stringify(fehler));
+  };
+  if (Number(req.headers['content-length'] ?? 0) > art.grenze) return ablehnen(413, { fehler: 'Anfrage zu groß' });
+  if (art.upload) {
+    const cookies = cookiesAus(req.headers.cookie);
+    if (!pruefeSitzung(k.db, cookies[cookieName(k.cfg, 'sitzung')] ?? cookies[cookieName(k.cfg, 'teams')], k.jetzt())) return ablehnen(401, { fehler: 'Nicht angemeldet', code: 'anmeldung' });
+  }
   let body: unknown;
   try {
     body = await leseBody(req, url.pathname);
@@ -134,7 +152,8 @@ async function api(k: Kontext, req: IncomingMessage, res: ServerResponse, url: U
     return sende(res, a.status, { ...basis, 'Cache-Control': 'private, no-store', 'Content-Type': a.text.typ, ...(a.text.dateiname ? { 'Content-Disposition': `inline; filename="${a.text.dateiname}"` } : {}) }, a.text.inhalt);
   }
   if (a.bild) {
-    return sende(res, a.status, { ...basis, 'Cache-Control': 'private, max-age=3600', 'Content-Type': a.bild.typ, 'Content-Length': String(a.bild.inhalt.length), 'X-Content-Type-Options': 'nosniff' }, a.bild.inhalt);
+    // Profilbilder dürfen kurz im Browser bleiben; Anhänge an Berichten nicht (ASVS 14.3.2)
+    return sende(res, a.status, { ...basis, 'Cache-Control': a.bild.vertraulich ? 'private, no-store' : 'private, max-age=3600', 'Content-Type': a.bild.typ, 'Content-Length': String(a.bild.inhalt.length), 'X-Content-Type-Options': 'nosniff' }, a.bild.inhalt);
   }
   if (a.datei) {
     // Dateiname: einmal nur mit einfachen Zeichen (für alte Browser), einmal vollständig nach RFC 5987

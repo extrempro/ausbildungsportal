@@ -12,8 +12,8 @@ import { heute } from './datum';
 import { feiertageZwischen, istBundesland } from './feiertage';
 import { ausbildungsjahrAm, gueltigesDatum, istMontag, kalenderwoche, montagVon, plusTage } from './kalender';
 import { planDerWoche } from './plan';
-import { darfAbzeichnen, darfAzubiVerwalten, sichtbareAzubis } from './rechte';
-import { berichtFormVon, dauerVon, FACH, leseBetrieb, leseProfil, sichtbarerAzubi, standAus } from './stammdaten';
+import { darfAbzeichnen, darfAzubiSehen, darfAzubiVerwalten, darfBerichtSehen, fruehereAzubis, sichtbareAzubis } from './rechte';
+import { berichtFormVon, dauerVon, FACH, leseBetrieb, leseProfil, standAus } from './stammdaten';
 import { bildPfad } from './typen';
 import type { BenutzerZeile } from './typen';
 
@@ -253,6 +253,21 @@ function wocheText(montag: string): string {
   return `KW ${kw}/${jahr}`;
 }
 
+/**
+ * Der Azubi, dessen Berichte der Aufrufer lesen darf – sonst 404, damit fremde und unbekannte IDs gleich aussehen.
+ * Wer den Azubi sieht, liest alle Wochen. Beauftragte und vertretende Ausbilder lesen nach dem Ende ihrer Zuweisung nur noch
+ * die Wochen aus ihrem Zeitraum (`nurZeitraum`); `darf` sagt je Woche, ob sie dazugehört. Mit `montag` wird gleich diese Woche geprüft.
+ */
+export function azubiFuerBerichte(c: Ctx, montag?: string): { azubi: BenutzerZeile; nurZeitraum: boolean; darf: (montag: string) => boolean } {
+  const { db } = c.k;
+  const id = idAus(c.p.id);
+  const tag = heute(c.k.jetzt());
+  if (darfAzubiSehen(db, c.b, id, tag)) return { azubi: holeBenutzer(db, id)!, nurZeitraum: false, darf: () => true };
+  const darf = (m: string) => darfBerichtSehen(db, c.b, id, m, tag);
+  if (!fruehereAzubis(db, c.b, tag).some((a) => a.id === id) || (montag !== undefined && !darf(montag))) throw new Fehler(404, 'Nicht gefunden');
+  return { azubi: holeBenutzer(db, id)!, nurZeitraum: true, darf };
+}
+
 /** Alle Angaben zu einem Bericht, wie Einzelansicht und Druck sie brauchen. */
 function berichtAnsicht(c: Ctx, azubi: BenutzerZeile, montag: string) {
   const { db } = c.k;
@@ -260,6 +275,9 @@ function berichtAnsicht(c: Ctx, azubi: BenutzerZeile, montag: string) {
   const profil = leseProfil(db, azubi.id);
   const dauer = dauerVon(db, profil);
   const eigener = c.b.rolle === 'azubi' && c.b.id === azubi.id;
+  // nach dem Ende einer Zuweisung: nur noch die Wochen aus dem eigenen Zeitraum (auch beim Blättern)
+  const nurZeitraum = !darfAzubiSehen(db, c.b, azubi.id, tag);
+  const darf = (m: string) => !nurZeitraum || darfBerichtSehen(db, c.b, azubi.id, m, tag);
   // Entwürfe sieht nur der Azubi selbst – für alle anderen gibt es die Woche noch nicht
   const z = sichtbar(holeBericht(db, azubi.id, montag), eigener);
   const status = z?.status ?? null;
@@ -269,11 +287,13 @@ function berichtAnsicht(c: Ctx, azubi: BenutzerZeile, montag: string) {
   const ausbilder = profil.ausbilderId ? holeBenutzer(db, profil.ausbilderId) : undefined;
   // vorherige und nächste Woche zum Blättern: innerhalb der Ausbildung, höchstens eine Woche im Voraus
   const nachbar = (m: string) => {
-    if (!dauer || m < montagVon(dauer.beginn) || m > dauer.ende || m > letzteSchreibwoche(tag)) return null;
+    if (!dauer || m < montagVon(dauer.beginn) || m > dauer.ende || m > letzteSchreibwoche(tag) || !darf(m)) return null;
     return { montag: m, ...kalenderwoche(m), status: sichtbar(holeBericht(db, azubi.id, m), eigener)?.status ?? 'fehlt' };
   };
   return {
     montag,
+    // Zuweisung beendet: nur noch die Berichte aus dem eigenen Zeitraum – ohne Profil, Plan und Urlaub des Azubis
+    nurBerichte: nurZeitraum,
     sonntag: plusTage(montag, 6),
     ...kalenderwoche(montag),
     ausbildungsjahr: dauer ? ausbildungsjahrAm(dauer, montag) : null,
@@ -397,7 +417,7 @@ export const BERICHT_ROUTEN: Route[] = [
     wer: FACH,
     h: async (c) => {
       const { db } = c.k;
-      const azubi = sichtbarerAzubi(c);
+      const { azubi, darf } = azubiFuerBerichte(c);
       const q = c.a.query;
       const woche = q.get('woche');
       if (woche !== null && (!gueltigesDatum(woche) || montagVon(woche) !== woche)) throw new Fehler(400, 'Die Woche ist ungültig');
@@ -406,7 +426,7 @@ export const BERICHT_ROUTEN: Route[] = [
       const jahr = jahrRoh === null ? null : Number(jahrRoh);
       const nurAbgezeichnete = q.get('nur') === 'abgezeichnet';
       const eigener = c.b.rolle === 'azubi' && c.b.id === azubi.id;
-      const montage = (db.prepare('SELECT montag, status FROM bericht WHERE azubi_id = ? ORDER BY montag').all(azubi.id) as { montag: string; status: string }[]).filter((z) => sichtbar(z, eigener)).map((z) => z.montag);
+      const montage = (db.prepare('SELECT montag, status FROM bericht WHERE azubi_id = ? ORDER BY montag').all(azubi.id) as { montag: string; status: string }[]).filter((z) => sichtbar(z, eigener) && darf(z.montag)).map((z) => z.montag);
       const berichte = montage
         .filter((m) => woche === null || m === woche)
         .map((m) => berichtAnsicht(c, azubi, m))
@@ -447,15 +467,16 @@ export const BERICHT_ROUTEN: Route[] = [
     wer: FACH,
     h: (c) => {
       const { db } = c.k;
-      const azubi = sichtbarerAzubi(c);
+      const { azubi, darf, nurZeitraum } = azubiFuerBerichte(c);
       const tag = heute(c.k.jetzt());
       const profil = leseProfil(db, azubi.id);
       const dauer = dauerVon(db, profil);
       const eigener = c.b.rolle === 'azubi' && c.b.id === azubi.id;
-      const vorhanden = new Map((db.prepare('SELECT * FROM bericht WHERE azubi_id = ?').all(azubi.id) as unknown as BerichtZeile[]).filter((z) => sichtbar(z, eigener)).map((z) => [z.montag, z]));
+      const vorhanden = new Map((db.prepare('SELECT * FROM bericht WHERE azubi_id = ?').all(azubi.id) as unknown as BerichtZeile[]).filter((z) => sichtbar(z, eigener) && darf(z.montag)).map((z) => [z.montag, z]));
       // Wochen der Ausbildung bis heute, dazu alle vorhandenen Berichte (falls der Beginn später geändert wurde)
       const montage = new Set([...(dauer ? ausbildungswochen(dauer.beginn, dauer.ende, tag) : []), ...vorhanden.keys()]);
       const wochen = [...montage]
+        .filter(darf)
         .sort()
         .reverse()
         .map((montag) => {
@@ -476,6 +497,8 @@ export const BERICHT_ROUTEN: Route[] = [
         body: {
           azubi: { id: azubi.id, anzeigename: azubi.anzeigename },
           eigenes: c.b.id === azubi.id,
+          // Zuweisung beendet: nur noch die Wochen aus dem eigenen Zeitraum
+          nurBerichte: nurZeitraum,
           beginnFehlt: !dauer,
           soll: profil.wochenstunden,
           wochen,
@@ -489,7 +512,11 @@ export const BERICHT_ROUTEN: Route[] = [
     m: 'GET',
     p: '/api/azubis/:id/berichte/:montag',
     wer: FACH,
-    h: (c) => ({ status: 200, body: berichtAnsicht(c, sichtbarerAzubi(c), montagAus(c)) }),
+    h: (c) => {
+      const montag = montagAus(c);
+      const { azubi } = azubiFuerBerichte(c, montag);
+      return { status: 200, body: berichtAnsicht(c, azubi, montag) };
+    },
   },
 
   {
@@ -574,14 +601,17 @@ export const BERICHT_ROUTEN: Route[] = [
     h: (c) => {
       const { db } = c.k;
       const offen: unknown[] = [];
-      for (const id of sichtbareAzubis(db, c.b, heute(c.k.jetzt()))) {
+      const tag = heute(c.k.jetzt());
+      // dazu Azubis mit beendeter Zuweisung: Der Bericht der letzten Woche kommt oft erst danach
+      const frueher = new Set(fruehereAzubis(db, c.b, tag).map((a) => a.id));
+      for (const id of [...sichtbareAzubis(db, c.b, tag), ...frueher]) {
         const azubi = holeBenutzer(db, id)!;
         const zeilen = db.prepare("SELECT * FROM bericht WHERE azubi_id = ? AND status = 'eingereicht' ORDER BY montag").all(id) as unknown as BerichtZeile[];
         const soll = leseProfil(db, id).wochenstunden;
         for (const z of zeilen) {
           // Beauftragte sehen hier nur Wochen, die sie abzeichnen dürfen
           if (!darfAbzeichnen(db, c.b, id, z.montag)) continue;
-          offen.push({ azubiId: id, azubi: azubi.anzeigename, bild: bildPfad(azubi), montag: z.montag, sonntag: plusTage(z.montag, 6), ...kalenderwoche(z.montag), eingereichtAm: z.eingereicht_am, stunden: summe(inhaltAus(z)).gesamt, soll, eingelesen: eingelesen(db, id, z.montag) });
+          offen.push({ azubiId: id, azubi: azubi.anzeigename, bild: frueher.has(id) ? null : bildPfad(azubi), montag: z.montag, sonntag: plusTage(z.montag, 6), ...kalenderwoche(z.montag), eingereichtAm: z.eingereicht_am, stunden: summe(inhaltAus(z)).gesamt, soll, eingelesen: eingelesen(db, id, z.montag) });
         }
       }
       return { status: 200, body: { offen, hatUnterschrift: unterschriftVon(db, c.b.id) !== null } };

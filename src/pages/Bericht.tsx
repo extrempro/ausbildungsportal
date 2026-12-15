@@ -792,7 +792,7 @@ export function BerichtSeite({ azubiId, montag, eigenes }: { azubiId: number; mo
   return (
     <>
       <div className="azubi-kopfzeile nicht-drucken">
-        <Pfad schritte={eigenes ? [{ zu: zurListe, text: 'Berichtsheft' }] : [{ zu: '/azubis', text: 'Azubis' }, { zu: `/azubis/${azubiId}`, text: b.kopf.azubi }, { zu: zurListe, text: 'Berichtsheft' }]} />
+        <Pfad schritte={eigenes ? [{ zu: zurListe, text: 'Berichtsheft' }] : [{ zu: '/azubis', text: 'Azubis' }, ...(b.nurBerichte ? [] : [{ zu: `/azubis/${azubiId}`, text: b.kopf.azubi }]), { zu: zurListe, text: b.nurBerichte ? `Berichtsheft von ${b.kopf.azubi}` : 'Berichtsheft' }]} />
         {/* Ausbilder und Beauftragte: derselbe Bericht beim nächsten Azubi */}
         {!eigenes && <AzubiWechsel id={azubiId} />}
       </div>

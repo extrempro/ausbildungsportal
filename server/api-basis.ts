@@ -30,7 +30,7 @@ export interface Antwort {
   /** statt JSON: eine Datei zum Herunterladen (Berichtsheft als PDF) */
   datei?: { typ: string; inhalt: Buffer; dateiname: string };
   /** statt JSON: ein Bild zum Anzeigen (Profilbild); der Browser darf es kurz zwischenspeichern – die Adresse wechselt mit dem Bild */
-  bild?: { typ: string; inhalt: Buffer };
+  bild?: { typ: string; inhalt: Buffer; /** nicht im Browser zwischenspeichern */ vertraulich?: boolean };
   /** wann die Sitzung ohne weitere Anfrage endet – geht als Kopfzeile „X-Sitzung-Ende“ mit (ISO-Zeit, bei fester Grenze mit „;fest“) */
   sitzungEnde?: string;
 }
@@ -91,6 +91,11 @@ export interface Route {
    * großzügig bei der Microsoft-Anmeldung – dort teilen sich oft viele Nutzer eine IP.
    */
   begrenzt?: number;
+  /**
+   * Höchstzahl der Aufrufe je Konto in 15 Minuten – für Routen, die bei jedem Aufruf nach außen gehen (Mail, Teams,
+   * Suche in Microsoft) oder auf Dauer etwas anlegen. Schützt Postfächer und Kontingente vor einem Konto, das Amok läuft.
+   */
+  jeKonto?: number;
   h: (c: Ctx) => Antwort | Promise<Antwort>;
 }
 

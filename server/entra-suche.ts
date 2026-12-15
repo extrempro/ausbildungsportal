@@ -88,6 +88,8 @@ export const SUCHE_ROUTEN: Route[] = [
     m: 'POST',
     p: '/api/konten/suche',
     wer: ['admin', 'ausbilder'],
+    // je Aufruf bis zu 50 Namen, also höchstens 1000 Anfragen an Microsoft in 15 Minuten
+    jeKonto: 20,
     h: async (c) => {
       if (!c.k.cfg.entraSuche) throw new Fehler(409, 'Die Suche in Microsoft ist nicht eingerichtet');
       const body = koerper(c);

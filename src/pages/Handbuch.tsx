@@ -1392,7 +1392,7 @@ const BETREUUNG = (rolle: 'ausbilder' | 'beauftragter'): Kapitel[] => [
       ) : (
         <>
           <p>Du betreust Azubis, solange sie in deinem Bereich sind. Du liest ihre Berichte, zeichnest sie ab oder gibst sie zurück und kannst ihnen Aufgaben und Notizen in den Plan schreiben.</p>
-          <p>Du siehst nur Azubis, die dir der Ausbilder zugewiesen hat. Abzeichnen kannst du Berichte der Wochen, in denen die Zuweisung gilt. Ältere Berichte bleiben für dich lesbar.</p>
+          <p>Du siehst nur Azubis, die dir der Ausbilder zugewiesen hat – solange die Zuweisung läuft. Abzeichnen kannst du Berichte der Wochen, in denen die Zuweisung gilt. Ist sie beendet, steht der Azubi unter <Link zu="/azubis">Azubis</Link> bei „Frühere Azubis“: Du liest dann noch die Berichte der Wochen aus deiner Zeit und zeichnest sie ab. Profil, Plan, Urlaub und spätere Berichte siehst du nicht mehr.</p>
         </>
       ),
   },
@@ -1510,7 +1510,7 @@ const BETREUUNG = (rolle: 'ausbilder' | 'beauftragter'): Kapitel[] => [
           <li>
             <strong>Mail an die Personalstelle:</strong> Nach der Genehmigung und nach einer Stornierung schickt das Portal von selbst eine kurze Mail an die Personalstelle – mit Name, Zeitraum, Arbeitstagen und wer bestätigt und entschieden hat. Sie trägt oben „Ausbildungsportal“, den Namen und das Logo eures Betriebs. Die Mail beginnt mit „Guten Tag“ – oder mit der Anrede, die ein Ausbilder in den Stammdaten eingetragen hat, zum Beispiel „Hallo Kim“. Die Bemerkung des Azubis und die Begründung einer Stornierung stehen nicht darin.{' '}
             {rolle === 'ausbilder'
-              ? 'Die Adresse trägst du in den Stammdaten ein. Kommt die Mail nicht raus, gilt die Genehmigung trotzdem: Am Antrag steht dann der Grund und der Knopf „Mail an die Personalstelle senden“.'
+              ? 'Die Adresse trägt der Super-Admin ein; du siehst sie in den Stammdaten. Kommt die Mail nicht raus, gilt die Genehmigung trotzdem: Am Antrag steht dann der Grund und der Knopf „Mail an die Personalstelle senden“.'
               : 'Darum kümmert sich der Ausbilder.'}
           </li>
           <li>Die Bemerkung des Azubis ist freiwillig. Bitte keine Gründe verlangen – erst recht keine zur Gesundheit.</li>
@@ -1670,7 +1670,7 @@ const BETREUUNG = (rolle: 'ausbilder' | 'beauftragter'): Kapitel[] => [
             Für die Dauer des Einsatzes sind die Beauftragten und die Stellvertretung der Abteilung <strong>automatisch zuständig</strong>: Sie sehen den Azubi mit Plan und Berichtsheft, zeichnen die Berichte dieser Wochen ab und bestätigen Urlaub. Niemand muss sie eigens zuweisen.
           </li>
           <li>Die Stellvertretung ist immer mit zuständig – nicht erst, wenn jemand ausfällt.</li>
-          <li>Die Zuständigkeit reicht vom Montag der ersten bis zum Sonntag der letzten Woche des Einsatzes. Berichte aus dieser Zeit bleiben auch danach einsehbar.</li>
+          <li>Die Zuständigkeit reicht vom Montag der ersten bis zum Sonntag der letzten Woche des Einsatzes. Danach bleiben nur die Berichte aus dieser Zeit einsehbar und lassen sich noch abzeichnen – Profil, Plan, Urlaub und spätere Berichte nicht mehr.</li>
           <li>Beim Urlaub genügt aus einer Abteilung eine Bestätigung – von einem Beauftragten oder der Stellvertretung.</li>
           {rolle === 'ausbilder' && (
             <>
@@ -2057,7 +2057,7 @@ const BETREUUNG = (rolle: 'ausbilder' | 'beauftragter'): Kapitel[] => [
               <dl className="begriffe">
                 <Begriff wort="Betrieb">Name und Anschrift stehen im Kopf der Berichte. Das Bundesland bestimmt die Feiertage im Plan.</Begriff>
                 <Begriff wort="Form des Berichtshefts">Entweder beschreiben Azubis die Woche im Ganzen (drei Teile: Betrieb, Unterweisung, Berufsschule) oder Tag für Tag (für jeden Tag ein Kasten mit eigenen Zeilen). In beiden Fällen ist es ein Bericht je Woche, der einmal eingereicht und abgezeichnet wird. Die Wahl gilt für Berichte, die ab dann begonnen werden; schon gespeicherte behalten ihre Form. Für einzelne Azubis lässt sich die Form im Profil des Azubis abweichend einstellen (Feld „Form des Berichtshefts“) – zum Beispiel, wenn nur ein Beruf oder ein Ausbildungsjahr Tag für Tag schreiben soll. Welche Form eure Kammer verlangt, klärt ihr am besten mit ihr.</Begriff>
-                <Begriff wort="Mail-Adresse der Personalstelle">Dorthin schickt das Portal eine kurze Mail, sobald ein Urlaub genehmigt oder storniert wurde. Genau eine Adresse, am besten ein Sammelpostfach. Mit „Testmail an die Personalstelle senden“ prüfst du, ob Mails ankommen. Der Knopf ist gesperrt, solange der Betreiber des Portals keinen Mailserver eingerichtet hat oder die Adresse fehlt.</Begriff>
+                <Begriff wort="Mail-Adresse der Personalstelle">Dorthin schickt das Portal eine kurze Mail, sobald ein Urlaub genehmigt oder storniert wurde. Die Adresse trägt der Super-Admin ein – du siehst sie nur. Mit „Testmail an die Personalstelle senden“ prüfst du, ob Mails ankommen. Der Knopf ist gesperrt, solange der Betreiber des Portals keinen Mailserver eingerichtet hat oder die Adresse fehlt.</Begriff>
                 <Begriff wort="Anrede in der Mail an die Personalstelle">So beginnt die Mail, zum Beispiel „Hallo Kim“ oder „Guten Tag Frau Beispiel“. Das Komma dahinter setzt das Portal. Lässt du das Feld leer, heißt es „Guten Tag“. Die Anrede sehen nur Ausbilder.</Begriff>
                 <Begriff wort="Ausbildungsberufe">Bezeichnung, bei Bedarf Fachrichtung, und Regeldauer in Monaten.</Begriff>
                 <Begriff wort="Lernmodul">
@@ -2439,7 +2439,7 @@ const BETREUUNG = (rolle: 'ausbilder' | 'beauftragter'): Kapitel[] => [
                 <li>
                   <strong>Nach der Ausbildung:</strong> 30 Tage nach dem Ende laut Profil erinnert dich die Glocke, das Konto zu löschen. In der Liste steht dann „Ausbildung beendet am …“. Sichere vorher bei Bedarf das Berichtsheft als PDF für die Personalakte. Das Portal löscht nichts von selbst – du entscheidest.
                 </li>
-                <li>„Verknüpfung lösen“ brauchst du nur, wenn die IT das Microsoft-Konto einer Person neu angelegt hat. Es gehen keine Daten verloren. Bei deinen Azubis machst du das selbst; bei Ausbildungsbeauftragten löst die Verknüpfung – wie auch eine Änderung des Anmeldenamens – nur der Super-Admin.</li>
+                <li>„Verknüpfung lösen“ brauchst du nur, wenn die IT das Microsoft-Konto einer Person neu angelegt hat. Es gehen keine Daten verloren. Die Verknüpfung löst nur der Super-Admin – bei Azubis wie bei Ausbildungsbeauftragten. Den Anmeldenamen korrigierst du selbst, solange sich dein Azubi noch nie angemeldet hat; danach und bei Ausbildungsbeauftragten ändert ihn nur der Super-Admin.</li>
                 <li>Ein Konto, das schon eine andere Rolle hat (zum Beispiel eine Ausbildungsbeauftragte), macht nur der Super-Admin zum Azubi.</li>
                 <li>Den Namen, den du beim Anlegen einträgst, ersetzt das Portal bei der ersten Anmeldung durch den Namen aus Microsoft – und gleicht ihn bei jeder weiteren Anmeldung an. Unterschriften unter alten Berichten behalten den Namen von damals.</li>
                 <li>Wann sich jemand zuletzt angemeldet hat, siehst du nicht – das sieht nur der Super-Admin. So lässt sich aus dem Portal nicht ablesen, wann jemand arbeitet. Deine eigene letzte Anmeldung steht unter „Konto“.</li>
@@ -2500,7 +2500,7 @@ const ADMIN: Kapitel[] = [
             Azubi-Konto an, hat der Azubi zunächst keinen Ausbilder; alle Ausbilder sehen ihn, bis einer ihn übernimmt.
           </li>
           <li>Azubis, Ausbildungsbeauftragte und Ausbilder melden sich mit ihrem Microsoft-Konto an. Beim Anlegen genügt der Microsoft-Anmeldename. Den Namen übernimmt das Portal bei jeder Anmeldung aus Microsoft; Unterschriften unter alten Berichten behalten den Namen von damals.</li>
-          <li>Die Verknüpfung mit Microsoft und den Anmeldenamen von Ausbildungsbeauftragten und Ausbildern änderst nur du; Ausbilder tun das nur bei ihren Azubis. Ebenso machst nur du ein Konto mit anderer Rolle zum Azubi.</li>
+          <li>Die Verknüpfung mit Microsoft löst nur du – bei allen Rollen. Auch den Anmeldenamen änderst nur du; Ausbilder korrigieren ihn allein bei eigenen Azubis, die sich noch nie angemeldet haben. Wer die Verknüpfung ändert, bestimmt, welches Microsoft-Konto das Portal-Konto bekommt. Ebenso machst nur du ein Konto mit anderer Rolle zum Azubi.</li>
           <li>Nur der Super-Admin meldet sich lokal mit Passwort an (mindestens 14 Zeichen) – unter der Adresse des Portals mit <code>/super</code> am Ende.</li>
           <li>Die Spalte „Letzte Anmeldung“ siehst nur du. Ausbilder sehen sie nicht – sie verwalten Konten, sollen daraus aber keine Arbeitszeiten ablesen können. Gedacht ist sie, um verwaiste Konten zu finden.</li>
         </ul>
@@ -2644,6 +2644,29 @@ const ADMIN: Kapitel[] = [
           <li>Das Zubehör hängt nur an der Ausbildungszeit, nicht an dem, was ein Azubi im Portal macht. Es gibt keine Punkte und keinen Vergleich.</li>
           <li>Der Begleiter erinnert Azubis an das, was ansteht – zum Beispiel an einen fehlenden Bericht oder einen Firmentermin. Das sieht nur der Azubi; gespeichert wird dazu nur, welche Erinnerungen er abgeschaltet hat.</li>
           <li>Das Ein- und Ausschalten steht im Protokoll.</li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    id: 'personalstelle',
+    titel: 'Die Mail-Adresse der Personalstelle eintragen',
+    gruppe: 'Verwaltung',
+    inhalt: (
+      <>
+        <p>Wird ein Urlaub genehmigt oder storniert, schickt das Portal eine kurze Mail an die Personalstelle. An welche Adresse, legst du fest.</p>
+        <h3>So geht's</h3>
+        <ol className="schritte">
+          <li>Öffne <Link zu="/verwaltung/erscheinungsbild">Erscheinungsbild</Link>.</li>
+          <li>Trage unter „Mail-Adresse der Personalstelle“ genau eine Adresse ein, am besten ein Sammelpostfach.</li>
+          <li>Wähle „Adresse speichern“.</li>
+        </ol>
+        <h3>Gut zu wissen</h3>
+        <ul className="punkte">
+          <li>In der Mail stehen Name, Zeitraum und Arbeitstage des Urlaubs – deshalb änderst nur du die Adresse. Ausbilder sehen sie in den Stammdaten und können dorthin eine Testmail senden.</li>
+          <li>Ohne Adresse gehen keine Urlaubsmails raus. Die Genehmigung gilt trotzdem.</li>
+          <li>Jede Änderung steht mit alter und neuer Adresse im Protokoll.</li>
+          <li>Die Anrede in der Mail („Hallo Kim“) tragen Ausbilder in den Stammdaten ein.</li>
         </ul>
       </>
     ),

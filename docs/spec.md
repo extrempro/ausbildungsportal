@@ -1,6 +1,6 @@
 # Spezifikation Ausbildungsportal
 
-Stand: Version 0.96.0 · 14.12.2026
+Stand: Version 0.97.0 · 15.12.2026
 
 Diese Datei beschreibt in einem Dokument, **was** das Portal kann (Funktionen), **womit** es arbeitet (Datenmodell) und **wo** man es bedient (Screens). Einzelheiten stehen an anderer Stelle:
 
@@ -36,7 +36,7 @@ Eine Installation gehört zu **einem** Ausbildungsbetrieb. Das Portal führt Aus
 - Super-Admin lokal unter `/super`: Passwort mindestens 14 Zeichen, nach fünf Fehlversuchen 15 Minuten Pause.
 - Sitzung: Ende nach 8 Stunden ohne Anfrage, spätestens nach 24 Stunden; fünf Minuten vorher eine Warnung mit „Angemeldet bleiben“. Wer mit ungespeicherten Eingaben abgemeldet wird, meldet sich im neuen Tab an und speichert danach.
 - Angemeldete Geräte (unter „Konto“, jede Rolle): die eigenen Sitzungen mit Browser und System, Beginn und letzter Anfrage; andere Geräte einzeln oder alle auf einmal abmelden. Niemand sieht die Geräte anderer.
-- Konten anlegen, ändern, sperren, löschen: Ausbilder für Azubis und Beauftragte, Super-Admin für alle. Gesamtsicht für einzelne Ausbilder (alle Azubis). Letzte Anmeldung sieht nur der Super-Admin. Verknüpfung mit Microsoft lösen und Anmeldenamen ändern: Ausbilder nur bei Azubis, die sie verwalten; bei Beauftragten und Ausbildern nur der Super-Admin. Ein Konto mit anderer Rolle macht nur der Super-Admin zum Azubi; dabei fällt es aus den Abteilungen.
+- Konten anlegen, ändern, sperren, löschen: Ausbilder für Azubis und Beauftragte, Super-Admin für alle. Gesamtsicht für einzelne Ausbilder (alle Azubis). Letzte Anmeldung sieht nur der Super-Admin. Verknüpfung mit Microsoft lösen und Anmeldenamen ändern: nur der Super-Admin – wer das darf, bestimmt, welches Microsoft-Konto ein Portal-Konto bekommt. Ausnahme: Den Anmeldenamen eines eigenen Azubis, der sich noch nie angemeldet hat, korrigiert der Ausbilder selbst. Ein Konto mit anderer Rolle macht nur der Super-Admin zum Azubi; dabei fällt es aus den Abteilungen.
 - **Mehrere Konten auf einmal** (Ausbilder, Super-Admin): bis zu 50 Microsoft-Konten aus eingefügten Zeilen (Name und Anmeldename, auch aus Excel). Vorschau mit Prüfung je Zeile (`POST /api/konten/mehrere` mit `pruefen`, speichert nichts); Rolle und – nur Ausbilder, nur für Ausbildungsbeauftragte – Abteilung (Beauftragte oder Stellvertretung) als Vorgabe, je Zeile änderbar. Fehlerhafte, doppelte und vorhandene Zeilen werden übersprungen; jede gültige Zeile wird für sich gespeichert, Konto und Abteilung zusammen. Abteilungen, deren Personen der Ausbilder nicht ändern darf, sind gesperrt. Super-Admins nur einzeln.
 - **Suche in Microsoft** (freiwillig, `ENTRA_SUCHE`): beim Anlegen mehrerer Konten genügt der Name; das Portal sucht als Anwendung (`User.ReadBasic.All`) in Entra, ohne Gäste und abgeschaltete Konten, genaue Namen zuerst, höchstens fünf Treffer. Mehrere Treffer wählt die Person aus; der Anzeigename kommt dann aus Entra. Gespeichert wird von der Suche nichts.
 - Konto-Seite: Unterschrift zeichnen oder aus dem Namen erzeugen, Profilbild aus Microsoft 365 (wenn eingeschaltet), Darstellung hell/dunkel, Hinweis auf neue Versionen, Benachrichtigungen, Kalender-Abo, eigene Ausbildungsdaten.
@@ -107,8 +107,10 @@ Eine Installation gehört zu **einem** Ausbildungsbetrieb. Das Portal führt Aus
 
 ### Verwaltung und Betrieb
 
-- **Stammdaten** (Ausbilder): Betrieb, Bundesland, Berichtsform, Berufe, Berufsschulen, Abteilungen mit Personen (Personen ändert nur, wer alle dort eingesetzten Azubis verwaltet, oder ein Ausbilder mit Gesamtsicht), Firmentermine, Mail an die Personalstelle, Lernmodul je Beruf, Paket für alle Berufe.
+- **Stammdaten** (Ausbilder): Betrieb, Bundesland, Berichtsform, Berufe, Berufsschulen, Abteilungen mit Personen (Personen ändert nur, wer alle dort eingesetzten Azubis verwaltet, oder ein Ausbilder mit Gesamtsicht), Firmentermine, Anrede und Testmail an die Personalstelle (die Adresse sehen Ausbilder nur; eintragen und ändern kann sie allein der Super-Admin unter „Erscheinungsbild“), Lernmodul je Beruf, Paket für alle Berufe.
 - **Erscheinungsbild** (Super-Admin): Logo hell und dunkel, Begleiter-Schalter, Teams-App (Stand, App-ID ändern, App-Paket zum Herunterladen – die Version steigt von selbst, wenn sich der Inhalt ändert –, ein- und ausschalten; mit `TEAMS_APP_ID` in der `.env` übernommen und gesperrt).
+- **Sichtbarkeit nach dem Ende einer Zuweisung:** Beauftragte und vertretende Ausbilder sehen einen Azubi, solange die Zuweisung läuft. Danach bleiben allein die Berichte der Wochen ihres Zeitraums lesbar und abzeichenbar (Liste, Einzelansicht, PDF, Anhänge, Glocke und Benachrichtigungen zu diesen Berichten); der Azubi steht unter „Azubis“ bei „Frühere Azubis“. Profil, Plan, Urlaub, Jahreskalender, Kalender-Abo und spätere Berichte sind nicht mehr erreichbar (404).
+- **Begrenzung je Konto:** Routen, die Mails, Teams-Nachrichten oder Abfragen bei Microsoft auslösen oder einen Protokolleintrag schreiben (Testmail, Test-Benachrichtigung, Suche in Microsoft, Urlaubsmail erneut senden, neuer Kalender-Link), sind je Konto auf 5 bzw. 20 Aufrufe in 15 Minuten begrenzt (`jeKonto`, Antwort 429).
 - **Protokoll** (Super-Admin): Anmeldungen und Änderungen an Konten, Zuweisungen, Stammdaten, Profilen; Löschung nach 90 Tagen.
 - **Sicherung:** täglich (sieben bleiben), vor jeder Migration und auf Befehl (je zehn bleiben).
 - **Alarm an die IT und Messwerte** (`server/alarm.ts`): Sicherheitsereignisse an Teams-Kanal und Mail der IT (`ALARM_*`), nur Art, Zeit, Anzahl; `GET /metrics` mit `METRIKEN_TOKEN` im Textformat von Prometheus (für Zabbix). Anlässe und Schwellen in `docs/inbetriebnahme.md`.
@@ -282,7 +284,7 @@ Uploads sehen überall gleich aus (`src/dateiAblage.tsx`): Datei hineinziehen od
 | `/planung/schulbloecke` | Schulblöcke | Schulblöcke je Klasse; stehen im Plan aller Azubis der Klasse |
 | `/planung/schulbloecke/einlesen` | Plan der Schule einlesen | PDF oder Text, Vorschau, übernehmen |
 | `/planung/bausteine` | Planbausteine | Vorlagen je Beruf |
-| `/verwaltung/stammdaten` | Stammdaten | Betrieb, Berufe, Schulen mit Klassen, Abteilungen, Firmentermine, Personalstelle, Lernmodul |
+| `/verwaltung/stammdaten` | Stammdaten | Betrieb, Berufe, Schulen mit Klassen, Abteilungen, Firmentermine, Personalstelle (Adresse nur zur Ansicht, Anrede, Testmail), Lernmodul |
 | `/verwaltung/konten` | Konten | Azubis und Beauftragte verwalten, auch mehrere auf einmal (mit Abteilung) |
 | `/rueckmeldungen` | Rückmeldungen | Ideen (mit Rückfrage) und Wünsche zu Lerninhalten |
 
@@ -294,11 +296,11 @@ Uploads sehen überall gleich aus (`src/dateiAblage.tsx`): Datei hineinziehen od
 | `/verwaltung/protokoll` | Protokoll | die neuesten 200 Einträge |
 | `/verwaltung/meldungen` | Rückmeldungen | Fehler und Ideen, mit Rückfrage |
 | `/verwaltung/lerninhalte` | Lerninhalte | Einreichungen prüfen, übernehmen, zurückgeben |
-| `/verwaltung/erscheinungsbild` | Erscheinungsbild | Logo, Begleiter-Schalter, Game-Vault-Schalter, Teams-App |
+| `/verwaltung/erscheinungsbild` | Erscheinungsbild | Logo, Begleiter-Schalter, Game-Vault-Schalter, Mail-Adresse der Personalstelle, Teams-App |
 
 ## 5. Schnittstelle
 
-Alle Routen liegen unter `/api/` und sind in `server/api.ts` und den Fachmodulen als `{ m, p, wer, h }` erklärt: Methode, Pfad, erlaubte Rollen, Funktion. 210 Routen, die meisten unter `/api/azubis/:id/…` (Plan, Berichte, Urlaub, Profil, Zuweisungen). Fremde Kennung → 404, falsche Rolle → 403; schreibende Anfragen prüfen die Herkunft (`Origin`). Die vollständige Liste mit Rechten steht in `server/test/api.test.ts`. Außerhalb von `/api/`: `GET /metrics` (Messwerte, nur mit `METRIKEN_TOKEN` als Bearer-Token, sonst 404).
+Alle Routen liegen unter `/api/` und sind in `server/api.ts` und den Fachmodulen als `{ m, p, wer, h }` erklärt: Methode, Pfad, erlaubte Rollen, Funktion. 212 Routen, die meisten unter `/api/azubis/:id/…` (Plan, Berichte, Urlaub, Profil, Zuweisungen). Fremde Kennung → 404, falsche Rolle → 403; schreibende Anfragen prüfen die Herkunft (`Origin`). Die vollständige Liste mit Rechten steht in `server/test/api.test.ts`. Außerhalb von `/api/`: `GET /metrics` (Messwerte, nur mit `METRIKEN_TOKEN` als Bearer-Token, sonst 404).
 
 | Bereich | Präfix |
 | --- | --- |

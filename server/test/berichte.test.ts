@@ -233,6 +233,69 @@ test('Beauftragte: lesen zugewiesene Azubis, zeichnen nur Wochen in ihrem Zeitra
   assert.equal((await ruf(w.u, 'POST', pfad(w.azubi, WOCHE, 'oeffnen'), { cookies: als(w, w.beauftragter), body: { kommentar: 'x' } })).status, 403, 'aufheben dürfen nur Ausbilder');
 });
 
+test('Beauftragte nach dem Ende der Zuweisung: nur noch die Berichte der eigenen Wochen – kein Profil, Plan, Urlaub, keine späteren Berichte', async () => {
+  const w = await welt();
+  const bea = als(w, w.beauftragter);
+  // Montag 26.10. bis Sonntag 08.11.2026 – „heute“ (10.11.) ist die Zuweisung beendet
+  zuweisen(w.u.db, w.azubi, w.beauftragter, '2026-10-26', '2026-11-08');
+  for (const montag of ['2026-10-19', '2026-10-26', WOCHE]) {
+    await schreibe(w, w.azubi, montag, { betrieb: [{ text: `Arbeit ${montag}`, stunden: 40 }] });
+    // die letzte Woche wird erst nach dem Ende eingereicht
+    assert.equal((await reicheEin(w, w.azubi, montag)).status, 200);
+  }
+  await zeichneAb(w, w.ausbilder, [{ azubiId: w.azubi.id, montag: '2026-10-19' }]);
+  // auch danach geschieht etwas: neuer Bericht der laufenden Woche, neuer Urlaubsantrag
+  await schreibe(w, w.azubi, '2026-11-09', { betrieb: [{ text: 'später', stunden: 8 }] });
+  await reicheEin(w, w.azubi, '2026-11-09');
+  assert.equal((await ruf(w.u, 'POST', `/api/azubis/${w.azubi.id}/urlaub`, { cookies: als(w, w.azubi), body: { von: '2026-12-07', bis: '2026-12-08', bemerkung: 'privat' } })).status, 201);
+
+  // der Azubi steht nicht mehr unter den Azubis, nur noch mit Namen unter den früheren
+  const liste = koerper(await ruf(w.u, 'GET', '/api/azubis', { cookies: bea }));
+  assert.deepEqual([liste.azubis, liste.fruehere], [[], [{ id: w.azubi.id, anzeigename: 'Anna Azubi', bis: '2026-11-08' }]]);
+  // alles außer den Berichten ist weg
+  for (const p of ['', '/profil', '/plan', '/urlaub', '/zuweisungen', '/bild']) assert.equal((await ruf(w.u, 'GET', `/api/azubis/${w.azubi.id}${p}`, { cookies: bea })).status, 404, p || 'Azubi');
+  assert.deepEqual(koerper(await ruf(w.u, 'GET', '/api/urlaub', { cookies: bea })).antraege, []);
+  assert.equal((await ruf(w.u, 'GET', `/api/jahr?azubi=${w.azubi.id}`, { cookies: bea })).status, 404);
+
+  // Berichtsheft: nur die Wochen aus dem Zeitraum
+  const heft = koerper(await ruf(w.u, 'GET', `/api/azubis/${w.azubi.id}/berichte?voll=1`, { cookies: bea }));
+  assert.equal(heft.nurBerichte, true);
+  assert.deepEqual(heft.wochen.map((x: { montag: string }) => x.montag), [WOCHE, '2026-10-26']);
+  assert.deepEqual(heft.berichte.map((x: { montag: string }) => x.montag), ['2026-10-26', WOCHE]);
+  for (const montag of ['2026-10-19', '2026-11-09']) {
+    assert.equal((await ruf(w.u, 'GET', pfad(w.azubi, montag), { cookies: bea })).status, 404, montag);
+    assert.equal((await ruf(w.u, 'GET', `/api/azubis/${w.azubi.id}/berichtsheft.pdf?woche=${montag}`, { cookies: bea })).status, 404, `PDF ${montag}`);
+    assert.equal((await ruf(w.u, 'GET', `${pfad(w.azubi, montag)}/anhaenge/1`, { cookies: bea })).status, 404, `Anhang ${montag}`);
+  }
+  const b = await lies(w, w.beauftragter);
+  assert.deepEqual([b.nurBerichte, b.inhalt.betrieb[0].text, b.rechte.abzeichnen], [true, `Arbeit ${WOCHE}`, true]);
+  // Blättern bleibt im Zeitraum
+  assert.deepEqual([b.nachbarn.vorher?.montag, b.nachbarn.nachher], ['2026-10-26', null]);
+  assert.equal((await lies(w, w.beauftragter, w.azubi, '2026-10-26')).nachbarn.vorher, null);
+  assert.equal((await ruf(w.u, 'GET', `/api/azubis/${w.azubi.id}/berichtsheft.pdf?nur=abgezeichnet`, { cookies: bea })).status, 404, 'ganzes Heft: nichts Abgezeichnetes im Zeitraum – die abgezeichnete Woche davor zählt nicht');
+  assert.equal((await ruf(w.u, 'GET', `/api/azubis/${w.azubi.id}/berichtsheft.pdf?woche=${WOCHE}`, { cookies: bea })).status, 200);
+
+  // die Glocke meldet nur noch die Berichte aus der eigenen Zeit – nicht die spätere Woche, nicht den Urlaub
+  const glocke = koerper(await ruf(w.u, 'GET', '/api/aktivitaeten', { cookies: bea })).gruppen as { art: string; wochen: string[] }[];
+  assert.deepEqual(glocke.map((g) => g.art), ['bericht_eingereicht']);
+  assert.deepEqual(glocke[0].wochen, ['2026-10-26', WOCHE]);
+
+  // abzeichnen: genau diese Wochen, auch nach dem Ende
+  const offen = koerper(await ruf(w.u, 'GET', '/api/abzeichnen', { cookies: bea })).offen as { montag: string; bild: string | null }[];
+  assert.deepEqual(offen.map((o) => [o.montag, o.bild]), [['2026-10-26', null], [WOCHE, null]]);
+  assert.equal((await zeichneAb(w, w.beauftragter, [{ azubiId: w.azubi.id, montag: '2026-11-09' }])).status, 404);
+  assert.equal((await zeichneAb(w, w.beauftragter, [{ azubiId: w.azubi.id, montag: WOCHE }])).status, 200);
+  assert.equal((await lies(w, w.beauftragter)).status, 'abgezeichnet');
+
+  // der Ausbilder und eine laufende Zuweisung sehen weiter alles
+  assert.equal(koerper(await ruf(w.u, 'GET', `/api/azubis/${w.azubi.id}/berichte`, { cookies: als(w, w.ausbilder) })).nurBerichte, false);
+  zuweisen(w.u.db, w.azubi, w.beauftragter, '2026-11-09', null);
+  const wieder = koerper(await ruf(w.u, 'GET', `/api/azubis/${w.azubi.id}/berichte`, { cookies: bea }));
+  assert.equal(wieder.nurBerichte, false);
+  assert.ok(wieder.wochen.some((x: { montag: string }) => x.montag === '2026-10-19'));
+  assert.deepEqual(koerper(await ruf(w.u, 'GET', '/api/azubis', { cookies: bea })).fruehere, []);
+});
+
 test('Zurückgeben mit Kommentar: Azubi überarbeitet und reicht neu ein', async () => {
   const w = await welt();
   await schreibe(w);

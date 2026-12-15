@@ -411,6 +411,7 @@ export const URLAUB_ROUTEN: Route[] = [
     m: 'POST',
     p: '/api/urlaub/mail-test',
     wer: ['ausbilder'],
+    jeKonto: 5,
     h: async (c) => {
       const hindernis = mailHindernis(c.k);
       if (hindernis) throw new Fehler(409, hindernis);
@@ -437,6 +438,7 @@ export const URLAUB_ROUTEN: Route[] = [
     m: 'POST',
     p: '/api/urlaub/:id/mail',
     wer: ['ausbilder'],
+    jeKonto: 20,
     h: async (c) => {
       const z = antragFuer(c);
       if (!darfAzubiVerwalten(c.k.db, c.b, z.azubi_id)) throw new Fehler(403, 'Das kann nur der zuständige Ausbilder');

@@ -68,7 +68,7 @@ test('die Rechtetabelle der Routen entspricht dem Kontext-Dokument', () => {
     'POST /api/konten/mehrere': 'admin,ausbilder',
     'POST /api/konten/suche': 'admin,ausbilder',
     'PATCH /api/konten/:id': 'admin,ausbilder',
-    'POST /api/konten/:id/entra-loesen': 'admin,ausbilder',
+    'POST /api/konten/:id/entra-loesen': 'admin',
     'POST /api/konten/:id/passwort-zuruecksetzen': 'admin',
     'DELETE /api/konten/:id': 'admin,ausbilder',
     'GET /api/azubis': 'ausbilder,beauftragter',
@@ -157,6 +157,8 @@ test('die Rechtetabelle der Routen entspricht dem Kontext-Dokument', () => {
     'DELETE /api/branding/logo': 'admin',
     'GET /api/stammdaten': 'ausbilder,beauftragter,azubi',
     'PUT /api/stammdaten/betrieb': 'ausbilder',
+    'GET /api/personalstelle': 'admin',
+    'PUT /api/personalstelle': 'admin',
     'PUT /api/stammdaten/lern-allgemein': 'ausbilder',
     'POST /api/stammdaten/berufe': 'ausbilder',
     'PATCH /api/stammdaten/berufe/:id': 'ausbilder',
@@ -606,19 +608,33 @@ test('Löschen: Sitzungen und Zuweisungen fallen weg, das Protokoll behält den 
   assert.equal(eintrag.benutzer_name, 'Super-Admin');
 });
 
-test('Anmeldename nur vor der ersten Anmeldung änderbar; Verknüpfung lösen setzt zurück', async () => {
+test('Anmeldename nur vor der ersten Anmeldung änderbar; Verknüpfung lösen setzt zurück – beides nur beim Super-Admin', async () => {
   const u = await umgebung();
   const w = alle(u);
   const cookies = sitzung(u, w.ausbilder);
+  const chef = sitzung(u, w.admin);
   assert.equal((await ruf(u, 'PATCH', `/api/konten/${w.azubi.id}`, { cookies, body: { anmeldename: 'anders@firma.test' } })).status, 400);
   const beimAzubi = sitzung(u, w.azubi);
-  const geloest = await ruf(u, 'POST', `/api/konten/${w.azubi.id}/entra-loesen`, { cookies });
+  // Wer die Verknüpfung löst, bestimmt, welches Microsoft-Konto das Azubi-Konto bekommt – der Ausbilder nicht
+  assert.equal((await ruf(u, 'POST', `/api/konten/${w.azubi.id}/entra-loesen`, { cookies })).status, 403);
+  assert.notEqual((u.db.prepare('SELECT entra_oid FROM benutzer WHERE id = ?').get(w.azubi.id) as { entra_oid: string | null }).entra_oid, null, 'bleibt verknüpft');
+  assert.equal((await ruf(u, 'GET', '/api/ich', { cookies: beimAzubi })).status, 200, 'der Azubi bleibt angemeldet');
+  const geloest = await ruf(u, 'POST', `/api/konten/${w.azubi.id}/entra-loesen`, { cookies: chef });
   assert.equal(koerper(geloest).konto.verknuepft, false);
   assert.equal((await ruf(u, 'GET', '/api/ich', { cookies: beimAzubi })).status, 401);
-  assert.equal((await ruf(u, 'PATCH', `/api/konten/${w.azubi.id}`, { cookies, body: { anmeldename: 'anders@firma.test' } })).status, 200);
+  // nach dem Lösen ist das Konto wieder „vor der ersten Anmeldung“ – der Azubi war aber schon da: Den Namen ändert nur der Super-Admin
+  u.db.prepare('UPDATE benutzer SET letzte_anmeldung = ? WHERE id = ?').run('2026-11-02T08:00:00.000Z', w.azubi.id);
+  assert.equal((await ruf(u, 'PATCH', `/api/konten/${w.azubi.id}`, { cookies, body: { anmeldename: 'zweites.konto@firma.test' } })).status, 403);
+  assert.equal((u.db.prepare('SELECT anmeldename FROM benutzer WHERE id = ?').get(w.azubi.id) as { anmeldename: string }).anmeldename, w.azubi.anmeldename);
+  assert.equal((await ruf(u, 'PATCH', `/api/konten/${w.azubi.id}`, { cookies: chef, body: { anmeldename: 'anders@firma.test' } })).status, 200);
+  // Tippfehler bei einem eigenen Azubi, der sich noch nie angemeldet hat: korrigiert der Ausbilder selbst
+  const neu = koerper(await ruf(u, 'POST', '/api/konten', { cookies, body: { rolle: 'azubi', anzeigename: 'Carla Neu', anmeldename: 'carla.nue@firma.test', anmeldung: 'entra' } }));
+  assert.ok(neu.konto?.id, JSON.stringify(neu));
+  assert.equal((await ruf(u, 'PATCH', `/api/konten/${neu.konto.id}`, { cookies, body: { anmeldename: 'carla.neu@firma.test' } })).status, 200);
+  assert.equal((await ruf(u, 'POST', `/api/konten/${neu.konto.id}/entra-loesen`, { cookies })).status, 403, 'lösen nie – auch nicht bei einem Konto ohne Verknüpfung');
 });
 
-test('P13: Die Bindung an Microsoft von Beauftragten und Ausbildern ändert nur der Super-Admin', async () => {
+test('P13: Die Bindung an Microsoft ändert nur der Super-Admin', async () => {
   const u = await umgebung();
   const w = alle(u);
   const ausbilder = sitzung(u, w.ausbilder);
@@ -641,8 +657,8 @@ test('P13: Die Bindung an Microsoft von Beauftragten und Ausbildern ändert nur 
   // die Liste sagt der Oberfläche, wo der Knopf fehlt
   const liste = koerper(await ruf(u, 'GET', '/api/konten', { cookies: ausbilder })).konten as { id: number; bindungAenderbar?: boolean }[];
   assert.equal(liste.find((k) => k.id === bea.id)?.bindungAenderbar, false);
-  assert.equal(liste.find((k) => k.id === w.azubi.id)?.bindungAenderbar, true);
-  // eigene Azubis: weiterhin der Ausbilder (siehe Test oben)
+  // auch beim eigenen Azubi, der schon angemeldet war (siehe Test oben)
+  assert.equal(liste.find((k) => k.id === w.azubi.id)?.bindungAenderbar, false);
 });
 
 // ---------- Azubis und Zuweisungen ----------
@@ -846,4 +862,69 @@ test('Entwicklungsanmeldung gibt es nur mit DEV_ANMELDUNG und nie in Produktion'
   const a3 = konto(an.db, 'azubi');
   assert.equal((await ruf(an, 'POST', '/api/auth/dev', { body: { anmeldename: a3.anmeldename } })).status, 200);
   assert.equal((await ruf(an, 'POST', '/api/auth/dev', { body: { anmeldename: 'chef' } })).status, 401, 'nie als Super-Admin');
+});
+
+test('Erneute Anmeldung im selben Browser beendet die bisherige Sitzung dieses Browsers – andere Geräte bleiben angemeldet', async () => {
+  const u = await umgebung();
+  ohneWechsel(u.db, admin(u.db).id);
+  const anmelden = async (cookies: Record<string, string> = {}) => {
+    const r = await ruf(u, 'POST', '/api/auth/lokal', { body: { benutzername: 'chef', passwort: 'Start-Passwort-2026!' }, cookies });
+    assert.equal(r.status, 200);
+    return cookiesAus(r);
+  };
+  const handy = await anmelden();
+  const pc1 = await anmelden();
+  const pc2 = await anmelden(pc1);
+  const name = cookieName(u.cfg, 'sitzung');
+  assert.ok(pc1[name] && pc2[name]);
+  assert.notEqual(pc1[name], pc2[name]);
+  assert.equal((await ruf(u, 'GET', '/api/ich', { cookies: pc1 })).status, 401, 'die alte Sitzung des Browsers ist beendet');
+  assert.equal((await ruf(u, 'GET', '/api/ich', { cookies: pc2 })).status, 200);
+  assert.equal((await ruf(u, 'GET', '/api/ich', { cookies: handy })).status, 200, 'das andere Gerät bleibt angemeldet');
+});
+
+test('Routen, die nach außen gehen oder dauerhaft etwas anlegen, sind je Konto begrenzt', async () => {
+  const u = await umgebung();
+  const anna = konto(u.db, 'azubi', 'Anna Azubi');
+  const ben = konto(u.db, 'azubi', 'Ben Beispiel');
+  // die Begrenzung ist an den Routen gesetzt
+  const begrenzt = ROUTEN.filter((r) => r.jeKonto).map((r) => `${r.m} ${r.p}`).sort();
+  assert.deepEqual(begrenzt, ['POST /api/ich/benachrichtigungen/test', 'POST /api/ich/kalender', 'POST /api/konten/suche', 'POST /api/urlaub/:id/mail', 'POST /api/urlaub/mail-test']);
+  const c = sitzung(u, anna);
+  for (let i = 0; i < 20; i++) assert.equal((await ruf(u, 'POST', '/api/ich/kalender', { cookies: c, body: {} })).status, 200, `Aufruf ${i + 1}`);
+  const zuOft = await ruf(u, 'POST', '/api/ich/kalender', { cookies: c, body: {} });
+  assert.equal(zuOft.status, 429);
+  // je Konto, nicht je IP: Ben ist nicht betroffen; nach einer Viertelstunde geht es wieder
+  assert.equal((await ruf(u, 'POST', '/api/ich/kalender', { cookies: sitzung(u, ben), body: {} })).status, 200);
+  u.uhr.jetzt = new Date(u.uhr.jetzt.getTime() + 16 * 60 * 1000);
+  assert.equal((await ruf(u, 'POST', '/api/ich/kalender', { cookies: c, body: {} })).status, 200);
+});
+
+test('Bisheriges Passwort lässt sich in einer offenen Sitzung nicht beliebig oft raten – nach fünf Fehlversuchen endet die Sitzung', async () => {
+  const u = await umgebung();
+  const chef = admin(u.db);
+  ohneWechsel(u.db, chef.id);
+  const c = sitzung(u, chef);
+  for (let i = 0; i < 4; i++) assert.equal((await ruf(u, 'PUT', '/api/ich/passwort', { cookies: c, body: { alt: `falsch-${i}`, neu: 'Ganz-Neues-Passwort-2027!' } })).status, 400);
+  assert.equal((await ruf(u, 'PUT', '/api/ich/passwort', { cookies: c, body: { alt: 'falsch-5', neu: 'Ganz-Neues-Passwort-2027!' } })).status, 401);
+  assert.equal((await ruf(u, 'GET', '/api/ich', { cookies: c })).status, 401, 'die Sitzung ist beendet');
+  assert.equal((u.db.prepare("SELECT COUNT(*) AS n FROM protokoll WHERE aktion = 'anmeldung_fehlgeschlagen' AND detail LIKE 'bisheriges Passwort%'").get() as { n: number }).n, 5);
+});
+
+test('Die Mail-Adresse der Personalstelle ändert nur der Super-Admin – mit altem und neuem Wert im Protokoll', async () => {
+  const u = await umgebung();
+  const petra = konto(u.db, 'ausbilder', 'Petra Lang');
+  ohneWechsel(u.db, admin(u.db).id);
+  const chef = sitzung(u, admin(u.db));
+  const setze = (mail: string) => ruf(u, 'PUT', '/api/personalstelle', { cookies: chef, body: { mail } });
+  assert.equal((await setze('personal@firma.test')).status, 200);
+  assert.equal((await setze('personal@firma.test')).status, 200);
+  assert.equal((await setze('anders@firma.test')).status, 200);
+  // Ausbilder lenken die Urlaubsmails nicht um – auch nicht durch Leeren
+  for (const personalMail of ['umgelenkt@firma.test', '']) assert.equal((await ruf(u, 'PUT', '/api/stammdaten/betrieb', { cookies: sitzung(u, petra), body: { name: 'Muster GmbH', personalMail } })).status, 403);
+  assert.equal((await ruf(u, 'PUT', '/api/stammdaten/betrieb', { cookies: sitzung(u, petra), body: { name: 'Muster GmbH' } })).status, 200);
+  assert.equal(koerper(await ruf(u, 'GET', '/api/personalstelle', { cookies: chef })).mail, 'anders@firma.test');
+  const z = u.db.prepare("SELECT benutzer_name, bereich, detail FROM protokoll WHERE aktion = 'personalmail_geaendert' ORDER BY id").all() as { benutzer_name: string; bereich: string; detail: string }[];
+  assert.deepEqual(z.map((x) => x.detail), ['(leer) → personal@firma.test', 'personal@firma.test → anders@firma.test']);
+  assert.equal(z[0].bereich, 'konto', 'der Super-Admin sieht den Eintrag im Protokoll');
 });

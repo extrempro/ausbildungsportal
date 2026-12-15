@@ -17,7 +17,7 @@ import { heute } from './datum';
 import { fehlerText, pkceChallenge, zufall } from './entra';
 import { hashePasswort, pruefePasswort, pruefeRegeln, zufallsPasswort } from './passwort';
 import { leseProtokoll, protokolliere } from './protokoll';
-import { betreuung, darfAzubiSehen, darfAzubiVerwalten, darfKontoLoeschen, darfKontoSehen, darfKontoVerwalten, darfRolleVergeben, sichtbareAzubis, zustaendiger, darfMicrosoftBindungAendern } from './rechte';
+import { betreuung, darfAzubiSehen, darfAzubiVerwalten, darfKontoLoeschen, darfKontoSehen, darfKontoVerwalten, darfRolleVergeben, fruehereAzubis, sichtbareAzubis, zustaendiger, darfMicrosoftBindungAendern } from './rechte';
 import { beendeAlleSitzungen, beendeEigeneSitzung, beendeSitzung, beginneSitzung, eigeneSitzungen, geraetAus, HOECHST_MS, pruefeSitzung, raeumeAuf, sitzungsEnde } from './sitzung';
 import { AKTIVITAET_ROUTEN } from './aktivitaet';
 import { BENACHRICHTIGUNG_ROUTEN } from './benachrichtigung';
@@ -93,6 +93,8 @@ function sitzungsAntwort(k: Kontext, a: Anfrage, b: BenutzerZeile, antwort: Antw
   const jetzt = k.jetzt();
   raeumeAuf(k.db, jetzt);
   const geraet = geraetAus(a.headers['user-agent']);
+  // erneute Anmeldung im selben Browser: die bisherige Sitzung dieses Browsers endet (ASVS 7.2.4) – andere Geräte bleiben angemeldet
+  beendeSitzung(k.db, a.cookies[cookieName(k.cfg, art)]);
   const token = beginneSitzung(k.db, b.id, jetzt, art === 'teams' ? ['Teams', geraet].filter(Boolean).join(' · ') : geraet);
   k.db.prepare('UPDATE benutzer SET letzte_anmeldung = ?, fehlversuche = 0, gesperrt_bis = NULL WHERE id = ?').run(jetzt.toISOString(), b.id);
   return { ...antwort, cookies: [...(antwort.cookies ?? []), setzeCookie(k.cfg, art, token, Math.floor(HOECHST_MS / 1000))] };
@@ -387,6 +389,12 @@ export const ROUTEN: Route[] = [
       const body = koerper(c);
       if (c.b.anmeldung !== 'lokal' || !c.b.passwort_hash) throw new Fehler(400, 'Dieses Konto meldet sich über Microsoft an');
       if (!(await pruefePasswort(c.b.passwort_hash, typeof body.alt === 'string' ? body.alt : ''))) {
+        // auch in einer offenen Sitzung nicht beliebig oft raten lassen: nach fünf Fehlversuchen endet die Sitzung
+        protokolliere(c.k.db, c.k.jetzt(), 'konto', 'anmeldung_fehlgeschlagen', null, c.b, `bisheriges Passwort beim Ändern, IP ${c.a.ip}`);
+        if (zuVieleVersuche(c.k, `altes-passwort ${c.b.id}`, MAX_FEHLVERSUCHE - 1)) {
+          beendeSitzung(c.k.db, c.token);
+          throw new Fehler(401, 'Zu viele Fehlversuche – bitte neu anmelden', 'anmeldung');
+        }
         throw new Fehler(400, 'Das bisherige Passwort stimmt nicht');
       }
       const fehler = pruefeRegeln(body.neu, c.b.anmeldename);
@@ -657,10 +665,10 @@ export const ROUTEN: Route[] = [
     // falls sich beim ersten Mal die falsche Person angemeldet hat oder das Entra-Konto neu angelegt wurde
     m: 'POST',
     p: '/api/konten/:id/entra-loesen',
-    wer: ['admin', 'ausbilder'],
+    // nur der Super-Admin: Wer löst, bestimmt, welches Microsoft-Konto dieses Konto beim nächsten Anmelden bekommt
+    wer: ['admin'],
     h: (c) => {
       const ziel = verwaltbaresKonto(c);
-      if (!darfMicrosoftBindungAendern(c.k.db, c.b, ziel)) throw new Fehler(403, 'Die Verknüpfung mit Microsoft löst bei diesem Konto nur der Super-Admin');
       if (ziel.anmeldung !== 'entra') throw new Fehler(400, 'Lokale Konten haben keine Entra-Verknüpfung');
       c.k.db.prepare('UPDATE benutzer SET entra_oid = NULL WHERE id = ?').run(ziel.id);
       beendeAlleSitzungen(c.k.db, ziel.id);
@@ -708,7 +716,9 @@ export const ROUTEN: Route[] = [
       const ids = sichtbareAzubis(c.k.db, c.b, heute(c.k.jetzt()));
       const tag = heute(c.k.jetzt());
       const azubis = ids.map((id) => ({ ...azubiUebersicht(c.k.db, holeBenutzer(c.k.db, id)!, tag), betreuung: betreuung(c.k.db, c.b, id) }));
-      return { status: 200, body: { azubis } };
+      // Zuweisung beendet: Von diesen Azubis bleiben nur die Berichte aus der eigenen Zeit – deshalb nur Name und letzter Tag
+      const fruehere = fruehereAzubis(c.k.db, c.b, tag).map((a) => ({ id: a.id, anzeigename: holeBenutzer(c.k.db, a.id)!.anzeigename, bis: a.bis }));
+      return { status: 200, body: { azubis, fruehere } };
     },
   },
 
@@ -926,6 +936,7 @@ async function behandleRoute(k: Kontext, a: Anfrage, angemeldet: { id: number | 
       angemeldet.id = b.id;
       if (route.wer !== 'alle' && !route.wer.includes(b.rolle)) throw new Fehler(403, 'Dafür fehlt die Berechtigung', 'rolle');
       if (b.passwort_wechsel === 1 && !route.trotzWechsel) throw new Fehler(403, 'Bitte zuerst das Passwort ändern', 'passwort_wechsel');
+      if (route.jeKonto && zuVieleVersuche(k, `konto ${b.id} ${route.m} ${route.p}`, route.jeKonto)) throw new Fehler(429, 'Das war zu oft hintereinander – bitte in einer Viertelstunde noch einmal versuchen');
     }
     const antwort = await route.h({ k, a, b: b as BenutzerZeile, token, p });
     // mit jeder Antwort erfährt die Oberfläche, wann die Sitzung endet – so kann sie vorher warnen

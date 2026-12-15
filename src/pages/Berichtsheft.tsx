@@ -89,7 +89,12 @@ export function Berichtsheft({ azubiId }: { azubiId: number }) {
     <>
       {!daten.eigenes && <ZurueckZuAzubis id={azubiId} />}
       <h1>Berichtsheft{daten.eigenes ? '' : ` von ${daten.azubi.anzeigename}`}</h1>
-      {!daten.eigenes && <AzubiReiter id={azubiId} name={daten.azubi.anzeigename} />}
+      {!daten.eigenes && !daten.nurBerichte && <AzubiReiter id={azubiId} name={daten.azubi.anzeigename} />}
+      {daten.nurBerichte && (
+        <p className="hinweis" role="note">
+          <strong>Deine Zuweisung ist beendet.</strong> Du siehst hier noch die Berichte der Wochen aus deiner Zeit und kannst sie abzeichnen. Profil, Ausbildungsplan, Urlaub und spätere Berichte siehst du nicht mehr.
+        </p>
+      )}
       <p className="leise">
         {daten.eigenes
           ? 'Für jede Woche deiner Ausbildung schreibst du einen Bericht (Ausbildungsnachweis): Was hast du gemacht, und wie viele Stunden?'
@@ -298,7 +303,7 @@ export function BerichteDruck({ azubiId }: { azubiId: number }) {
   return (
     <>
       <div className="nicht-drucken">
-        <Pfad schritte={daten.eigenes ? [{ zu: '/berichtsheft', text: 'Berichtsheft' }] : [{ zu: '/azubis', text: 'Azubis' }, { zu: `/azubis/${azubiId}`, text: daten.azubi.anzeigename }, { zu: berichtsheftPfad(azubiId, false), text: 'Berichtsheft' }]} />
+        <Pfad schritte={daten.eigenes ? [{ zu: '/berichtsheft', text: 'Berichtsheft' }] : [{ zu: '/azubis', text: 'Azubis' }, ...(daten.nurBerichte ? [] : [{ zu: `/azubis/${azubiId}`, text: daten.azubi.anzeigename }]), { zu: berichtsheftPfad(azubiId, false), text: daten.nurBerichte ? `Berichtsheft von ${daten.azubi.anzeigename}` : 'Berichtsheft' }]} />
         <h1>Berichtsheft drucken oder als PDF herunterladen</h1>
         <p className="leise">
           {daten.azubi.anzeigename} · Aus den gewählten Berichten wird ein Dokument: {deckblatt ? 'ein Deckblatt, dann ' : ''}jede Woche auf einer eigenen Seite. Einen einzelnen Bericht bekommst du auf der Seite des Berichts über „Als PDF herunterladen“.

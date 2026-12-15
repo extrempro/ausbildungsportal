@@ -196,6 +196,8 @@ export const ABO_ROUTEN: Route[] = [
     m: 'POST',
     p: '/api/ich/kalender',
     wer: ROLLEN,
+    // jeder neue Link steht im Protokoll
+    jeKonto: 20,
     h: (c) => {
       const { db } = c.k;
       const gab = !!hole(db, c.b.id);

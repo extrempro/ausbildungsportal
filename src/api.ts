@@ -455,6 +455,8 @@ export interface BerichtInhalt {
 
 export interface Bericht {
   montag: string;
+  /** Zuweisung beendet: nur noch die Berichte aus dem eigenen Zeitraum – keine Seiten des Azubis daneben */
+  nurBerichte?: boolean;
   sonntag: string;
   kw: number;
   jahr: number;
@@ -500,6 +502,8 @@ export interface WocheKurz {
 export interface BerichtListe {
   azubi: { id: number; anzeigename: string };
   eigenes: boolean;
+  /** Zuweisung beendet: nur noch die Berichte aus dem eigenen Zeitraum – keine Seiten des Azubis daneben */
+  nurBerichte?: boolean;
   beginnFehlt: boolean;
   soll: number;
   wochen: WocheKurz[];

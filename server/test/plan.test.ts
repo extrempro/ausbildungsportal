@@ -129,12 +129,11 @@ test('Beauftragte: nur zugewiesene Azubis, nur Aufgaben und Notizen, nur solange
   assert.equal((await ruf(w.u, 'PUT', pfad(eigene), { cookies, body: { ...EINSATZ } })).status, 403, 'Aufgabe lässt sich nicht zum Einsatz machen');
   assert.equal((await ruf(w.u, 'PUT', pfad(eigene), { cookies, body: { art: 'notiz', von: '2026-11-09', titel: 'Notiz' } })).status, 200);
 
-  // nach dem Ende der Zuweisung: lesen ja, ändern nein
+  // nach dem Ende der Zuweisung: Der Plan ist für die Beauftragte nicht mehr da – weder lesen noch ändern
   w.u.uhr.jetzt = new Date('2027-01-15T09:00:00Z');
-  assert.equal((await ruf(w.u, 'GET', `/api/azubis/${w.azubi.id}/plan`, { cookies: als(w, w.beauftragter) })).status, 200);
-  assert.deepEqual((await plan(w, w.beauftragter)).rechte.arten, []);
-  assert.equal((await lege(w, w.beauftragter, { art: 'aufgabe', von: '2027-01-11', titel: 'x' })).status, 403);
-  assert.equal((await ruf(w.u, 'DELETE', pfad(eigene), { cookies: als(w, w.beauftragter) })).status, 403);
+  assert.equal((await ruf(w.u, 'GET', `/api/azubis/${w.azubi.id}/plan`, { cookies: als(w, w.beauftragter) })).status, 404);
+  assert.equal((await lege(w, w.beauftragter, { art: 'aufgabe', von: '2027-01-11', titel: 'x' })).status, 404);
+  assert.equal((await ruf(w.u, 'DELETE', pfad(eigene), { cookies: als(w, w.beauftragter) })).status, 404);
 });
 
 test('Azubi: eigene Aufgaben und Notizen anlegen und ändern; Geplantes von Ausbilder und Beauftragten nur abhaken', async () => {

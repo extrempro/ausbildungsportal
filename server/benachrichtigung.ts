@@ -4,7 +4,7 @@ import { Fehler, koerper } from './api-basis';
 import type { Kontext, Route } from './api-basis';
 import type { DB } from './db';
 import { heute } from './datum';
-import { sichtbareAzubis } from './rechte';
+import { siehtAktivitaet } from './rechte';
 import { gestalteMail } from './mail-gestalt';
 import type { MailFarbe } from './mail-gestalt';
 import { istMailAdresse, MailFehler } from './smtp';
@@ -16,7 +16,7 @@ import type { BenutzerZeile } from './typen';
  * Benachrichtigungen per Teams und E-Mail – zusätzlich zur Glocke.
  *
  * - Jede Person schaltet sie unter „Konto“ selbst ein, je Bereich und je Weg. Anfangs ist alles aus.
- * - Verschickt wird nur, was die Person auch in der Glocke sieht (dieselbe Prüfung über sichtbareAzubis), nie die eigene Handlung.
+ * - Verschickt wird nur, was die Person auch in der Glocke sieht (dieselbe Prüfung über rechte.ts), nie die eigene Handlung.
  * - Die Nachricht spricht die Person an, an die sie geht, nennt aber keine anderen Namen und keine Inhalte –
  *   nur, was passiert ist, und einen Link ins Portal.
  * - Was kurz nacheinander passiert, geht als eine Nachricht hinaus. Einen Verlauf verschickter Nachrichten gibt es nicht.
@@ -41,11 +41,13 @@ export function stelleEin(db: DB, jetzt: Date, aktivitaetId: number, art: Aktivi
     )
     .all(bereichVon(art)) as unknown as (BenutzerZeile & { w_teams: number; w_mail: number })[];
   const tag = heute(jetzt);
+  // die Woche, um die es geht – nach dem Ende einer Zuweisung zählt nur noch ein Bericht aus dem eigenen Zeitraum
+  const montag = (db.prepare('SELECT montag FROM aktivitaet WHERE id = ?').get(aktivitaetId) as { montag: string | null } | undefined)?.montag ?? null;
   for (const w of waehler) {
     if (w.id === akteurId) continue;
     if (w.rolle === 'beauftragter' && NICHT_FUER_BEAUFTRAGTE.includes(art)) continue;
     // persönliche Einträge gehen nur an die Person selbst; alle anderen an alle, die den Azubi sehen
-    if (PERSOENLICH.includes(art) ? w.id !== azubiId : !sichtbareAzubis(db, w, tag).includes(azubiId)) continue;
+    if (PERSOENLICH.includes(art) ? w.id !== azubiId : !siehtAktivitaet(db, w, azubiId, art, montag, tag)) continue;
     db.prepare('INSERT INTO benachrichtigung_warte (benutzer_id, aktivitaet_id, teams, mail, zeit) VALUES (?, ?, ?, ?, ?)').run(w.id, aktivitaetId, w.w_teams, w.w_mail, jetzt.toISOString());
   }
 }
@@ -306,6 +308,7 @@ export const BENACHRICHTIGUNG_ROUTEN: Route[] = [
     m: 'POST',
     p: '/api/ich/benachrichtigungen/test',
     wer: FACHROLLEN,
+    jeKonto: 5,
     h: async (c) => {
       const weg = koerper(c).weg;
       if (weg !== 'teams' && weg !== 'mail') throw new Fehler(400, 'Ungültige Angabe');
