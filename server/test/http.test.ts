@@ -1,3 +1,4 @@
+import { request as httpRequest } from 'node:http';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import type { Server } from 'node:http';
@@ -145,4 +146,31 @@ test('Cookies mit Namen wie __proto__ oder constructor sind gewöhnliche Namen �
   }
   const ich = await fetch(`${basis}/api/ich`, { headers: { cookie: '__proto__=x' } });
   assert.equal(ich.status, 401);
+});
+
+test('Dateien nimmt der Server nur von angemeldeten Konten an – ohne Sitzung 401, bevor der Körper gelesen wird; zu Großes sofort 413', async () => {
+  // ohne Anmeldung: Antwort kommt, obwohl der angekündigte Körper nie gesendet wird
+  const antwort = await new Promise<{ status: number; text: string }>((ok, fehler) => {
+    const ziel = new URL(`${basis}/api/lernpakete/einreichungen?kennung=x`);
+    const req = httpRequest({ host: ziel.hostname, port: ziel.port, path: ziel.pathname + ziel.search, method: 'POST', headers: { 'Content-Type': 'application/zip', 'Content-Length': 5_000_000, Origin: basis } }, (res) => {
+      let text = '';
+      res.on('data', (d) => (text += d));
+      res.on('end', () => ok({ status: res.statusCode ?? 0, text }));
+    });
+    req.on('error', fehler);
+    req.write('PK'); // nur zwei Byte, der Rest kommt nie
+  });
+  assert.equal(antwort.status, 401);
+  assert.match(antwort.text, /Nicht angemeldet/);
+  // über der Grenze: schon an der Ankündigung abgelehnt
+  const gross = await new Promise<number>((ok, fehler) => {
+    const ziel = new URL(`${basis}/api/ich/theme`);
+    const req = httpRequest({ host: ziel.hostname, port: ziel.port, path: ziel.pathname, method: 'PUT', headers: { 'Content-Type': 'application/json', 'Content-Length': 10_000_000, Origin: basis } }, (res) => {
+      res.resume();
+      res.on('end', () => ok(res.statusCode ?? 0));
+    });
+    req.on('error', fehler);
+    req.write('{');
+  });
+  assert.equal(gross, 413);
 });

@@ -2,14 +2,15 @@ import { Fehler, koerper } from './api-basis';
 import type { Route } from './api-basis';
 import type { DB } from './db';
 import { heute } from './datum';
-import { sichtbareAzubis } from './rechte';
+import { darfBerichtSehen, fruehereAzubis, sichtbareAzubis } from './rechte';
 import type { BenutzerZeile } from './typen';
 import { stelleEin } from './benachrichtigung';
 
 /**
  * Aktivitäten für die Glocke in der Kopfzeile.
  * Gemerkt wird nur „wer hat was für welchen Azubi in welcher Woche getan“ – nie der Inhalt eines Berichts.
- * Wer eine Aktivität sieht, entscheidet allein sichtbareAzubis (rechte.ts); die eigenen Handlungen sieht niemand.
+ * Wer eine Aktivität sieht, entscheidet allein rechte.ts (sichtbareAzubis; nach dem Ende einer Zuweisung nur noch Berichte aus
+ * dem eigenen Zeitraum – siehtAktivitaet); die eigenen Handlungen sieht niemand.
  */
 export type AktivitaetArt =
   | 'plan_neu'
@@ -166,16 +167,21 @@ export interface AktivitaetGruppe {
 
 function sichtbar(db: DB, wer: BenutzerZeile, tag: string): Zeile[] {
   const ids = sichtbareAzubis(db, wer, tag);
+  // nach dem Ende einer Zuweisung: nur noch, was einen Bericht aus dem eigenen Zeitraum betrifft (unten je Woche geprüft)
+  const frueher = fruehereAzubis(db, wer, tag).map((a) => a.id);
   // Einträge zu den sichtbaren Azubis – außer den persönlichen; dazu die persönlichen Einträge für einen selbst
   const ohne = wer.rolle === 'beauftragter' ? `, ${NICHT_FUER_BEAUFTRAGTE_SQL}` : '';
   const zuAzubis = ids.length ? `(a.azubi_id IN (${ids.map(() => '?').join(',')}) AND a.art NOT IN (${PERSOENLICH_SQL}${ohne})) OR ` : '';
-  return db
+  const zuFrueheren = frueher.length ? `(a.azubi_id IN (${frueher.map(() => '?').join(',')}) AND a.art LIKE 'bericht\\_%' ESCAPE '\\' AND a.montag IS NOT NULL) OR ` : '';
+  const zeilen = db
     .prepare(
       `SELECT a.*, b.anzeigename AS azubi_name FROM aktivitaet a JOIN benutzer b ON b.id = a.azubi_id
-        WHERE (${zuAzubis}(a.art IN (${PERSOENLICH_SQL}) AND a.azubi_id = ?)) AND (a.akteur_id IS NULL OR a.akteur_id <> ?)
+        WHERE (${zuAzubis}${zuFrueheren}(a.art IN (${PERSOENLICH_SQL}) AND a.azubi_id = ?)) AND (a.akteur_id IS NULL OR a.akteur_id <> ?)
         ORDER BY a.id DESC LIMIT ?`,
     )
-    .all(...ids, wer.id, wer.id, MAX_GELESEN) as unknown as Zeile[];
+    .all(...ids, ...frueher, wer.id, wer.id, MAX_GELESEN) as unknown as Zeile[];
+  const nurZeitraum = new Set(frueher);
+  return zeilen.filter((z) => !nurZeitraum.has(z.azubi_id) || PERSOENLICH.includes(z.art) || (z.montag !== null && darfBerichtSehen(db, wer, z.azubi_id, z.montag, tag)));
 }
 
 /**

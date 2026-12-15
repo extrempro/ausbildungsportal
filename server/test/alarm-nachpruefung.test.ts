@@ -268,8 +268,11 @@ test('Nachprüfung Protokoll-Leser: eine Flut gewöhnlicher Einträge eines Azub
   const { u, karten } = await mitAlarm();
   const anna = konto(u.db, 'azubi', 'Anna Azubi');
   const c = sitzung(u, anna);
-  // gewöhnliche, nicht begrenzte Route: jeder Aufruf schreibt einen Protokolleintrag
-  for (let i = 0; i < 1200; i++) assert.equal((await ruf(u, 'POST', '/api/ich/kalender', { cookies: c })).status, 200);
+  // der Weg von damals ist je Konto begrenzt: Der Kalender-Link schreibt nicht mehr beliebig viele Einträge
+  for (let i = 0; i < 20; i++) assert.equal((await ruf(u, 'POST', '/api/ich/kalender', { cookies: c })).status, 200);
+  assert.equal((await ruf(u, 'POST', '/api/ich/kalender', { cookies: c })).status, 429);
+  // und selbst eine Flut gewöhnlicher Einträge (hier direkt geschrieben) hält den Alarm nicht auf
+  for (let i = 0; i < 1200; i++) protokolliere(u.db, u.k.jetzt(), 'fach', 'kalender_link_neu', anna);
   assert.equal((await ruf(u, 'POST', '/api/auth/lokal', { body: { benutzername: 'chef', passwort: 'Start-Passwort-2026!' } })).status, 200);
   pruefeProtokoll(u.k); // ein Lauf = eine Minute
   await warte();

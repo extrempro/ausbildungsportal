@@ -7,6 +7,7 @@ import type { Logos } from '../api';
 import { DateiAblage } from '../dateiAblage';
 import { HandbuchLink } from '../handbuchLink';
 import { TeamsApp } from '../teamsApp';
+import { Personalstelle } from '../personalstelle';
 
 const MAX = 150 * 1024;
 type Schema = 'hell' | 'dunkel';
@@ -80,7 +81,7 @@ function LogoFeld({ schema, logo, ersatz, onGeaendert }: { schema: Schema; logo:
   );
 }
 
-/** Logo des Betriebs, Begleiter und Teams-App – nur für den Super-Admin. Logo je eines für die helle und die dunkle Darstellung. */
+/** Logo des Betriebs, Begleiter, Mail-Adresse der Personalstelle und Teams-App – nur für den Super-Admin. Logo je eines für die helle und die dunkle Darstellung. */
 export function Erscheinungsbild({ logos, onGeaendert }: { logos: Logos; onGeaendert: (l: Logos) => void }) {
   return (
     <>
@@ -94,6 +95,7 @@ export function Erscheinungsbild({ logos, onGeaendert }: { logos: Logos; onGeaen
       <LogoFeld schema="dunkel" logo={logos.logoDunkel} ersatz={logos.logo} onGeaendert={onGeaendert} />
       <BegleiterSchalter />
       <VaultSchalter />
+      <Personalstelle />
       <TeamsApp />
     </>
   );

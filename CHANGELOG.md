@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Bildschirmfotos neu (Version 0.97.0).
 - Weitere Dateien gelten als sicherheitskritisch: `.gitattributes`, `tsconfig.json` und weitere Konfigurationsdateien von Trivy und Opengrep.
 - E2E-Test des Memory-Spiels stabil: Ist das letzte Paar gefunden, verschwindet im Duell das Feld – der Test wartet dann nicht mehr auf Karten, die es nicht mehr gibt (auch wenn schon beim ersten Aufdecken alle Paare nebeneinanderliegen).
 - Neue Dokumente: [Datenschutz](docs/datenschutz.md) (Daten, Zweck, Speicherdauer, offene Punkte) und [technische Entscheidungen](docs/entscheidungen.md).
@@ -12,6 +13,20 @@
 - Commits nach Conventional Commits, Branch-Namen nach Art der Änderung.
 - Neue Ausnahme-Kommentare für Scanner im Code (z. B. `nosemgrep`, `gitleaks:allow`, `@ts-ignore`) brauchen wie sicherheitskritische Pfade eine Nachprüfung; die CI meldet sie.
 - Weitere Pfade gelten als sicherheitskritisch (Änderungen brauchen eine Nachprüfung): die Ausnahmen der Scanner, `.dockerignore`, `.gitignore`, `scripts/`, `import/`, `docker-compose.build.yml` und die Rechte-Tests.
+
+## [0.97.0] – 2026-12-15
+
+### Geändert
+
+- **Ausbildungsbeauftragte und Vertretungen nach dem Ende der Zuweisung:** Du siehst einen Azubi, solange die Zuweisung läuft. Danach steht er unter „Azubis“ bei „Frühere Azubis“: Du liest noch die Berichte der Wochen aus deiner Zeit und zeichnest sie ab – auch wenn der letzte Bericht erst später eingereicht wird. Profil, Ausbildungsplan, Urlaub und spätere Berichte siehst du nicht mehr.
+- **Verknüpfung mit Microsoft:** „Verknüpfung lösen“ gibt es bei allen Konten nur noch beim Super-Admin. Ausbilder korrigieren den Anmeldenamen eines eigenen Azubis weiterhin selbst, solange sich der Azubi noch nie angemeldet hat.
+- **Mail-Adresse der Personalstelle:** Die Adresse trägt jetzt der Super-Admin unter „Erscheinungsbild“ ein. Ausbilder sehen sie in den Stammdaten, tragen dort die Anrede ein und senden die Testmail. Jede Änderung steht mit alter und neuer Adresse im Protokoll.
+- **Anmeldung:** Wer sich im selben Browser neu anmeldet, beendet damit die vorige Sitzung.
+- **Schutz vor zu vielen Aufrufen:** Testmail, Test-Benachrichtigung, die Suche in Microsoft, „Mail an die Personalstelle senden“ und ein neuer Kalender-Link lassen sich je Konto nur noch begrenzt oft in einer Viertelstunde auslösen. Danach steht dort, dass es zu oft war.
+
+### Behoben
+
+- **Sicherheit:** Ergebnisse der vollständigen Sicherheitsprüfung nach OWASP ASVS 5.0 – Einzelheiten in [docs/sicherheit.md](docs/sicherheit.md). Unter anderem: Fotos und Dateien an Berichten merkt sich der Browser nicht mehr, große Uploads ohne Anmeldung werden sofort abgewiesen, und wer beim Ändern des Passworts mehrfach das bisherige Passwort falsch angibt, wird abgemeldet.
 
 ## [0.96.0] – 2026-12-14
 

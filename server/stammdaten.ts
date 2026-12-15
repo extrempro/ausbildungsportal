@@ -333,14 +333,14 @@ export const STAMMDATEN_ROUTEN: Route[] = [
         name: text(body.name, 150, 'Name des Betriebs', false),
         anschrift: text(String(body.anschrift ?? '').replace(/\r?\n/g, ', '), 300, 'Anschrift', false),
         bundesland: bundesland(body.bundesland, false),
-        personalMail: text(body.personalMail, 200, 'Mail-Adresse der Personalstelle', false),
+        // die Adresse ändert nur der Super-Admin (PUT /api/personalstelle) – hier bleibt sie, wie sie ist
+        personalMail: leseBetrieb(c.k.db).personalMail,
         // eine Zeile, ohne das Komma am Ende – das setzt die Mail selbst
         // fehlt die Angabe (ältere Oberfläche), bleibt die Form, wie sie ist
         berichtForm: body.berichtForm === undefined ? leseBetrieb(c.k.db).berichtForm : body.berichtForm === 'tag' ? 'tag' : body.berichtForm === 'woche' ? 'woche' : ungueltigeForm(),
         personalAnrede: text(String(body.personalAnrede ?? '').replace(/[\r\n]+/g, ' ').replace(/[\s,;:.!]+$/, ''), 80, 'Anrede der Personalstelle', false),
       };
-      // eine einzelne Adresse – keine Liste, keine Zeilenumbrüche (die kämen sonst in den Kopf der Mail)
-      if (neu.personalMail && !/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]{2,}$/.test(neu.personalMail)) throw new Fehler(400, 'Die Mail-Adresse der Personalstelle ist ungültig – bitte genau eine Adresse eintragen');
+      if (body.personalMail !== undefined && String(body.personalMail).trim() !== neu.personalMail) throw new Fehler(403, 'Die Mail-Adresse der Personalstelle ändert nur der Super-Admin');
       const setze = c.k.db.prepare('INSERT INTO einstellungen (schluessel, wert) VALUES (?, ?) ON CONFLICT(schluessel) DO UPDATE SET wert = excluded.wert');
       setze.run('betrieb_name', neu.name);
       setze.run('betrieb_anschrift', neu.anschrift);
@@ -350,6 +350,26 @@ export const STAMMDATEN_ROUTEN: Route[] = [
       setze.run('betrieb_bericht_form', neu.berichtForm);
       protokolliere(c.k.db, c.k.jetzt(), 'fach', 'stammdaten_geaendert', c.b, null, 'Betrieb');
       return { status: 200, body: { betrieb: neu } };
+    },
+  },
+
+  // Mail-Adresse der Personalstelle: Dorthin gehen die Urlaubsmails aller Azubis (Name und Zeitraum). Wer sie ändert, lenkt
+  // diese Mails um – deshalb nur der Super-Admin, mit altem und neuem Wert im Protokoll. Ausbilder sehen sie in den Stammdaten.
+  { m: 'GET', p: '/api/personalstelle', wer: ['admin'], h: (c) => ({ status: 200, body: { mail: leseBetrieb(c.k.db).personalMail } }) },
+  {
+    m: 'PUT',
+    p: '/api/personalstelle',
+    wer: ['admin'],
+    h: (c) => {
+      const mail = text(koerper(c).mail, 200, 'Mail-Adresse der Personalstelle', false);
+      // eine einzelne Adresse – keine Liste, keine Zeilenumbrüche (die kämen sonst in den Kopf der Mail)
+      if (mail && !/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]{2,}$/.test(mail)) throw new Fehler(400, 'Die Mail-Adresse der Personalstelle ist ungültig – bitte genau eine Adresse eintragen');
+      const alt = leseBetrieb(c.k.db).personalMail;
+      if (alt !== mail) {
+        c.k.db.prepare("INSERT INTO einstellungen (schluessel, wert) VALUES ('betrieb_personal_mail', ?) ON CONFLICT(schluessel) DO UPDATE SET wert = excluded.wert").run(mail);
+        protokolliere(c.k.db, c.k.jetzt(), 'konto', 'personalmail_geaendert', c.b, null, `${alt || '(leer)'} → ${mail || '(leer)'}`);
+      }
+      return { status: 200, body: { mail } };
     },
   },
 

@@ -1,9 +1,9 @@
 import { Fehler, idAus } from './api-basis';
 import type { Ctx, Route } from './api-basis';
-import { eigenerAzubi, formVon, holeBericht, montagAus, sichtbar } from './berichte';
+import { azubiFuerBerichte, eigenerAzubi, formVon, holeBericht, montagAus, sichtbar } from './berichte';
 import type { DB } from './db';
 import { gueltigesDatum, plusTage } from './kalender';
-import { FACH, sichtbarerAzubi } from './stammdaten';
+import { FACH } from './stammdaten';
 
 /**
  * Anhänge an Berichten: Fotos und Dateien zu dem, was der Azubi gemacht hat.
@@ -146,15 +146,15 @@ export const ANHANG_ROUTEN: Route[] = [
     p: '/api/azubis/:id/berichte/:montag/anhaenge/:anhang',
     wer: FACH,
     h: (c) => {
-      const azubi = sichtbarerAzubi(c);
       const montag = montagAus(c);
+      const { azubi } = azubiFuerBerichte(c, montag);
       // wer den Bericht nicht sieht (Entwurf eines anderen), sieht auch seine Anhänge nicht
       if (!sichtbar(holeBericht(c.k.db, azubi.id, montag), c.b.rolle === 'azubi' && c.b.id === azubi.id)) throw new Fehler(404, 'Nicht gefunden');
       const z = c.k.db.prepare('SELECT name, typ, daten FROM bericht_anhang WHERE id = ? AND azubi_id = ? AND montag = ?').get(idAus(c.p.anhang), azubi.id, montag) as { name: string; typ: string; daten: Uint8Array } | undefined;
       if (!z) throw new Fehler(404, 'Nicht gefunden');
       const inhalt = Buffer.from(z.daten);
       // Bilder zeigt der Browser an; alles andere wird heruntergeladen und nie im Portal geöffnet
-      return TYPEN.find((t) => t.typ === z.typ)?.vorschau ? { status: 200, bild: { typ: z.typ, inhalt } } : { status: 200, datei: { typ: z.typ, inhalt, dateiname: z.name } };
+      return TYPEN.find((t) => t.typ === z.typ)?.vorschau ? { status: 200, bild: { typ: z.typ, inhalt, vertraulich: true } } : { status: 200, datei: { typ: z.typ, inhalt, dateiname: z.name } };
     },
   },
   {

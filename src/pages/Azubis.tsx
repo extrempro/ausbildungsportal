@@ -7,11 +7,19 @@ import { HandbuchLink } from '../handbuchLink';
 
 export function Azubis({ ich }: { ich: Konto }) {
   const [azubis, setAzubis] = useState<AzubiKurz[] | null>(null);
+  // Zuweisung beendet: nur noch die Berichte aus der eigenen Zeit
+  const [fruehere, setFruehere] = useState<{ id: number; anzeigename: string; bis: string }[]>([]);
   const [fehler, setFehler] = useState('');
   const [suche, setSuche] = useState('');
 
   useEffect(() => {
-    api<{ azubis: AzubiKurz[] }>('GET', '/api/azubis').then((r) => setAzubis(r.azubis), (e: Error) => setFehler(e.message));
+    api<{ azubis: AzubiKurz[]; fruehere?: { id: number; anzeigename: string; bis: string }[] }>('GET', '/api/azubis').then(
+      (r) => {
+        setAzubis(r.azubis);
+        setFruehere(r.fruehere ?? []);
+      },
+      (e: Error) => setFehler(e.message),
+    );
   }, []);
 
   const wort = suche.trim().toLowerCase();
@@ -37,6 +45,8 @@ export function Azubis({ ich }: { ich: Konto }) {
             <>
               {ich.alleAzubis ? 'Noch keine Azubis.' : 'Du bist noch für keinen Azubi zuständig.'} Unter <Link zu="/verwaltung/konten">Konten</Link> lassen sich Azubis anlegen.
             </>
+          ) : fruehere.length > 0 ? (
+            'Dir ist gerade kein Azubi zugewiesen.'
           ) : (
             'Dir ist noch kein Azubi zugewiesen.'
           )}
@@ -61,6 +71,19 @@ export function Azubis({ ich }: { ich: Konto }) {
         </ul>
       )}
       {azubis && azubis.length > 0 && sichtbar.length === 0 && <p className="karte leise">Kein Azubi passt zu „{suche}“.</p>}
+      {fruehere.length > 0 && (
+        <section className="karte">
+          <h2>Frühere Azubis</h2>
+          <p className="leise">Deine Zuweisung ist beendet. Du siehst noch die Berichte der Wochen aus deiner Zeit und kannst sie abzeichnen – sonst nichts mehr von diesen Azubis.</p>
+          <ul className="liste">
+            {fruehere.map((a) => (
+              <li key={a.id}>
+                <Link zu={`/azubis/${a.id}/berichtsheft`}>Berichtsheft von {a.anzeigename}</Link> <span className="leise klein">zugewiesen bis {a.bis.split('-').reverse().join('.')}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }

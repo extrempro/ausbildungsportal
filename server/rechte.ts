@@ -74,14 +74,17 @@ export function darfKontoVerwalten(db: DB, wer: Wer, ziel: Pick<BenutzerZeile, '
 }
 
 /**
- * Darf die Bindung an Microsoft ändern – die Verknüpfung lösen oder vor der ersten Anmeldung den Anmeldenamen ändern.
- * Wer das darf, entscheidet, welches Microsoft-Konto beim nächsten Anmelden dieses Konto bekommt. Bei Azubis darf es der
- * zuständige Ausbilder (er sieht ihre Daten ohnehin); bei allen anderen Rollen nur der Super-Admin – sonst könnte ein
- * Ausbilder mit einem zweiten Microsoft-Konto das Konto einer Beauftragten übernehmen und deren Azubis sehen (P13).
+ * Darf die Bindung an Microsoft ändern – die Verknüpfung lösen oder den Anmeldenamen eines noch nicht verknüpften Kontos ändern.
+ * Wer das darf, entscheidet, welches Microsoft-Konto beim nächsten Anmelden dieses Konto bekommt – und käme so in das Konto.
+ * Deshalb der Super-Admin: Ein Ausbilder könnte sonst mit einem zweiten Microsoft-Konto das Konto einer Beauftragten
+ * übernehmen und deren Azubis sehen, oder das eines Azubis und dort lesen, was nur dem Azubi gehört (Lernstand, Planer, Begleiter,
+ * private Termine, Entwürfe).
+ * Einzige Ausnahme: Bei einem eigenen Azubi, der sich noch nie angemeldet hat, korrigiert der Ausbilder einen Tippfehler im
+ * Anmeldenamen selbst – in dem Konto steht dann noch nichts, was dem Azubi gehört.
  */
-export function darfMicrosoftBindungAendern(db: DB, wer: Wer, ziel: Pick<BenutzerZeile, 'id' | 'rolle'>): boolean {
+export function darfMicrosoftBindungAendern(db: DB, wer: Wer, ziel: Pick<BenutzerZeile, 'id' | 'rolle' | 'entra_oid' | 'letzte_anmeldung'>): boolean {
   if (wer.rolle === 'admin') return true;
-  return ziel.rolle === 'azubi' && darfKontoVerwalten(db, wer, ziel);
+  return ziel.rolle === 'azubi' && !ziel.entra_oid && !ziel.letzte_anmeldung && darfKontoVerwalten(db, wer, ziel);
 }
 
 /** Darf das Konto löschen: Super-Admin alle, Ausbilder die Konten, die sie verwalten dürfen. */
@@ -90,14 +93,53 @@ export function darfKontoLoeschen(db: DB, wer: Wer, ziel: Pick<BenutzerZeile, 'i
 }
 
 /**
- * Darf Plan und Berichte dieses Azubis sehen.
+ * Darf diesen Azubi sehen – Profil, Plan, Urlaub, Berichte, Glocke.
  * Azubi: nur sich selbst. Ausbilder: eigene (siehe oben) und – als Vertretung – zugewiesene.
- * Beauftragte: zugewiesene, ab Beginn der Zuweisung (auch danach – abgezeichnete Wochen bleiben einsehbar). Super-Admin: nie.
+ * Beauftragte: zugewiesene, solange die Zuweisung läuft. Super-Admin: nie.
+ * Nach dem Ende der Zuweisung bleiben allein die Berichte der Wochen dieses Zeitraums einsehbar (darfBerichtSehen).
  */
 export function darfAzubiSehen(db: DB, wer: Wer, azubiId: number, heute: string): boolean {
   if (!Number.isInteger(azubiId) || !istAzubi(db, azubiId)) return false;
   if (wer.rolle === 'azubi') return wer.id === azubiId;
-  return istEigener(db, wer, azubiId) || zugewiesen(db, wer, azubiId, heute, null);
+  return istEigener(db, wer, azubiId) || zugewiesen(db, wer, azubiId, heute, heute);
+}
+
+/** Der frühere von zwei Tagen (JJJJ-MM-TT). */
+const frueher = (a: string, b: string) => (a < b ? a : b);
+
+/**
+ * Darf den Bericht der Woche (montag) lesen: wer den Azubi sieht, jeden. Beauftragte und vertretende Ausbilder nach dem
+ * Ende ihrer Zuweisung nur noch die Wochen, die in ihrem Zeitraum lagen – dieselben, die sie abzeichnen dürfen.
+ */
+export function darfBerichtSehen(db: DB, wer: Wer, azubiId: number, montag: string, heute: string): boolean {
+  if (darfAzubiSehen(db, wer, azubiId, heute)) return true;
+  if (!Number.isInteger(azubiId) || !istAzubi(db, azubiId) || !/^\d{4}-\d{2}-\d{2}$/.test(montag)) return false;
+  return zugewiesen(db, wer, azubiId, frueher(plusTage(montag, 6), heute), montag);
+}
+
+/**
+ * Azubis, die das Konto nicht mehr sieht, bei denen es aber eine beendete Zuweisung hat – mit dem letzten Tag der Zuweisung.
+ * Von ihnen bleiben nur die Berichte aus dieser Zeit (darfBerichtSehen).
+ */
+export function fruehereAzubis(db: DB, wer: Wer, heute: string): { id: number; bis: string }[] {
+  if (wer.rolle !== 'beauftragter' && wer.rolle !== 'ausbilder') return [];
+  const sichtbar = new Set(sichtbareAzubis(db, wer, heute));
+  const zeilen = db
+    .prepare(
+      `SELECT z.azubi_id AS id, MAX(z.bis) AS bis FROM zuweisung z JOIN benutzer b ON b.id = z.azubi_id AND b.rolle = 'azubi'
+        WHERE z.beauftragter_id = ? AND z.bis IS NOT NULL AND z.bis < ? GROUP BY z.azubi_id ORDER BY b.anzeigename`,
+    )
+    .all(wer.id, heute) as unknown as { id: number; bis: string }[];
+  return zeilen.filter((z) => !sichtbar.has(z.id)).map((z) => ({ id: z.id, bis: z.bis }));
+}
+
+/**
+ * Sieht das Konto diese Aktivität (Glocke, Teams, E-Mail)? Wer den Azubi sieht: ja. Nach dem Ende einer Zuweisung nur noch,
+ * was einen Bericht aus dem eigenen Zeitraum betrifft – sonst erführe niemand, dass die letzte Woche eingereicht wurde.
+ */
+export function siehtAktivitaet(db: DB, wer: Wer, azubiId: number, art: string, montag: string | null, heute: string): boolean {
+  if (sichtbareAzubis(db, wer, heute).includes(azubiId)) return true;
+  return art.startsWith('bericht_') && montag !== null && wer.rolle !== 'azubi' && darfBerichtSehen(db, wer, azubiId, montag, heute);
 }
 
 /** Darf Azubi-Stammdaten, Plan und Zuweisungen dieses Azubis bearbeiten (volle Rechte). */
@@ -155,7 +197,7 @@ export function darfPlanEintragAendern(db: DB, wer: Wer, eintrag: { azubi_id: nu
   return wer.rolle !== 'azubi' || eintrag.erstellt_von === wer.id;
 }
 
-/** IDs aller Azubis, die das Konto sehen darf. */
+/** IDs aller Azubis, die das Konto sehen darf – Zuweisungen zählen nur, solange sie laufen. */
 export function sichtbareAzubis(db: DB, wer: Wer, heute: string): number[] {
   let zeilen: { id: number }[] = [];
   if (wer.rolle === 'ausbilder' && hatGesamtsicht(db, wer)) {
@@ -169,10 +211,10 @@ export function sichtbareAzubis(db: DB, wer: Wer, heute: string): number[] {
            LEFT JOIN benutzer a ON a.id = p.ausbilder_id AND a.rolle = 'ausbilder' AND a.status = 'aktiv'
           WHERE b.rolle = 'azubi'
             AND ((? = 'ausbilder' AND (a.id IS NULL OR a.id = ?))
-              OR EXISTS (SELECT 1 FROM zuweisung z WHERE z.azubi_id = b.id AND z.beauftragter_id = ? AND (z.von IS NULL OR z.von <= ?)))
+              OR EXISTS (SELECT 1 FROM zuweisung z WHERE z.azubi_id = b.id AND z.beauftragter_id = ? AND (z.von IS NULL OR z.von <= ?) AND (z.bis IS NULL OR z.bis >= ?)))
           ORDER BY b.anzeigename`,
       )
-      .all(wer.rolle, wer.id, wer.id, heute) as unknown as { id: number }[];
+      .all(wer.rolle, wer.id, wer.id, heute, heute) as unknown as { id: number }[];
   } else if (wer.rolle === 'azubi') {
     zeilen = [{ id: wer.id }];
   }
