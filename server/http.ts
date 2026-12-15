@@ -58,17 +58,18 @@ function sicherheitsHeader(k: Kontext): Record<string, string> {
 }
 
 function cookiesAus(header: string | undefined): Record<string, string> {
-  // ohne Prototyp: Namen wie „__proto__“ oder „constructor“ aus dem Header sind gewöhnliche Schlüssel
-  const r: Record<string, string> = Object.create(null) as Record<string, string>;
+  // erst in eine Map – kein Name aus dem Header wird je als Eigenschaft geschrieben
+  const paare = new Map<string, string>();
   for (const teil of (header ?? '').split(';')) {
     const i = teil.indexOf('=');
     if (i <= 0) continue;
     const name = teil.slice(0, i).trim();
     // solche Namen braucht kein Cookie des Portals – sie werden gar nicht erst übernommen
     if (name === '__proto__' || name === 'constructor' || name === 'prototype') continue;
-    r[name] = teil.slice(i + 1).trim();
+    paare.set(name, teil.slice(i + 1).trim());
   }
-  return r;
+  // ohne Prototyp: Namen wie „toString“ aus dem Header sind gewöhnliche Schlüssel
+  return Object.assign(Object.create(null) as Record<string, string>, Object.fromEntries(paare));
 }
 
 function clientIp(k: Kontext, req: IncomingMessage): string {
