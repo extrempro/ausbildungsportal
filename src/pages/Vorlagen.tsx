@@ -366,24 +366,30 @@ export function Vorlagen() {
         <a className="knopf" href="#neue-vorlage">
           Neuer Baustein
         </a>
-        <button type="button" className="knopf schlicht" disabled={d.vorlagen.length === 0} onClick={() => ladeHerunter('planbausteine.json', alsDatei(d.vorlagen, d.berufe))}>
-          Alle exportieren
-        </button>
       </div>
-      <p className="leise klein">
-        Exportieren speichert Bausteine als Datei – zur Sicherung oder um sie in ein anderes Ausbildungsportal zu übernehmen. Importieren legt die Bausteine aus einer solchen Datei zusätzlich an; vorhandene werden nie überschrieben. Die Datei enthält keine Daten von Azubis. <HandbuchLink kapitel="import">Aufbau der Datei für den Import</HandbuchLink>
-      </p>
-      <DateiAblage
-        accept="application/json,.json"
-        typen="JSON (eine exportierte Datei mit Bausteinen)"
-        maxBytes={MAX_DATEI}
-        titel="Datei mit Bausteinen hierher ziehen"
-        knopf="Bausteine importieren"
-        hinweis="JSON-Datei aus „Alle exportieren“ · höchstens 1 MB"
-        kompakt
-        beschaeftigt={importiert}
-        onDateien={([f]) => void importiere(f)}
-      />
+      {/* Sichern und Übernehmen braucht man selten – eingeklappt, damit die Bausteine gleich darunter stehen */}
+      <details className="klapp vorlage-datei">
+        <summary>Exportieren und importieren</summary>
+        <p className="aktionen links">
+          <button type="button" className="knopf schlicht" disabled={d.vorlagen.length === 0} onClick={() => ladeHerunter('planbausteine.json', alsDatei(d.vorlagen, d.berufe))}>
+            Alle exportieren
+          </button>
+        </p>
+        <p className="leise klein">
+          Exportieren speichert Bausteine als Datei – zur Sicherung oder um sie in ein anderes Ausbildungsportal zu übernehmen. Importieren legt die Bausteine aus einer solchen Datei zusätzlich an; vorhandene werden nie überschrieben. Die Datei enthält keine Daten von Azubis. <HandbuchLink kapitel="import">Aufbau der Datei für den Import</HandbuchLink>
+        </p>
+        <DateiAblage
+          accept="application/json,.json"
+          typen="JSON (eine exportierte Datei mit Bausteinen)"
+          maxBytes={MAX_DATEI}
+          titel="Datei mit Bausteinen hierher ziehen"
+          knopf="Bausteine importieren"
+          hinweis="JSON-Datei aus „Alle exportieren“ · höchstens 1 MB"
+          kompakt
+          beschaeftigt={importiert}
+          onDateien={([f]) => void importiere(f)}
+        />
+      </details>
       {meldung && (
         <p className={`hinweis ${meldung.fehler ? 'fehler' : 'gut'}`} role={meldung.fehler ? 'alert' : 'status'}>
           {meldung.text}
@@ -391,7 +397,7 @@ export function Vorlagen() {
       )}
 
       <h2>Vorhandene Bausteine ({d.vorlagen.length})</h2>
-      {d.vorlagen.length === 0 && <p className="karte leise">Noch kein Baustein. Lege unten den ersten an oder importiere eine Datei.</p>}
+      {d.vorlagen.length === 0 && <p className="karte leise">Noch kein Baustein. Lege unten den ersten an – oder importiere eine Datei über „Exportieren und importieren“.</p>}
       {d.vorlagen.map((v) => {
         const ende = letzteWoche(v.eintraege);
         return (

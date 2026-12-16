@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { ANNA, HANDY, inTagen, mitFoto, montagVon, oeffne, PC, PETRA, startePortal, text, ueberlauf } from './hilfe';
+import { ADMIN, ANNA, HANDY, inTagen, mitFoto, montagVon, oeffne, PC, PETRA, startePortal, text, ueberlauf } from './hilfe';
 import type { Grunddaten, Portal } from './hilfe';
 
 /** Kürzere Seiten: Der Plan zeigt das laufende Jahr ab dieser Woche, Dringendes steht oben; Stammdaten in Reitern. */
@@ -96,6 +96,60 @@ test(
     await s.locator('main h2:has-text("Lerninhalte")').first().waitFor();
     await oeffne(s, p.url, '/verwaltung/stammdaten/gibtsnicht');
     assert.match(await text(s, 'main h1'), /nicht gefunden|gibt es nicht/i);
+    assert.deepEqual(p.probleme, [], 'keine Fehler in der Konsole');
+  }),
+);
+
+test(
+  'Start der Ausbilderin: Kacheln für fehlende und zurückgegebene Berichte; Planbausteine: Export und Import eingeklappt',
+  mitFoto(() => p, 'start-kacheln', async () => {
+    const s = await p.seite(PETRA, PC);
+    await oeffne(s, p.url, '/');
+    const kacheln = await s.locator('.kacheln .kachel .kachel-text').allTextContents();
+    assert.equal(kacheln.length, 4);
+    assert.match(kacheln[2], /^Berichte? fehl/);
+    assert.match(kacheln[3], /zurückgegeben$/);
+    // Anna hat vor 400 Tagen begonnen und noch nichts geschrieben: Die Zahl ist nicht 0 und hebt die Kachel hervor
+    assert.equal(Number(await s.locator('.kacheln .kachel').nth(2).locator('.kachel-wert').textContent()) > 0, true);
+    assert.equal(await s.locator('.kacheln .kachel.warnung').count() >= 1, true);
+
+    await oeffne(s, p.url, '/planung/bausteine');
+    assert.equal(await s.locator('details.vorlage-datei').getAttribute('open'), null);
+    assert.equal(await s.locator('details.vorlage-datei .ablage').isVisible(), false);
+    await s.click('details.vorlage-datei > summary');
+    assert.equal(await s.locator('details.vorlage-datei button:has-text("Alle exportieren")').isVisible(), true);
+    assert.deepEqual(p.probleme, [], 'keine Fehler in der Konsole');
+  }),
+);
+
+test(
+  'Protokoll: suchen, nach Ereignis eingrenzen, „Weitere anzeigen“',
+  mitFoto(() => p, 'protokoll-filter', async () => {
+    // genug Einträge für mehr als eine Portion: Petra ändert die Stammdaten 60-mal
+    const petra = await p.api().als(PETRA);
+    for (let i = 0; i < 60; i++) await petra.ruf('PUT', '/api/stammdaten/betrieb', { name: `Muster GmbH ${i}`, bundesland: 'BB' });
+    const s = await p.seite(ADMIN.name, HANDY);
+    await oeffne(s, p.url, '/verwaltung/protokoll');
+    const zeilen = s.locator('main table tbody tr');
+    assert.equal(await zeilen.count(), 50, 'zuerst 50 Einträge');
+    await s.click('button:has-text("Weitere")');
+    assert.equal((await zeilen.count()) > 50, true);
+    // Suche über Name und Ereignis
+    await s.getByLabel('Suchen').fill('gibt-es-nicht-xyz');
+    assert.match(await text(s, 'main table tbody'), /Kein Eintrag passt/);
+    assert.match(await text(s, 'main p[role=status]'), /^0 Einträge passen/);
+    await s.getByLabel('Suchen').fill('petra');
+    assert.equal((await zeilen.count()) > 0, true);
+    assert.doesNotMatch(await text(s, 'main table tbody'), /Kein Eintrag passt/);
+    // Auswahl nach Ereignis: nur noch dieses
+    await s.getByLabel('Suchen').fill('');
+    const wahl = s.getByLabel('Ereignis');
+    const werte = await wahl.locator('option').evaluateAll((o) => o.map((x) => [(x as HTMLOptionElement).value, x.textContent]));
+    const [wert, name] = werte.find(([w]) => w === 'anmeldung') ?? werte[1];
+    await wahl.selectOption(wert!);
+    const ereignisse = await s.locator('main table tbody tr td[data-label="Ereignis"]').allTextContents();
+    assert.equal(ereignisse.length > 0 && ereignisse.every((e) => e === name), true, ereignisse.slice(0, 3).join());
+    assert.equal(await ueberlauf(s), 0);
     assert.deepEqual(p.probleme, [], 'keine Fehler in der Konsole');
   }),
 );

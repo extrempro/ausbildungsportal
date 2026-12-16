@@ -17,6 +17,11 @@ export function Start({ konto }: { konto: Konto }) {
     if (betreut) api<{ zuTun: number }>('GET', '/api/urlaub').then((r) => setUrlaub(r.zuTun), () => {});
   }, [betreut, konto.rolle, konto.id]);
 
+  // Summen über alle Azubis, die das Konto sieht
+  const fehlend = azubis ? azubis.reduce((n, a) => n + a.berichte.fehlend, 0) : null;
+  const mitFehlenden = azubis ? azubis.filter((a) => a.berichte.fehlend > 0).length : 0;
+  const zurueck = azubis ? azubis.reduce((n, a) => n + a.berichte.zurueck, 0) : null;
+
   return (
     <>
       <h1>Hallo {konto.anzeigename}</h1>
@@ -39,21 +44,22 @@ export function Start({ konto }: { konto: Konto }) {
             <span className="kachel-text">{urlaub === 1 ? 'Urlaubsantrag wartet' : 'Urlaubsanträge warten'}</span>
             <span className="kachel-zusatz">{konto.rolle === 'ausbilder' ? 'auf deine Entscheidung' : 'auf deine Bestätigung'}</span>
           </Link>
-          <Link zu="/azubis" className="kachel">
+          {/* was bei den Azubis liegen geblieben ist – daran lässt sich etwas tun */}
+          <Link zu="/azubis" className={`kachel${fehlend ? ' warnung' : ''}`}>
             <span className="kachel-symbol lila" aria-hidden="true">
               <Icon name="azubis" />
             </span>
-            <span className="kachel-wert">{azubis?.length ?? '–'}</span>
-            <span className="kachel-text">{azubis?.length === 1 ? 'Azubi' : 'Azubis'}</span>
-            <span className="kachel-zusatz">{konto.rolle === 'ausbilder' ? 'im Betrieb' : 'dir zugewiesen'}</span>
+            <span className="kachel-wert">{fehlend ?? '–'}</span>
+            <span className="kachel-text">{fehlend === 1 ? 'Bericht fehlt' : 'Berichte fehlen'}</span>
+            <span className="kachel-zusatz">{azubis === null ? 'für vergangene Wochen' : `für vergangene Wochen · ${mitFehlenden === 1 ? '1 Azubi' : `${mitFehlenden} Azubis`}`}</span>
           </Link>
-          <Link zu="/jahreskalender" className="kachel">
+          <Link zu="/azubis" className={`kachel${zurueck ? ' warnung' : ''}`}>
             <span className="kachel-symbol himmel" aria-hidden="true">
               <Icon name="uebersicht" />
             </span>
-            <span className="kachel-wert">12</span>
-            <span className="kachel-text">Monate im Blick</span>
-            <span className="kachel-zusatz">Jahreskalender: Schule, Einsätze, Urlaub</span>
+            <span className="kachel-wert">{zurueck ?? '–'}</span>
+            <span className="kachel-text">{zurueck === 1 ? 'Bericht zurückgegeben' : 'Berichte zurückgegeben'}</span>
+            <span className="kachel-zusatz">noch nicht überarbeitet</span>
           </Link>
         </div>
       )}

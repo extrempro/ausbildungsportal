@@ -1,6 +1,6 @@
 # Spezifikation Ausbildungsportal
 
-Stand: Version 0.98.0 · 16.12.2026
+Stand: Version 0.99.0 · 16.12.2026
 
 Diese Datei beschreibt in einem Dokument, **was** das Portal kann (Funktionen), **womit** es arbeitet (Datenmodell) und **wo** man es bedient (Screens). Einzelheiten stehen an anderer Stelle:
 
@@ -111,7 +111,7 @@ Eine Installation gehört zu **einem** Ausbildungsbetrieb. Das Portal führt Aus
 - **Erscheinungsbild** (Super-Admin): Logo hell und dunkel, Begleiter-Schalter, Teams-App (Stand, App-ID ändern, App-Paket zum Herunterladen – die Version steigt von selbst, wenn sich der Inhalt ändert –, ein- und ausschalten; mit `TEAMS_APP_ID` in der `.env` übernommen und gesperrt).
 - **Sichtbarkeit nach dem Ende einer Zuweisung:** Beauftragte und vertretende Ausbilder sehen einen Azubi, solange die Zuweisung läuft. Danach bleiben allein die Berichte der Wochen ihres Zeitraums lesbar und abzeichenbar (Liste, Einzelansicht, PDF, Anhänge, Glocke und Benachrichtigungen zu diesen Berichten); der Azubi steht unter „Azubis“ bei „Frühere Azubis“. Profil, Plan, Urlaub, Jahreskalender, Kalender-Abo und spätere Berichte sind nicht mehr erreichbar (404).
 - **Begrenzung je Konto:** Routen, die Mails, Teams-Nachrichten oder Abfragen bei Microsoft auslösen oder einen Protokolleintrag schreiben (Testmail, Test-Benachrichtigung, Suche in Microsoft, Urlaubsmail erneut senden, neuer Kalender-Link), sind je Konto auf 5 bzw. 20 Aufrufe in 15 Minuten begrenzt (`jeKonto`, Antwort 429).
-- **Protokoll** (Super-Admin): Anmeldungen und Änderungen an Konten, Zuweisungen, Stammdaten, Profilen; Löschung nach 90 Tagen.
+- **Protokoll** (Super-Admin): Anmeldungen und Änderungen an Konten, Zuweisungen, Stammdaten, Profilen; Löschung nach 90 Tagen. Die Seite lädt die neuesten 200 Einträge; Suche, Auswahl nach Ereignis und „Weitere anzeigen“ arbeiten im Browser darüber.
 - **Sicherung:** täglich (sieben bleiben), vor jeder Migration und auf Befehl (je zehn bleiben).
 - **Alarm an die IT und Messwerte** (`server/alarm.ts`): Sicherheitsereignisse an Teams-Kanal und Mail der IT (`ALARM_*`), nur Art, Zeit, Anzahl; `GET /metrics` mit `METRIKEN_TOKEN` im Textformat von Prometheus (für Zabbix). Anlässe und Schwellen in `docs/inbetriebnahme.md`.
 - **Ansicht:** „Volle Breite“ in der Kopfzeile auf jeder Seite (ab 1300 px, im Browser gemerkt); Lesemodus im Lernthema, im Handbuch und im Jahreskalender (dort ohne schmalere Seite); Seitenleiste „Inhalt“ einklappbar.
