@@ -21,7 +21,7 @@ test(
   mitFoto(() => p, 'schulbloecke', async () => {
     const s = await p.seite(PETRA, PC);
     // Stammdaten: Klasse bei der Berufsschule anlegen
-    await oeffne(s, p.url, '/verwaltung/stammdaten');
+    await oeffne(s, p.url, '/verwaltung/stammdaten/schulen');
     await s.locator('summary:has-text("Klassen (0)")').click();
     await s.getByLabel('Neue Klasse').fill('FI-25a');
     await s.click('button:has-text("Klasse anlegen")');

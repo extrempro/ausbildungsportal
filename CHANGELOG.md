@@ -14,6 +14,16 @@
 - Neue Ausnahme-Kommentare für Scanner im Code (z. B. `nosemgrep`, `gitleaks:allow`, `@ts-ignore`) brauchen wie sicherheitskritische Pfade eine Nachprüfung; die CI meldet sie.
 - Weitere Pfade gelten als sicherheitskritisch (Änderungen brauchen eine Nachprüfung): die Ausnahmen der Scanner, `.dockerignore`, `.gitignore`, `scripts/`, `import/`, `docker-compose.build.yml` und die Rechte-Tests.
 
+## [0.98.0] – 2026-12-16
+
+### Geändert
+
+- **Berichtsheft:** Zuerst steht „Offen“ – alle Wochen, an denen noch etwas zu tun ist. Abgezeichnete Berichte stehen darunter je Ausbildungsjahr und lassen sich aufklappen; „Alle“ zeigt wie bisher jede Woche. Die Seite ist damit vor allem am Handy viel kürzer.
+- **Ausbildungsplan:** Die Seite zeigt von sich aus das laufende Ausbildungsjahr ab dieser Woche. Andere Jahre und vergangene Wochen klappst du auf. Wer aus der Übersicht oder der Zeitleiste zu einer Woche springt, landet wie bisher dort; beim Drucken steht der ganze Plan da.
+- **Ausbildungsplan für Azubis:** Fehlt ein Bericht oder kam einer zurück, steht das ganz oben und führt in genau diesen Bericht. In der Karte „Diese Woche“ ist „Bericht schreiben“ jetzt der Hauptknopf.
+- **Stammdaten:** Statt einer langen Seite gibt es sechs Reiter – Betrieb, Abteilungen, Ausbildungsberufe, Berufsschulen, Firmentermine, Lerninhalte. Jeder Reiter hat eine eigene Adresse; die Zahl dahinter zeigt, wie viel schon angelegt ist.
+- **Kürzere Einleitungen** auf Ausbildungsplan, Berichtsheft und Stammdaten; das Weitere steht im Handbuch.
+
 ## [0.97.0] – 2026-12-15
 
 ### Geändert

@@ -3,6 +3,7 @@ import { Avatar } from '../avatar';
 import { EintragFelder } from '../eintragFelder';
 import { melde, rueckfrage, useFensterFokus } from '../dialoge';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type React from 'react';
 import type { FormEvent } from 'react';
 import { api, ART_TEXT, berichtsheftPfad, datum, plusTage, STATUS_FARBE, STATUS_TEXT } from '../api';
@@ -420,7 +421,17 @@ function WochenInhalt({ woche, daten, frei, voll, leer, a }: { woche: Woche; dat
   );
 }
 
-function BerichtLink({ basis, montag, status, eigenes }: { basis: string; montag: string; status: BerichtStatus; eigenes: boolean }) {
+/** Was der Azubi am Bericht der laufenden Woche als Nächstes tut – dann ist der Verweis der Hauptknopf der Karte. */
+const BERICHT_TUN: Partial<Record<BerichtStatus, string>> = { fehlt: 'Bericht schreiben', entwurf: 'Bericht weiterschreiben', zurueck: 'Bericht überarbeiten' };
+
+function BerichtLink({ basis, montag, status, eigenes, haupt }: { basis: string; montag: string; status: BerichtStatus; eigenes: boolean; haupt?: boolean }) {
+  if (haupt && eigenes && BERICHT_TUN[status]) {
+    return (
+      <Link zu={`${basis}/${montag}`} className="knopf bericht-haupt">
+        {BERICHT_TUN[status]}
+      </Link>
+    );
+  }
   return (
     <Link zu={`${basis}/${montag}`} className={`pille ${STATUS_FARBE[status]} bericht-link`}>
       {status === 'fehlt' && eigenes ? '+ Bericht schreiben' : `Bericht: ${STATUS_TEXT[status]}`}
@@ -458,6 +469,7 @@ function WochenKarte({ titel, woche, ersatz, gesamt, schule, daten, frei, plant,
       {woche && <WochenInhalt woche={woche} daten={daten} frei={frei} voll leer="Noch nichts eingetragen." a={a} />}
       {woche && (
         <div className="wochenkarte-fuss nicht-drucken">
+          {bericht && daten.eigenes && BERICHT_TUN[bericht] && <BerichtLink basis={basis} montag={woche.montag} status={bericht} eigenes haupt />}
           {plant && (
             <button type="button" className="knopf schlicht" onClick={() => onNeu(woche)}>
               + Eintrag
@@ -471,7 +483,7 @@ function WochenKarte({ titel, woche, ersatz, gesamt, schule, daten, frei, plant,
           <button type="button" className="knopf schlicht" onClick={() => onZeigen(woche.montag)}>
             Im Plan zeigen
           </button>
-          {bericht && <BerichtLink basis={basis} montag={woche.montag} status={bericht} eigenes={daten.eigenes} />}
+          {bericht && !(daten.eigenes && BERICHT_TUN[bericht]) && <BerichtLink basis={basis} montag={woche.montag} status={bericht} eigenes={daten.eigenes} />}
         </div>
       )}
     </section>
@@ -669,6 +681,20 @@ export function PlanSeite({ azubiId }: { azubiId: number }) {
   const [bausteinAb, setBausteinAb] = useState('');
   const [nurBelegt, setNurBelegtRoh] = useState(() => lies('plan-nur-belegt') === '1');
   const [zeigeFrei, setZeigeFreiRoh] = useState(() => lies('plan-ferien') !== '0');
+  // Die Seite zeigt von sich aus nur, was ansteht: das laufende Ausbildungsjahr ab dieser Woche. Andere Jahre und die
+  // vergangenen Wochen klappt man auf (null = noch nichts gewählt: das laufende Jahr ist offen).
+  const [jahreOffen, setJahreOffen] = useState<Set<number> | null>(null);
+  const [frueherOffen, setFrueherOffen] = useState(false);
+  // beim Drucken steht der ganze Plan da
+  useEffect(() => {
+    const alles = () =>
+      flushSync(() => {
+        setJahreOffen(new Set([0, 1, 2, 3, 4, 5]));
+        setFrueherOffen(true);
+      });
+    window.addEventListener('beforeprint', alles);
+    return () => window.removeEventListener('beforeprint', alles);
+  }, []);
   const setNurBelegt = (x: boolean) => {
     setNurBelegtRoh(x);
     merke('plan-nur-belegt', x ? '1' : '0');
@@ -785,6 +811,15 @@ export function PlanSeite({ azubiId }: { azubiId: number }) {
 
   const jahre = new Map<number, Woche[]>();
   for (const w of wochen) jahre.set(w.ausbildungsjahr ?? 0, [...(jahre.get(w.ausbildungsjahr ?? 0) ?? []), w]);
+  // das laufende Jahr; vor Beginn das erste, nach dem Ende das letzte
+  const laufendesJahr = aktuelle ? (aktuelle.ausbildungsjahr ?? 0) : wochen.length && wochen[0].montag > d.heute ? (wochen[0].ausbildungsjahr ?? 0) : (wochen[wochen.length - 1]?.ausbildungsjahr ?? 0);
+  const offeneJahre = jahreOffen ?? new Set([laufendesJahr]);
+  const schalteJahr = (jahr: number) => {
+    const neu = new Set(offeneJahre);
+    if (neu.has(jahr)) neu.delete(jahr);
+    else neu.add(jahr);
+    setJahreOffen(neu);
+  };
 
   const legende = (
     <>
@@ -823,7 +858,14 @@ export function PlanSeite({ azubiId }: { azubiId: number }) {
     setEntwurf(e);
   };
   const zeige = (montag: string) => {
-    if (nurBelegt && !document.getElementById(`kw-${montag}`)) setNurBelegt(false);
+    // die Woche kann in einem eingeklappten Jahr oder unter den vergangenen Wochen liegen – erst aufklappen
+    const ziel = wochen.find((w) => w.montag === montag);
+    if (ziel) {
+      const jahr = ziel.ausbildungsjahr ?? 0;
+      if (!offeneJahre.has(jahr)) setJahreOffen(new Set([...offeneJahre, jahr]));
+      if (jahr === laufendesJahr && dieseWoche && montag < dieseWoche) setFrueherOffen(true);
+    }
+    if (nurBelegt && ziel && !istBelegt(ziel)) setNurBelegt(false);
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         const el = document.getElementById(`kw-${montag}`);
@@ -874,15 +916,26 @@ export function PlanSeite({ azubiId }: { azubiId: number }) {
       {!d.eigenes && <AzubiReiter id={azubiId} name={d.azubi.anzeigename} />}
       <p className="leise">
         {d.beruf ? `${d.beruf} · ` : ''}
-        {d.eigenes
-          ? 'Deine Ausbildung Woche für Woche – Schulblöcke, Einsätze, Aufgaben und Notizen. Du kannst eigene Aufgaben, Notizen und Termine (zum Beispiel eine JAV-Sitzung) eintragen und Aufgaben abhaken. Termine siehst nur du.'
-          : d.rechte.arten.includes('einsatz')
-            ? 'Die Ausbildung Woche für Woche – Schulblöcke, Einsätze, Aufgaben und Notizen. Jeder Eintrag lässt sich über „Bearbeiten“ ändern.'
-            : plant
-              ? 'Du kannst Aufgaben und Notizen anlegen; Schulblöcke und Einsätze plant der Ausbilder.'
-              : 'Nur zur Ansicht.'}{' '}
-        Schule, Einsätze und Prüfungen lassen sich unter <Link zu="/konto">Konto</Link> als Kalender abonnieren. <HandbuchLink kapitel="plan">{d.eigenes ? 'Den Ausbildungsplan lesen' : 'Ausbildungsplan'}</HandbuchLink>
+        {d.eigenes ? 'Deine Ausbildung Woche für Woche. Eigene Termine siehst nur du.' : d.rechte.arten.includes('einsatz') ? 'Die Ausbildung Woche für Woche.' : plant ? 'Du legst Aufgaben und Notizen an; Schulblöcke und Einsätze plant der Ausbilder.' : 'Nur zur Ansicht.'}{' '}
+        <HandbuchLink kapitel="plan">{d.eigenes ? 'Den Ausbildungsplan lesen' : 'Ausbildungsplan'}</HandbuchLink>
       </p>
+      {/* was der Azubi als Nächstes tun muss, steht ganz oben und führt in genau diesen Bericht */}
+      {d.eigenes && berichte && !berichte.beginnFehlt && (zurueck.length > 0 || fehlend.length > 0) && (
+        <div className="plan-dringend nicht-drucken">
+          {zurueck.length > 0 && (
+            <Link zu={`${basis}/${zurueck[zurueck.length - 1].montag}`} className="hinweis plan-dringend-zeile">
+              <strong>{zurueck.length === 1 ? `Bericht KW ${zurueck[0].kw} wurde zurückgegeben` : `${zurueck.length} Berichte wurden zurückgegeben`}</strong>
+              <span>Überarbeiten</span>
+            </Link>
+          )}
+          {fehlend.length > 0 && (
+            <Link zu={`${basis}/${fehlend[fehlend.length - 1].montag}`} className="hinweis fehler plan-dringend-zeile">
+              <strong>{fehlend.length === 1 ? `Bericht für KW ${fehlend[0].kw} fehlt` : `${fehlend.length} Berichte fehlen – der älteste: KW ${fehlend[fehlend.length - 1].kw}/${fehlend[fehlend.length - 1].jahr}`}</strong>
+              <span>Schreiben</span>
+            </Link>
+          )}
+        </div>
+      )}
       <p className="aktionen links nicht-drucken">
         <Link zu={d.eigenes ? '/jahreskalender' : `/jahreskalender/${azubiId}`} className="knopf schlicht">
           Jahreskalender anzeigen
@@ -979,7 +1032,7 @@ export function PlanSeite({ azubiId }: { azubiId: number }) {
               )}
               {berichte && !berichte.beginnFehlt && (
                 <Kennzahl wert={fehlend.length} einheit={fehlend.length === 1 ? 'Bericht fehlt' : 'Berichte fehlen'} text={`${faellig.length - fehlend.length} von ${faellig.length} fälligen Wochen geschrieben`} warnung={fehlend.length > 0}>
-                  {zurueck.length > 0 && (
+                  {zurueck.length > 0 && !d.eigenes && (
                     <span className="kennzahl-warnung klein">
                       {zurueck.length} {zurueck.length === 1 ? 'Bericht wurde' : 'Berichte wurden'} zurückgegeben – bitte überarbeiten
                     </span>
@@ -1111,19 +1164,37 @@ export function PlanSeite({ azubiId }: { azubiId: number }) {
               {zeigeFrei && !d.ferienVorhanden && !d.beginnFehlt && <p className="leise klein">Für das Bundesland der Berufsschule sind keine Schulferien hinterlegt.</p>}
 
               {[...jahre.entries()].map(([jahr, ws]) => {
-                const liste = nurBelegt ? ws.filter(istBelegt) : ws;
+                const belegt = nurBelegt ? ws.filter(istBelegt) : ws;
+                const offenesJahr = offeneJahre.has(jahr);
+                // im laufenden Jahr stehen die vergangenen Wochen hinter einem Knopf
+                const frueher = jahr === laufendesJahr && dieseWoche && !frueherOffen ? belegt.filter((w) => w.montag < dieseWoche).length : 0;
+                const liste = frueher ? belegt.filter((w) => w.montag >= dieseWoche) : belegt;
                 return (
-                  <section key={jahr} className="karte plan-jahr" aria-labelledby={`jahr-${jahr}-titel`}>
+                  <section key={jahr} className={`karte plan-jahr${offenesJahr ? '' : ' zu'}`} aria-labelledby={`jahr-${jahr}-titel`}>
                     <div className="plan-jahr-kopf">
-                      <h2 id={`jahr-${jahr}-titel`}>{jahrTitel(jahr)}</h2>
+                      <h2 id={`jahr-${jahr}-titel`}>
+                        {jahrTitel(jahr)}
+                        {jahr === laufendesJahr && aktuelle ? <span className="pille voll">läuft</span> : null}
+                      </h2>
                       <span className="leise klein">
                         {datum(ws[0].montag)} – {datum(ws[ws.length - 1].sonntag)} · {ws.length} {ws.length === 1 ? 'Woche' : 'Wochen'} · {ws.filter((w) => schule.has(w.montag)).length} in der Schule
                       </span>
+                      <button type="button" className="knopf schlicht klein nicht-drucken plan-jahr-schalter" aria-expanded={offenesJahr} aria-controls={`jahr-${jahr}-wochen`} onClick={() => schalteJahr(jahr)}>
+                        {offenesJahr ? 'Einklappen' : 'Anzeigen'}
+                        <span className="nur-vorleser">: {jahrTitel(jahr)}</span>
+                      </button>
                     </div>
-                    {liste.length === 0 ? (
+                    {!offenesJahr ? null : frueher > 0 && (
+                      <p className="nicht-drucken plan-frueher">
+                        <button type="button" className="knopf schlicht klein" onClick={() => setFrueherOffen(true)}>
+                          {frueher === 1 ? '1 vergangene Woche anzeigen' : `${frueher} vergangene Wochen anzeigen`}
+                        </button>
+                      </p>
+                    )}
+                    {!offenesJahr ? null : liste.length === 0 ? (
                       <p className="leise klein plan-leer">In diesem Jahr ist noch nichts eingetragen.</p>
                     ) : (
-                      <ol className="kw-liste">
+                      <ol className="kw-liste" id={`jahr-${jahr}-wochen`}>
                         {liste.map((w, i) => {
                           const monat = monatDerWoche(w);
                           const neuerMonat = i === 0 || monatDerWoche(liste[i - 1]) !== monat;

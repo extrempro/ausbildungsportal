@@ -31,7 +31,8 @@ import { LernKompendium } from './pages/LernKompendium';
 import { LernThema } from './pages/LernThema';
 import { LernKarten, LernQuiz, LernUeben } from './pages/LernUeben';
 import { Protokoll } from './pages/Protokoll';
-import { Stammdaten } from './pages/Stammdaten';
+import { Stammdaten, STAMMDATEN_ABSCHNITTE } from './pages/Stammdaten';
+import type { StammdatenAbschnitt } from './pages/Stammdaten';
 import { Start } from './pages/Start';
 import { UrlaubAzubi, UrlaubListe } from './pages/Urlaub';
 import { merkeRolle } from './azubiReiter';
@@ -441,6 +442,7 @@ export function App() {
   else if (pfad === '/azubis' && betreut) seite = <Azubis ich={konto} />;
   else if (azubiId && betreut) seite = <AzubiDetail key={azubiId} id={Number(azubiId)} ich={konto} />;
   else if (pfad === '/verwaltung/stammdaten' && konto.rolle === 'ausbilder') seite = <Stammdaten />;
+  else if (konto.rolle === 'ausbilder' && pfad.startsWith('/verwaltung/stammdaten/') && (STAMMDATEN_ABSCHNITTE as readonly string[]).includes(pfad.slice(23))) seite = <Stammdaten abschnitt={pfad.slice(23) as StammdatenAbschnitt} />;
   else if (pfad === '/verwaltung/konten' && verwaltet) seite = <Konten ich={konto} />;
   else if (pfad === '/verwaltung/protokoll' && konto.rolle === 'admin') seite = <Protokoll />;
   else if (pfad === '/verwaltung/lerninhalte' && konto.rolle === 'admin') seite = <LernEinreichungen onGeaendert={setOffeneEinreichungen} />;
@@ -517,7 +519,7 @@ export function App() {
     konto.rolle === 'ausbilder'
       ? [
           { zu: '/verwaltung/konten', text: 'Konten', icon: 'konten' },
-          { zu: '/verwaltung/stammdaten', text: 'Stammdaten', icon: 'stammdaten' },
+          { zu: '/verwaltung/stammdaten', text: 'Stammdaten', icon: 'stammdaten', aktivAb: '/verwaltung/stammdaten' },
           { zu: '/rueckmeldungen', text: 'Rückmeldungen', icon: 'ruf', zahl: offeneWuensche },
         ]
       : [];

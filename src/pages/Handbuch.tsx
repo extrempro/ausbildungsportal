@@ -678,6 +678,7 @@ const AZUBI: Kapitel[] = [
         </p>
         <h3>Gut zu wissen</h3>
         <ul className="punkte">
+          <li>Du siehst zuerst das laufende Ausbildungsjahr ab dieser Woche. Andere Jahre klappst du mit „Anzeigen“ auf, vergangene Wochen über „… vergangene Wochen anzeigen“. Fehlt ein Bericht oder kam einer zurück, steht das ganz oben – ein Klick führt in genau diesen Bericht.</li>
           <li>
             <strong>Termine siehst nur du.</strong> Dein Ausbilder und deine Ausbildungsbeauftragten sehen sie nicht – nicht in deinem Plan, nicht in ihrem Jahreskalender, nicht in der Glocke und nicht in ihrem Kalender. Wenn sie von einem Termin wissen sollen, sag es ihnen selbst.
           </li>
@@ -810,6 +811,7 @@ const AZUBI: Kapitel[] = [
         </dl>
         <h3>Gut zu wissen</h3>
         <ul className="punkte">
+          <li>Im Berichtsheft steht zuerst „Offen“: alle Wochen, an denen noch etwas zu tun ist. Abgezeichnete Berichte findest du darunter je Ausbildungsjahr – „Anzeigen“ klappt sie auf. „Alle“ zeigt jede Woche in einer Liste.</li>
           <li>
             <strong>Bis zum Einreichen siehst nur du die Entwürfe.</strong> Die hochgeladene Datei und der gelesene Text werden nach dem Übernehmen gelöscht, spätestens nach 24 Stunden.
           </li>
@@ -1449,6 +1451,7 @@ const BETREUUNG = (rolle: 'ausbilder' | 'beauftragter'): Kapitel[] => [
         <h3>Gut zu wissen</h3>
         {rolle === 'ausbilder' ? (
           <ul className="punkte">
+            <li>Die Seite zeigt von sich aus das laufende Ausbildungsjahr ab dieser Woche. Andere Jahre klappst du mit „Anzeigen“ auf, vergangene Wochen über „… vergangene Wochen anzeigen“. Ein Sprung aus der Übersicht oder der Zeitleiste klappt die Stelle von selbst auf; beim Drucken steht der ganze Plan da.</li>
             <li>Mit „+“ an einer Woche oder „Eintrag hinzufügen“ legst du Schulblöcke, Einsätze, Aufgaben und Notizen an. Ein Eintrag kann über mehrere Wochen gehen.</li>
             <li>Bei Einsätzen und Aufgaben kannst du eine zuständige Person wählen. Ist es ein Ausbildungsbeauftragter, lässt er sich beim Speichern gleich für den Zeitraum zuweisen.</li>
             <li>
@@ -1642,7 +1645,7 @@ const BETREUUNG = (rolle: 'ausbilder' | 'beauftragter'): Kapitel[] => [
             <h3>Abteilung anlegen</h3>
             <ol className="schritte">
               <li>
-                Unter <Link zu="/verwaltung/stammdaten">Stammdaten</Link> bei „Abteilungen“ auf „Abteilung anlegen“.
+                Unter <Link zu="/verwaltung/stammdaten/abteilungen">Stammdaten</Link> im Reiter „Abteilungen“ auf „Abteilung anlegen“.
               </li>
               <li>Namen eintragen, Beauftragte ankreuzen, auf Wunsch eine Stellvertretung.</li>
               <li>„Abteilung anlegen“.</li>
@@ -1836,7 +1839,7 @@ const BETREUUNG = (rolle: 'ausbilder' | 'beauftragter'): Kapitel[] => [
               <h3>So geht's</h3>
               <ol className="schritte">
                 <li>
-                  Einmalig: Unter <Link zu="/verwaltung/stammdaten">Stammdaten</Link> bei der Berufsschule die Klassen anlegen (z. B. „FI-25a“) und im Profil jedes Azubis seine Klasse wählen.
+                  Einmalig: Unter <Link zu="/verwaltung/stammdaten/schulen">Stammdaten</Link> im Reiter „Berufsschulen“ bei der Schule die Klassen anlegen (z. B. „FI-25a“) und im Profil jedes Azubis seine Klasse wählen.
                 </li>
                 <li>
                   <Link zu="/planung/schulbloecke">Planung → Schulblöcke</Link> öffnen und die Klasse aufklappen.
@@ -1886,7 +1889,7 @@ const BETREUUNG = (rolle: 'ausbilder' | 'beauftragter'): Kapitel[] => [
               <h3>Gut zu wissen</h3>
               <ul className="punkte">
                 <li>
-                  <strong>Nur angelegte Klassen:</strong> Das Portal ordnet Zeiträume nur den Klassen zu, die unter <Link zu="/verwaltung/stammdaten">Stammdaten</Link> bei der Schule angelegt sind. Lege fehlende Klassen also vorher an. Andere Klassen im Plan und Bezeichnungen wie „Block 2“ übergeht es.
+                  <strong>Nur angelegte Klassen:</strong> Das Portal ordnet Zeiträume nur den Klassen zu, die unter <Link zu="/verwaltung/stammdaten/schulen">Stammdaten</Link> bei der Schule angelegt sind. Lege fehlende Klassen also vorher an. Andere Klassen im Plan und Bezeichnungen wie „Block 2“ übergeht es.
                 </li>
                 <li>Es versteht die üblichen Aufbauten: eine Zeile je Klasse mit ihren Zeiträumen, Blöcke mit ihren Zeiträumen und darunter die Klassen – und Pläne als Tabelle mit einer Spalte je Block, in der die Klassen stehen. Dann heißt jeder Schulblock nach seiner Spalte und dem Thema, das unter der Klasse steht – zum Beispiel „Block A1 – Studioprojekt“. Klasse und Titel kannst du in jeder Zeile ändern.</li>
                 <li>Die Vorschau hat eine Zeile je Klasse und Zeitraum. Haben drei Klassen denselben Block, stehen dort drei Zeilen; ein Block mit zwei Zeiträumen hat zwei.</li>
@@ -2051,7 +2054,7 @@ const BETREUUNG = (rolle: 'ausbilder' | 'beauftragter'): Kapitel[] => [
           inhalt: (
             <>
               <p>
-                Unter <Link zu="/verwaltung/stammdaten">Stammdaten</Link> stehen Betrieb, Abteilungen, Ausbildungsberufe, Berufsschulen und Firmentermine. Sie gelten <strong>für das ganze Portal</strong> – alle Ausbilder arbeiten mit denselben Einträgen.
+                Unter <Link zu="/verwaltung/stammdaten">Stammdaten</Link> stehen sechs Reiter: Betrieb, Abteilungen, Ausbildungsberufe, Berufsschulen, Firmentermine und Lerninhalte. Jeder zeigt nur seinen Abschnitt; die Zahl dahinter sagt, wie viel schon angelegt ist. Alles gilt <strong>für das ganze Portal</strong> – alle Ausbilder arbeiten mit denselben Einträgen.
               </p>
               <h3>Begriffe</h3>
               <dl className="begriffe">
@@ -2064,7 +2067,7 @@ const BETREUUNG = (rolle: 'ausbilder' | 'beauftragter'): Kapitel[] => [
                   Am Beruf lässt sich ein Paket mit Lerninhalten einschalten, sofern eines auf dem Server liegt. Azubis dieses Berufs sehen dann den Menüpunkt „Lernen“ mit Cheatsheets und einer Ampel zur Selbsteinschätzung. Den Lernstand sieht nur der Azubi selbst – du siehst ihn nicht, auch
                   nicht als Zusammenfassung. Die Inhalte schreibst du selbst und reichst sie als ZIP-Datei ein – siehe „Lerninhalte für einen Beruf erstellen“; der Betreiber des Portals kann sie auch als Ordner auf dem Server ablegen. Liegen noch keine vor, ist das Feld gesperrt und die Seite sagt, was fehlt.
                 </Begriff>
-                <Begriff wort="Lerninhalte für alle Berufe">Ein Lernmodul, das alle Azubis nur lesen – siehe Kapitel „Lerninhalte für alle Berufe festlegen“.</Begriff>
+                <Begriff wort="Lerninhalte">Der Reiter zeigt, welche Lerninhalte auf dem Server liegen und ob sie Fehler haben. Dort steht auch „Lerninhalte für alle Berufe“: ein Lernmodul, das alle Azubis nur lesen – siehe Kapitel „Lerninhalte für alle Berufe festlegen“.</Begriff>
                 <Begriff wort="Abteilungen und Firmentermine">Haben eigene Kapitel: „Abteilungen und Einsätze“ und „Firmentermine für alle“.</Begriff>
                 <Begriff wort="Berufsschulen">Name, Ort und Bundesland. Das Bundesland bestimmt die Schulferien im Plan; hinterlegt sind die Ferien aller Bundesländer (ohne bewegliche Ferientage, die jede Schule selbst festlegt).</Begriff>
                 <Begriff wort="Klassen">Unter jeder Berufsschule bei „Klassen“: Name (z. B. „FI-25a“) und, wenn es hilft, der Beruf. An einer Klasse hängen die Schulblöcke – siehe „Schulblöcke der Klassen pflegen“. Löschen lässt sich eine Klasse erst, wenn niemand mehr in ihr ist.</Begriff>
@@ -2085,7 +2088,7 @@ const BETREUUNG = (rolle: 'ausbilder' | 'beauftragter'): Kapitel[] => [
           inhalt: (
             <>
               <p>
-                Unter <Link zu="/verwaltung/stammdaten">Stammdaten</Link> bei „Firmentermine“ trägst du ganztägige Termine ein, die für alle im Betrieb gelten – zum Beispiel eine Betriebsschließung zwischen den Feiertagen, eine Betriebsversammlung oder ein Sommerfest.
+                Unter <Link zu="/verwaltung/stammdaten/firmentermine">Stammdaten</Link> im Reiter „Firmentermine“ trägst du ganztägige Termine ein, die für alle im Betrieb gelten – zum Beispiel eine Betriebsschließung zwischen den Feiertagen, eine Betriebsversammlung oder ein Sommerfest.
               </p>
               <h3>Begriffe</h3>
               <dl className="begriffe">
@@ -2296,7 +2299,7 @@ const BETREUUNG = (rolle: 'ausbilder' | 'beauftragter'): Kapitel[] => [
               <h3>So geht's</h3>
               <ol className="schritte">
                 <li>Die Inhalte müssen auf dem Server liegen. Entweder bindet der Betreiber sie als Ordner ein, oder du reichst sie unter <Link zu="/lerninhalte">Lerninhalte</Link> als ZIP-Datei ein und der Super-Admin lädt sie hoch.</li>
-                <li>Öffne <Link zu="/verwaltung/stammdaten">Stammdaten</Link>. Im Abschnitt „Ausbildungsberufe“ steht das Feld „Lerninhalte für alle Berufe“.</li>
+                <li>Öffne <Link zu="/verwaltung/stammdaten/lerninhalte">Stammdaten</Link> und dort den Reiter „Lerninhalte“. Unten steht das Feld „Lerninhalte für alle Berufe“.</li>
                 <li>Wähle das Lernmodul und dann „Auswahl speichern“. Mit „– aus –“ nimmst du es wieder weg.</li>
               </ol>
               <h3>Gut zu wissen</h3>

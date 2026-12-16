@@ -248,7 +248,7 @@ function ProfilFormular({ p, stammdaten, ich, onGespeichert }: { p: ProfilAntwor
         </p>
       </fieldset>
       <p className="leise klein">
-        Fehlen Beruf oder Berufsschule in der Auswahl, lassen sie sich unter <Link zu="/verwaltung/stammdaten">Stammdaten</Link> anlegen. <HandbuchLink kapitel="profil">Das Profil eines Azubis</HandbuchLink>
+        Fehlen Beruf oder Berufsschule in der Auswahl, lassen sie sich unter <Link zu="/verwaltung/stammdaten/berufe">Stammdaten</Link> anlegen. <HandbuchLink kapitel="profil">Das Profil eines Azubis</HandbuchLink>
       </p>
       <MeldungZeile m={meldung} />
       <div>

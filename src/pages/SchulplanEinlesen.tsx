@@ -213,7 +213,7 @@ export function SchulplanEinlesen() {
             </select>
           </label>
           <p className="leise klein">
-            Das Portal liest nur die Klassen, die unter <Link zu="/verwaltung/stammdaten">Stammdaten</Link> bei der Schule angelegt sind{klassen.length ? `: ${klassen.map((k) => k.name).join(', ')}` : ' – an dieser Schule gibt es noch keine'}.
+            Das Portal liest nur die Klassen, die unter <Link zu="/verwaltung/stammdaten/schulen">Stammdaten</Link> bei der Schule angelegt sind{klassen.length ? `: ${klassen.map((k) => k.name).join(', ')}` : ' – an dieser Schule gibt es noch keine'}.
           </p>
           <h2>PDF hochladen</h2>
           <DateiAblage

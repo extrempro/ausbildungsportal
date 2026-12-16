@@ -1,6 +1,6 @@
 # Spezifikation Ausbildungsportal
 
-Stand: Version 0.97.0 · 15.12.2026
+Stand: Version 0.98.0 · 16.12.2026
 
 Diese Datei beschreibt in einem Dokument, **was** das Portal kann (Funktionen), **womit** es arbeitet (Datenmodell) und **wo** man es bedient (Screens). Einzelheiten stehen an anderer Stelle:
 
@@ -284,7 +284,7 @@ Uploads sehen überall gleich aus (`src/dateiAblage.tsx`): Datei hineinziehen od
 | `/planung/schulbloecke` | Schulblöcke | Schulblöcke je Klasse; stehen im Plan aller Azubis der Klasse |
 | `/planung/schulbloecke/einlesen` | Plan der Schule einlesen | PDF oder Text, Vorschau, übernehmen |
 | `/planung/bausteine` | Planbausteine | Vorlagen je Beruf |
-| `/verwaltung/stammdaten` | Stammdaten | Betrieb, Berufe, Schulen mit Klassen, Abteilungen, Firmentermine, Personalstelle (Adresse nur zur Ansicht, Anrede, Testmail), Lernmodul |
+| `/verwaltung/stammdaten`, `/verwaltung/stammdaten/{abteilungen,berufe,schulen,firmentermine,lerninhalte}` | Stammdaten | sechs Reiter, je Abschnitt eine Seite: Betrieb (mit Personalstelle: Adresse nur zur Ansicht, Anrede, Testmail), Abteilungen, Ausbildungsberufe, Berufsschulen mit Klassen, Firmentermine, Lerninhalte |
 | `/verwaltung/konten` | Konten | Azubis und Beauftragte verwalten, auch mehrere auf einmal (mit Abteilung) |
 | `/rueckmeldungen` | Rückmeldungen | Ideen (mit Rückfrage) und Wünsche zu Lerninhalten |
 

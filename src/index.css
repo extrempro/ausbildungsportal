@@ -1231,6 +1231,54 @@ fieldset.abschnitt legend {
   margin: 0;
 }
 
+/* eingeklapptes Jahr: nur der Kopf, ohne Abstand darunter */
+.plan-jahr.zu .plan-jahr-kopf {
+  padding-bottom: 0;
+}
+
+.plan-jahr-kopf h2 .pille {
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
+.plan-jahr-schalter {
+  margin-left: auto;
+}
+
+.plan-frueher {
+  margin: 0;
+  padding: 8px 0;
+  border-top: 1px solid var(--c-border);
+}
+
+/* Ausbildungsplan des Azubis: was als Nächstes zu tun ist – ganz oben, die ganze Zeile führt in den Bericht */
+.plan-dringend {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.plan-dringend-zeile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  margin: 0;
+  text-decoration: none;
+}
+
+.plan-dringend-zeile > span {
+  flex: none;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.plan-dringend-zeile > span::after {
+  content: ' →';
+}
+
 .plan-leer {
   margin: 0;
   padding: 16px 0;
@@ -7429,38 +7477,33 @@ td.aktion .pdf-fehler {
   min-width: 0;
 }
 
-@media (max-width: 700px) {
-  .heft-leiste {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 16px;
-  }
+/* Abgezeichnete Wochen je Ausbildungsjahr, eingeklappt unter den offenen */
+h2.ueberschrift-klein {
+  margin: 20px 0 8px;
+}
 
-  /* Filter: gleich breite Knöpfe in zwei Spalten statt einer zerfransten Reihe */
-  .heft-filter {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+.heft-jahr {
+  margin-bottom: 12px;
+}
+
+.heft-jahr > .tabelle-rahmen {
+  margin-top: 8px;
+}
+
+.heft-pdf {
+  flex-wrap: nowrap;
+}
+
+@media (max-width: 700px) {
+  /* am Handy bleibt es eine Zeile: Die Liste soll gleich darunter beginnen */
+  .heft-leiste {
+    align-items: center;
     gap: 8px;
   }
 
-  .heft-filter .knopf {
-    width: 100%;
-    padding-right: 8px;
-    padding-left: 8px;
-    text-align: center;
-    justify-content: center;
-  }
-
-  /* Ausgabe: der Hauptknopf über die ganze Breite, die Abkürzung rechts daneben */
-  .heft-pdf {
-    display: flex;
-    flex-direction: row-reverse;
-    width: 100%;
-  }
-
-  .heft-pdf > a.knopf {
-    flex: 1;
-    justify-content: center;
+  .heft-leiste .knopf {
+    padding-right: 12px;
+    padding-left: 12px;
   }
 
   /* Knöpfe einer Woche: links beginnen, gleicher Abstand – nicht über die Breite verteilt */
