@@ -2,7 +2,7 @@
 
 ## Unveröffentlicht
 
-- Bildschirmfotos neu (Version 0.97.0).
+- Bildschirmfotos neu (Version 0.98.0).
 - Weitere Dateien gelten als sicherheitskritisch: `.gitattributes`, `tsconfig.json` und weitere Konfigurationsdateien von Trivy und Opengrep.
 - E2E-Test des Memory-Spiels stabil: Ist das letzte Paar gefunden, verschwindet im Duell das Feld – der Test wartet dann nicht mehr auf Karten, die es nicht mehr gibt (auch wenn schon beim ersten Aufdecken alle Paare nebeneinanderliegen).
 - Neue Dokumente: [Datenschutz](docs/datenschutz.md) (Daten, Zweck, Speicherdauer, offene Punkte) und [technische Entscheidungen](docs/entscheidungen.md).
