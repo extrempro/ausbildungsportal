@@ -31,14 +31,8 @@ function Schritt({ nr, titel, children }: { nr: number; titel: string; children:
   );
 }
 
-const FILTER: { wert: BerichtStatus | 'alle'; text: string }[] = [
-  { wert: 'alle', text: 'Alle' },
-  { wert: 'fehlt', text: 'Fehlt' },
-  { wert: 'entwurf', text: 'Entwurf' },
-  { wert: 'zurueck', text: 'Zurückgegeben' },
-  { wert: 'eingereicht', text: 'Eingereicht' },
-  { wert: 'abgezeichnet', text: 'Abgezeichnet' },
-];
+/** „Offen“ ist alles, woran noch jemand etwas tun muss – die Voreinstellung. Abgezeichnete Wochen stehen darunter, je Ausbildungsjahr eingeklappt. */
+type Filter = 'offen' | 'alle';
 
 /** Liste aller Wochen der Ausbildung mit dem Stand des jeweiligen Berichts. */
 function lies(schluessel: string): string | null {
@@ -59,7 +53,7 @@ function merke(schluessel: string, wert: string): void {
 export function Berichtsheft({ azubiId }: { azubiId: number }) {
   const [daten, setDaten] = useState<BerichtListe | null>(null);
   const [fehler, setFehler] = useState('');
-  const [filter, setFilter] = useState<BerichtStatus | 'alle'>('alle');
+  const [filter, setFilter] = useState<Filter>('offen');
   const [hatUnterschrift, setHatUnterschrift] = useState(true);
   // Anleitung: von sich aus nur offen, solange noch kein Bericht geschrieben ist; danach eingeklappt.
   // Wer sie selbst auf- oder zuklappt, behält seine Wahl.
@@ -83,7 +77,72 @@ export function Berichtsheft({ azubiId }: { azubiId: number }) {
   const basis = berichtsheftPfad(azubiId, daten.eigenes);
   const anleitungOffen = anleitung ?? daten.wochen.every((w) => w.status === 'fehlt');
   const anzahl = (s: BerichtStatus | 'alle') => (s === 'alle' ? daten.wochen.length : daten.wochen.filter((w) => w.status === s).length);
-  const sichtbar = daten.wochen.filter((w) => filter === 'alle' || w.status === filter);
+  const offen = daten.wochen.filter((w) => w.status !== 'abgezeichnet');
+  const fertig = daten.wochen.filter((w) => w.status === 'abgezeichnet');
+  // abgezeichnete Wochen je Ausbildungsjahr, das laufende Jahr zuerst (0 = ohne Ausbildungsjahr)
+  const jahre = [...new Set(fertig.map((w) => w.ausbildungsjahr ?? 0))].sort((a, b) => b - a);
+  const tabelle = (wochen: BerichtListe['wochen'], leer: string) => (
+    <table className="stapel">
+      <thead>
+        <tr>
+          <th>Woche</th>
+          <th>Zeitraum</th>
+          <th>Stand</th>
+          <th className="zahl">Stunden</th>
+          <th>
+            <span className="nur-vorleser">Aktion</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {wochen.map((w) => (
+          <tr key={w.montag}>
+            <td className="eng kopf">
+              <Link zu={`${basis}/${w.montag}`}>
+                <strong>
+                  KW {w.kw}/{w.jahr}
+                </strong>
+              </Link>
+            </td>
+            <td className="eng" data-label="Zeitraum">
+              <span>
+                {wocheText(w.montag, w.sonntag)}
+                {w.ausbildungsjahr ? <span className="leise"> · {w.ausbildungsjahr}. Jahr</span> : null}
+              </span>
+            </td>
+            <td data-label="Stand">
+              <span className={`pille ${STATUS_FARBE[w.status]}`}>{STATUS_TEXT[w.status]}</span>
+            </td>
+            <td className="zahl" data-label="Stunden">{w.status === 'fehlt' ? '–' : `${h(w.stunden)} von ${h(daten.soll)}`}</td>
+            <td className="aktion">
+              <Link zu={`${basis}/${w.montag}`} className={`knopf klein${daten.eigenes && (w.status === 'fehlt' || w.status === 'zurueck' || w.status === 'entwurf') ? '' : ' schlicht'}`}>
+                {daten.eigenes ? AKTION[w.status] : 'Ansehen'}
+                <span className="nur-vorleser">
+                  , KW {w.kw}/{w.jahr}
+                </span>
+              </Link>
+              {w.status !== 'fehlt' && <PdfKnopf symbol klasse="knopf schlicht klein" pfad={`/api/azubis/${azubiId}/berichtsheft.pdf?woche=${w.montag}`} text={`Bericht KW ${w.kw}/${w.jahr} als PDF herunterladen`} />}
+              {w.status !== 'fehlt' && (
+                <Link zu={`${basis}/${w.montag}?drucken`} className="knopf schlicht klein">
+                  Drucken
+                  <span className="nur-vorleser">
+                    , KW {w.kw}/{w.jahr}
+                  </span>
+                </Link>
+              )}
+            </td>
+          </tr>
+        ))}
+        {wochen.length === 0 && (
+          <tr>
+            <td colSpan={5} className="leise">
+              {leer}
+            </td>
+          </tr>
+        )}
+      </tbody>
+    </table>
+  );
 
   return (
     <>
@@ -96,9 +155,7 @@ export function Berichtsheft({ azubiId }: { azubiId: number }) {
         </p>
       )}
       <p className="leise">
-        {daten.eigenes
-          ? 'Für jede Woche deiner Ausbildung schreibst du einen Bericht (Ausbildungsnachweis): Was hast du gemacht, und wie viele Stunden?'
-          : 'Ein Bericht (Ausbildungsnachweis) je Kalenderwoche. Nur der Azubi selbst kann die Berichte bearbeiten.'}{' '}
+        {daten.eigenes ? 'Je Woche ein Bericht: was du gemacht hast und wie viele Stunden.' : 'Je Woche ein Bericht – bearbeiten kann ihn nur der Azubi selbst.'}{' '}
         <HandbuchLink kapitel={daten.eigenes ? 'bericht' : 'abzeichnen'}>{daten.eigenes ? 'Einen Bericht schreiben' : 'Berichte lesen, abzeichnen, zurückgeben'}</HandbuchLink>
       </p>
 
@@ -157,22 +214,18 @@ export function Berichtsheft({ azubiId }: { azubiId: number }) {
         </p>
       ) : (
         <>
-          {/* zwei getrennte Gruppen: links filtern, rechts das Heft ausgeben – am Handy untereinander, jede mit eigener Überschrift */}
+          {/* eine Zeile: links wählen, was zu sehen ist, rechts das Heft ausgeben */}
           <div className="heft-leiste">
-            <div className="heft-gruppe">
-              <span className="ueberschrift-klein nur-schmal">Wochen anzeigen</span>
-              <div className="filter heft-filter" role="group" aria-label="Nach Stand filtern">
-                {FILTER.filter((f) => f.wert === 'alle' || anzahl(f.wert) > 0).map((f) => (
-                  <button key={f.wert} type="button" className="knopf schlicht" aria-pressed={filter === f.wert} onClick={() => setFilter(f.wert)}>
-                    {f.text} ({anzahl(f.wert)})
-                  </button>
-                ))}
-              </div>
+            <div className="filter heft-filter" role="group" aria-label="Wochen anzeigen">
+              <button type="button" className="knopf schlicht" aria-pressed={filter === 'offen'} onClick={() => setFilter('offen')}>
+                Offen ({offen.length})
+              </button>
+              <button type="button" className="knopf schlicht" aria-pressed={filter === 'alle'} onClick={() => setFilter('alle')}>
+                Alle ({anzahl('alle')})
+              </button>
             </div>
             {anzahl('alle') > anzahl('fehlt') && (
-              <div className="heft-gruppe">
-                <span className="ueberschrift-klein nur-schmal">Ganzes Berichtsheft</span>
-                <span className="heft-pdf">
+              <span className="heft-pdf">
                 {/* Abkürzung: das ganze Heft sofort als PDF – ohne die Seite mit der Auswahl */}
                 <PdfKnopf
                   symbol
@@ -180,75 +233,36 @@ export function Berichtsheft({ azubiId }: { azubiId: number }) {
                   text="Berichtsheft sofort als PDF herunterladen (alle abgezeichneten Berichte)"
                   gesperrt={anzahl('abgezeichnet') === 0 ? 'Es ist noch kein Bericht abgezeichnet.' : undefined}
                 />
-                <Link zu={`${basis}/druck`} className="knopf">
-                  <Icon name="heft" /> Berichtsheft drucken …
+                <Link zu={`${basis}/druck`} className="knopf schlicht">
+                  <Icon name="heft" /> Drucken …<span className="nur-vorleser"> – ganzes Berichtsheft</span>
                 </Link>
               </span>
-              </div>
             )}
           </div>
-          <div className="karte tabelle-rahmen">
-            <table className="stapel">
-              <thead>
-                <tr>
-                  <th>Woche</th>
-                  <th>Zeitraum</th>
-                  <th>Stand</th>
-                  <th className="zahl">Stunden</th>
-                  <th>
-                    <span className="nur-vorleser">Aktion</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {sichtbar.map((w) => (
-                  <tr key={w.montag}>
-                    <td className="eng kopf">
-                      <Link zu={`${basis}/${w.montag}`}>
-                        <strong>
-                          KW {w.kw}/{w.jahr}
-                        </strong>
-                      </Link>
-                    </td>
-                    <td className="eng" data-label="Zeitraum">
-                      <span>
-                        {wocheText(w.montag, w.sonntag)}
-                        {w.ausbildungsjahr ? <span className="leise"> · {w.ausbildungsjahr}. Jahr</span> : null}
+          {filter === 'alle' ? (
+            <div className="karte tabelle-rahmen">{tabelle(daten.wochen, 'Noch keine Wochen.')}</div>
+          ) : (
+            <>
+              <h2 className="ueberschrift-klein">Offen – neueste zuerst</h2>
+              <div className="karte tabelle-rahmen">{tabelle(offen, fertig.length > 0 ? 'Nichts offen – alle Berichte sind abgezeichnet.' : 'Noch keine Wochen.')}</div>
+              {fertig.length > 0 && <h2 className="ueberschrift-klein">Abgezeichnet</h2>}
+              {jahre.map((j) => {
+                const wochen = fertig.filter((w) => (w.ausbildungsjahr ?? 0) === j);
+                return (
+                  <details className="klapp heft-jahr" key={j}>
+                    <summary>
+                      {j ? `${j}. Ausbildungsjahr` : 'Ohne Ausbildungsjahr'}
+                      <span className="leise klein">
+                        {' '}
+                        · {wochen.length === 1 ? '1 Woche' : `${wochen.length} Wochen`} abgezeichnet · zuletzt KW {wochen[0].kw}/{wochen[0].jahr}
                       </span>
-                    </td>
-                    <td data-label="Stand">
-                      <span className={`pille ${STATUS_FARBE[w.status]}`}>{STATUS_TEXT[w.status]}</span>
-                    </td>
-                    <td className="zahl" data-label="Stunden">{w.status === 'fehlt' ? '–' : `${h(w.stunden)} von ${h(daten.soll)}`}</td>
-                    <td className="aktion">
-                      <Link zu={`${basis}/${w.montag}`} className={`knopf klein${daten.eigenes && (w.status === 'fehlt' || w.status === 'zurueck' || w.status === 'entwurf') ? '' : ' schlicht'}`}>
-                        {daten.eigenes ? AKTION[w.status] : 'Ansehen'}
-                        <span className="nur-vorleser">
-                          , KW {w.kw}/{w.jahr}
-                        </span>
-                      </Link>
-                      {w.status !== 'fehlt' && <PdfKnopf symbol klasse="knopf schlicht klein" pfad={`/api/azubis/${azubiId}/berichtsheft.pdf?woche=${w.montag}`} text={`Bericht KW ${w.kw}/${w.jahr} als PDF herunterladen`} />}
-                      {w.status !== 'fehlt' && (
-                        <Link zu={`${basis}/${w.montag}?drucken`} className="knopf schlicht klein">
-                          Drucken
-                          <span className="nur-vorleser">
-                            , KW {w.kw}/{w.jahr}
-                          </span>
-                        </Link>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-                {sichtbar.length === 0 && (
-                  <tr>
-                    <td colSpan={5} className="leise">
-                      Keine Wochen mit diesem Stand.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+                    </summary>
+                    <div className="tabelle-rahmen">{tabelle(wochen, '')}</div>
+                  </details>
+                );
+              })}
+            </>
+          )}
         </>
       )}
     </>

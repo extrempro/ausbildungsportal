@@ -1,6 +1,6 @@
 # So sieht das Ausbildungsportal aus
 
-Bildschirmfotos des Portals, Stand Version 0.97.0 (erzeugt am 15.12.2026).
+Bildschirmfotos des Portals, Stand Version 0.98.0 (erzeugt am 16.12.2026).
 
 **Alle Namen und Inhalte sind erfunden.** Die Bilder entstehen automatisch aus einem frisch gestarteten Portal mit Beispieldaten (`npm run bilder`) – echte Daten eines Betriebs können nicht darin vorkommen.
 
@@ -208,7 +208,7 @@ Ausbilder und Beauftragte sehen die Lerninhalte nur zum Lesen – ohne Ampel, No
 
 ### Stammdaten
 
-Betrieb, Berufe, Berufsschulen, Abteilungen und Firmentermine.
+Sechs Reiter: Betrieb, Abteilungen, Ausbildungsberufe, Berufsschulen, Firmentermine, Lerninhalte.
 
 ![Stammdaten](ausbilder-09-stammdaten.png)
 

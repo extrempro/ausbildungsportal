@@ -195,7 +195,7 @@ export function Schulbloecke() {
       {!d && <p className="leise">Lädt …</p>}
       {d && klassen === 0 && (
         <p className="hinweis">
-          Es gibt noch keine Klassen. Lege sie unter <Link zu="/verwaltung/stammdaten">Stammdaten</Link> bei der Berufsschule an und trag im Profil jedes Azubis seine Klasse ein.
+          Es gibt noch keine Klassen. Lege sie unter <Link zu="/verwaltung/stammdaten/schulen">Stammdaten</Link> bei der Berufsschule an und trag im Profil jedes Azubis seine Klasse ein.
         </p>
       )}
       {d?.schulen

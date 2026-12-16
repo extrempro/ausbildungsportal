@@ -96,6 +96,12 @@ test(
     assert.match(await text(a, 'main h1'), /abgezeichnet/);
     assert.equal(await a.locator('.signaturen .signatur-feld svg, .signaturen .signatur-feld path').count() >= 2, true, 'beide Unterschriften stehen unter dem Bericht');
     await oeffne(a, p.url, '/berichtsheft');
+    // „Offen“ ist voreingestellt: Die abgezeichnete Woche steht darunter, eingeklappt je Ausbildungsjahr
+    assert.doesNotMatch(await text(a, 'main table, main .stapel'), /abgezeichnet/i);
+    await a.locator('details.heft-jahr > summary').first().click();
+    assert.match(await text(a, 'details.heft-jahr[open] table'), /abgezeichnet/i);
+    // „Alle“ zeigt wie bisher jede Woche in einer Liste
+    await a.click('button:has-text("Alle (")');
     assert.match(await text(a, 'main table, main .stapel'), /abgezeichnet/i);
 
     // Rechte: Die Ausbilderin kann den Bericht lesen, Ben nicht

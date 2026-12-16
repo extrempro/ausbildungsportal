@@ -385,7 +385,7 @@ async function main() {
     await foto(s, '/planung/einsatzwuensche', 'ausbilder-13-einsatzwuensche', 'Einsatzwünsche', 'Wünsche der Azubis genehmigen – dann steht der Einsatz im Plan – oder mit Begründung ablehnen. Hinweise zeigen Überschneidungen mit Berufsschule, Einsätzen oder Urlaub.', { ganz: true });
     await foto(s, `/azubis/${g.anna}/zeitleiste`, 'ausbilder-14-zeitleiste', 'Zeitleiste eines Azubis', 'Die ganze Ausbildung als Wasserfall: Einsätze, Schulblöcke, Urlaub und Prüfungen mit einer Linie für heute. Nur für Ausbilder.');
     await foto(s, '/erinnerungen', 'ausbilder-15-erinnerungen', 'Erinnerungen', 'Private Erinnerungen zu den eigenen Azubis – vor einem Einsatz oder an einem Tag. Nur die Person selbst sieht sie.', { ganz: true });
-    await foto(s, '/verwaltung/stammdaten', 'ausbilder-09-stammdaten', 'Stammdaten', 'Betrieb, Berufe, Berufsschulen, Abteilungen und Firmentermine.');
+    await foto(s, '/verwaltung/stammdaten', 'ausbilder-09-stammdaten', 'Stammdaten', 'Sechs Reiter: Betrieb, Abteilungen, Ausbildungsberufe, Berufsschulen, Firmentermine, Lerninhalte.');
     await foto(s, '/verwaltung/konten', 'ausbilder-10-konten', 'Konten', 'Ausbilder legen Konten für Azubis und Beauftragte an.');
     await foto(s, '/verwaltung/konten', 'ausbilder-16-mehrere-konten', 'Mehrere Konten auf einmal', 'Namen und Anmeldenamen einfügen – auch aus Excel. Die Vorschau prüft jede Zeile; Rolle und Abteilung lassen sich je Person ändern. Fehlerhafte Zeilen werden übersprungen.', {
       ganz: true,

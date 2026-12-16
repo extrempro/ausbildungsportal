@@ -358,7 +358,11 @@ function Klassen({ schuleId, daten, onFertig }: { schuleId: number; daten: Daten
   );
 }
 
-export function Stammdaten() {
+/** Die Abschnitte der Stammdaten – jeder eine eigene Seite unter /verwaltung/stammdaten/…, „betrieb“ ist die erste. */
+export const STAMMDATEN_ABSCHNITTE = ['betrieb', 'abteilungen', 'berufe', 'schulen', 'firmentermine', 'lerninhalte'] as const;
+export type StammdatenAbschnitt = (typeof STAMMDATEN_ABSCHNITTE)[number];
+
+export function Stammdaten({ abschnitt = 'betrieb' }: { abschnitt?: StammdatenAbschnitt }) {
   const eingaben = useEingaben();
   const [daten, setDaten] = useState<Daten | null>(null);
   const [meldung, setMeldung] = useState<Meldung>(null);
@@ -411,13 +415,18 @@ export function Stammdaten() {
   return (
     <>
       <h1>Stammdaten</h1>
-      <p className="leise">Betrieb, Ausbildungsberufe und Berufsschulen. Sie stehen später im Kopf der Berichte und bestimmen Dauer, Feiertage und Ferien.{' '}
-        <HandbuchLink kapitel="stammdaten">Stammdaten pflegen</HandbuchLink>
+      <p className="leise">
+        Gelten für das ganze Portal – für alle Azubis und alle Ausbilder, nicht nur für deine. Bitte nichts ändern oder löschen, nur weil du es selbst gerade nicht brauchst. <HandbuchLink kapitel="stammdaten">Stammdaten pflegen</HandbuchLink>
       </p>
-      <p className="hinweis" role="note">
-        <strong>Diese Stammdaten gelten für das ganze Portal</strong> – für alle Azubis und alle Ausbilder, nicht nur für deine eigenen. Bitte nichts ändern oder löschen, nur weil du es selbst gerade nicht brauchst: Andere Ausbilder
-        arbeiten mit denselben Berufen und Berufsschulen.
-      </p>
+      {/* gleichrangige Seiten: je Abschnitt eine, mit der Zahl dessen, was schon angelegt ist */}
+      <nav className="reiter nicht-drucken" aria-label="Abschnitte der Stammdaten">
+        <Link zu="/verwaltung/stammdaten">Betrieb</Link>
+        <Link zu="/verwaltung/stammdaten/abteilungen">Abteilungen</Link>
+        <Link zu="/verwaltung/stammdaten/berufe">Ausbildungsberufe ({daten.berufe.length})</Link>
+        <Link zu="/verwaltung/stammdaten/schulen">Berufsschulen ({daten.berufsschulen.length})</Link>
+        <Link zu="/verwaltung/stammdaten/firmentermine">Firmentermine ({kommende.length})</Link>
+        <Link zu="/verwaltung/stammdaten/lerninhalte">Lerninhalte ({daten.lernpakete.length})</Link>
+      </nav>
       <Zeile m={meldung} />
       <datalist id="regeldauern">
         <option value="24" />
@@ -425,6 +434,7 @@ export function Stammdaten() {
         <option value="42" />
       </datalist>
 
+      {abschnitt === 'betrieb' && (
       <section className="karte">
         <h2>Betrieb</h2>
         <form className="reihe" onSubmit={speichereBetrieb} onInput={eingaben.merke}>
@@ -489,13 +499,15 @@ export function Stammdaten() {
           </p>
         )}
       </section>
+      )}
 
-      <AbteilungenBereich />
+      {abschnitt === 'abteilungen' && <AbteilungenBereich />}
 
+      {abschnitt === 'lerninhalte' && (
       <section className="karte">
-        <h2>Ausbildungsberufe</h2>
+        <h2>Lerninhalte</h2>
         <p className="leise">
-          Mit dem Feld <strong>Lernmodul</strong> schaltest du für einen Beruf Lerninhalte ein. Azubis dieses Berufs sehen dann den Menüpunkt „Lernen“. Ihren Lernstand sehen nur sie selbst. Lerninhalte für weitere Berufe kannst du selbst schreiben; den fertigen Ordner gibst du dem Betreiber des Portals. <HandbuchLink kapitel="lerninhalte">Lerninhalte für einen Beruf erstellen</HandbuchLink>
+          Unter <Link zu="/verwaltung/stammdaten/berufe">Ausbildungsberufe</Link> schaltest du mit dem Feld <strong>Lernmodul</strong> für einen Beruf Lerninhalte ein. Azubis dieses Berufs sehen dann den Menüpunkt „Lernen“. Ihren Lernstand sehen nur sie selbst. Lerninhalte für weitere Berufe kannst du selbst schreiben; den fertigen Ordner gibst du dem Betreiber des Portals. <HandbuchLink kapitel="lerninhalte">Lerninhalte für einen Beruf erstellen</HandbuchLink>
         </p>
         {daten.lernpakete.length === 0 ? (
           <p className="hinweis">
@@ -529,6 +541,15 @@ export function Stammdaten() {
           </>
         )}
         <LernAllgemein pakete={daten.lernpakete} gewaehlt={daten.lernAllgemein} onFertig={fertig} />
+      </section>
+      )}
+
+      {abschnitt === 'berufe' && (
+      <section className="karte">
+        <h2>Ausbildungsberufe</h2>
+        <p className="leise">
+          Bezeichnung, Regeldauer und – wenn es Lerninhalte gibt – das Lernmodul des Berufs. Was auf dem Server an Lerninhalten liegt, steht unter <Link zu="/verwaltung/stammdaten/lerninhalte">Lerninhalte</Link>.
+        </p>
         {daten.berufe.length === 0 && <p className="leise">Noch kein Beruf angelegt.</p>}
         {daten.berufe.map((b) => (
           <BerufFormular key={`${b.id}-${b.bezeichnung}-${b.fachrichtung}-${b.regeldauer_monate}-${b.lernpaket}`} beruf={b} pakete={daten.lernpakete} onFertig={fertig} />
@@ -536,7 +557,9 @@ export function Stammdaten() {
         <h3>Neuer Beruf</h3>
         <BerufFormular pakete={daten.lernpakete} onFertig={fertig} />
       </section>
+      )}
 
+      {abschnitt === 'schulen' && (
       <section className="karte">
         <h2>Berufsschulen</h2>
         {daten.berufsschulen.length === 0 && <p className="leise">Noch keine Berufsschule angelegt.</p>}
@@ -550,7 +573,9 @@ export function Stammdaten() {
         {/* key: Bundesland des Betriebs als Vorbelegung übernehmen, sobald es gespeichert ist */}
         <SchulFormular key={`neu-${daten.betrieb.bundesland}`} daten={daten} onFertig={fertig} />
       </section>
+      )}
 
+      {abschnitt === 'firmentermine' && (
       <section className="karte" id="firmentermine">
         <h2>Firmentermine</h2>
         <p>
@@ -571,6 +596,7 @@ export function Stammdaten() {
         <h3>Neuer Firmentermin</h3>
         <FirmenterminFormular key={`neu-${daten.firmentermine.length}`} onFertig={fertig} />
       </section>
+      )}
     </>
   );
 }
