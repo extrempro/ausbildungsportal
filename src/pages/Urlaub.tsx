@@ -460,13 +460,14 @@ export function UrlaubAzubi({ azubiId }: { azubiId: number }) {
   );
 }
 
-function Abschnitt({ titel, liste, leer, mitName = false, onGeaendert }: { titel: string; liste: UrlaubAntrag[]; leer: string; mitName?: boolean; onGeaendert: () => Promise<void> | void }) {
+function Abschnitt({ titel, liste, leer, hinweis, mitName = false, onGeaendert }: { titel: string; liste: UrlaubAntrag[]; leer: string; /** ein Satz unter der Überschrift */ hinweis?: string; mitName?: boolean; onGeaendert: () => Promise<void> | void }) {
   return (
     <section>
       <h2 className="abschnitt-titel">
         {titel}
         {liste.length > 0 ? ` (${liste.length})` : ''}
       </h2>
+      {hinweis && liste.length > 0 && <p className="leise">{hinweis}</p>}
       {liste.length === 0 ? (
         <p className="karte leise">{leer}</p>
       ) : (
@@ -512,8 +513,17 @@ export function UrlaubListe({ konto, onGeaendert }: { konto: Konto; onGeaendert:
           : 'Die Anträge der dir zugewiesenen Azubis. Du bestätigst, danach genehmigt der Ausbilder. Ein Klick auf den Namen zeigt das Urlaubskonto.'}{' '}
         <HandbuchLink kapitel="urlaub">Urlaubsanträge</HandbuchLink>
       </p>
-      <Abschnitt titel={konto.rolle === 'ausbilder' ? 'Wartet auf dich' : 'Wartet auf deine Bestätigung'} liste={zuTun} leer="Im Moment wartet kein Antrag auf dich." mitName onGeaendert={lade} />
-      {wartet.length > 0 && <Abschnitt titel={konto.rolle === 'ausbilder' ? 'Wartet noch auf eine Bestätigung' : 'Wartet auf andere'} liste={wartet} leer="" mitName onGeaendert={lade} />}
+      <Abschnitt titel={konto.rolle === 'ausbilder' ? 'Wartet auf dich' : 'Wartet auf deine Bestätigung'} liste={zuTun} leer={wartet.length > 0 && konto.rolle === 'ausbilder' ? 'Im Moment ist kein Antrag bei dir an der Reihe – die Anträge darunter warten noch auf die Bestätigung der Ausbildungsbeauftragten.' : 'Im Moment wartet kein Antrag auf dich.'} mitName onGeaendert={lade} />
+      {wartet.length > 0 && (
+        <Abschnitt
+          titel={konto.rolle === 'ausbilder' ? 'Wartet noch auf eine Bestätigung' : 'Wartet auf andere'}
+          hinweis={konto.rolle === 'ausbilder' ? 'Hier fehlt noch die Bestätigung der Ausbildungsbeauftragten. Du kannst trotzdem schon entscheiden – das Portal fragt dann nach.' : undefined}
+          liste={wartet}
+          leer=""
+          mitName
+          onGeaendert={lade}
+        />
+      )}
       <Abschnitt titel="Genehmigter Urlaub" liste={kommend} leer="Kein genehmigter Urlaub in der Zukunft." mitName onGeaendert={lade} />
       {frueher.length > 0 && (
         <details className="karte">

@@ -7477,6 +7477,11 @@ td.aktion .pdf-fehler {
   min-width: 0;
 }
 
+/* Planbausteine: Export und Import eingeklappt */
+.vorlage-datei {
+  margin-bottom: 16px;
+}
+
 /* Abgezeichnete Wochen je Ausbildungsjahr, eingeklappt unter den offenen */
 h2.ueberschrift-klein {
   margin: 20px 0 8px;

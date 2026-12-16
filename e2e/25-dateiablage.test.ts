@@ -72,6 +72,8 @@ test(
 
     // Planbausteine: eine exportierte Datei hineinziehen
     await oeffne(pe, p.url, '/planung/bausteine');
+    // Export und Import sind eingeklappt
+    await pe.click('details.vorlage-datei > summary');
     const datei = JSON.stringify({ format: 'ausbildungsportal-planvorlagen', version: 1, vorlagen: [{ titel: 'Gezogener Baustein', beruf: null, eintraege: [] }] });
     await wirf(pe, '.ablage', [{ name: 'bausteine.json', typ: 'application/json', inhalt: Buffer.from(datei).toString('base64') }]);
     await pe.locator('.vorlage-titel:has-text("Gezogener Baustein")').waitFor();

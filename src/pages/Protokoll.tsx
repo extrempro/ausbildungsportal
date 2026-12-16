@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { api, zeit } from '../api';
 import type { ProtokollEintrag } from '../api';
 import { HandbuchLink } from '../handbuchLink';
@@ -37,13 +37,28 @@ const AKTION: Record<string, string> = {
   kalender_link_geloescht: 'Kalender-Abo beendet',
 };
 
+/** So viele Einträge stehen zuerst da; „Weitere … anzeigen“ holt je so viele dazu. */
+const SCHRITT = 50;
+
 export function Protokoll() {
   const [eintraege, setEintraege] = useState<ProtokollEintrag[] | null>(null);
   const [fehler, setFehler] = useState('');
+  // Suchen und Eingrenzen geschieht hier im Browser – über die geladenen Einträge
+  const [suche, setSuche] = useState('');
+  const [art, setArt] = useState('');
+  const [gezeigt, setGezeigt] = useState(SCHRITT);
 
   useEffect(() => {
     api<{ eintraege: ProtokollEintrag[] }>('GET', '/api/protokoll?limit=200').then((r) => setEintraege(r.eintraege), (e: Error) => setFehler(e.message));
   }, []);
+
+  const text = (aktion: string) => AKTION[aktion] ?? aktion;
+  // nur Ereignisse, die es in den geladenen Einträgen gibt – nach ihrem Namen sortiert
+  const arten = useMemo(() => [...new Set((eintraege ?? []).map((e) => e.aktion))].sort((a, b) => text(a).localeCompare(text(b), 'de')), [eintraege]);
+  const wort = suche.trim().toLocaleLowerCase('de');
+  const passend = (eintraege ?? []).filter((e) => (!art || e.aktion === art) && (!wort || [text(e.aktion), e.benutzer_name, e.ziel_name, e.detail, zeit(e.zeit)].some((x) => (x ?? '').toLocaleLowerCase('de').includes(wort))));
+  const sichtbar = passend.slice(0, gezeigt);
+  const gefiltert = !!art || !!wort;
 
   return (
     <>
@@ -56,6 +71,40 @@ export function Protokoll() {
           {fehler}
         </p>
       )}
+      <form className="reihe protokoll-filter" role="search" onSubmit={(e) => e.preventDefault()}>
+        <label>
+          Suchen
+          <input
+            type="search"
+            value={suche}
+            placeholder="Name, Ereignis oder Einzelheit"
+            onChange={(e) => {
+              setSuche(e.target.value);
+              setGezeigt(SCHRITT);
+            }}
+          />
+        </label>
+        <label>
+          Ereignis
+          <select
+            value={art}
+            onChange={(e) => {
+              setArt(e.target.value);
+              setGezeigt(SCHRITT);
+            }}
+          >
+            <option value="">alle Ereignisse</option>
+            {arten.map((a) => (
+              <option key={a} value={a}>
+                {text(a)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </form>
+      <p className="leise klein" role="status">
+        {eintraege === null ? 'Lädt …' : gefiltert ? `${passend.length === 1 ? '1 Eintrag passt' : `${passend.length} Einträge passen`} – von ${eintraege.length} geladenen.` : `${eintraege.length === 1 ? '1 Eintrag' : `${eintraege.length} Einträge`}, die neuesten zuerst.`}
+      </p>
       <div className="karte tabelle-rahmen">
         <table className="stapel">
           <thead>
@@ -68,7 +117,7 @@ export function Protokoll() {
             </tr>
           </thead>
           <tbody>
-            {(eintraege ?? []).map((e) => (
+            {sichtbar.map((e) => (
               <tr key={e.id}>
                 <td className="eng" data-label="Zeit">{zeit(e.zeit)}</td>
                 <td data-label="Ereignis">{AKTION[e.aktion] ?? e.aktion}</td>
@@ -77,16 +126,24 @@ export function Protokoll() {
                 <td className="leise" data-label={e.detail ? 'Einzelheiten' : undefined}>{e.detail}</td>
               </tr>
             ))}
-            {eintraege?.length === 0 && (
+            {eintraege !== null && passend.length === 0 && (
               <tr>
                 <td colSpan={5} className="leise">
-                  Noch keine Einträge.
+                  {gefiltert ? 'Kein Eintrag passt zu dieser Auswahl.' : 'Noch keine Einträge.'}
                 </td>
               </tr>
             )}
           </tbody>
         </table>
       </div>
+      {passend.length > gezeigt && (
+        <p className="aktionen links">
+          <button type="button" className="knopf schlicht" onClick={() => setGezeigt(gezeigt + SCHRITT)}>
+            Weitere {Math.min(SCHRITT, passend.length - gezeigt)} Einträge anzeigen
+          </button>
+          <span className="leise klein"> {gezeigt} von {passend.length} zu sehen</span>
+        </p>
+      )}
     </>
   );
 }

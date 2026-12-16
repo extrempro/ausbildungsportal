@@ -1915,7 +1915,7 @@ const BETREUUNG = (rolle: 'ausbilder' | 'beauftragter'): Kapitel[] => [
           inhalt: (
             <>
               <p>
-                Unter <Link zu="/planung/bausteine">Planung → Planbausteine</Link> liest „Bausteine importieren“ eine Datei mit Bausteinen ein – oder du ziehst die Datei auf das gestrichelte Feld. <strong>Am einfachsten:</strong> Einen vorhandenen Baustein mit „Exportieren“ speichern, die Datei in einem Texteditor ändern und wieder importieren. So stimmt der Aufbau von selbst.
+                Unter <Link zu="/planung/bausteine">Planung → Planbausteine</Link> klappst du „Exportieren und importieren“ auf. Dort liest „Bausteine importieren“ eine Datei mit Bausteinen ein – oder du ziehst die Datei auf das gestrichelte Feld. <strong>Am einfachsten:</strong> Einen vorhandenen Baustein mit „Exportieren“ speichern, die Datei in einem Texteditor ändern und wieder importieren. So stimmt der Aufbau von selbst.
               </p>
               <h3>Die Datei</h3>
               <ul className="punkte">
@@ -2516,9 +2516,21 @@ const ADMIN: Kapitel[] = [
     titel: 'Das Protokoll lesen',
     gruppe: 'Verwaltung',
     inhalt: (
-      <p>
-        Das <Link zu="/verwaltung/protokoll">Protokoll</Link> zeigt Anmeldungen und Änderungen an Konten, Zuweisungen, Stammdaten und Azubi-Profilen. Berichte und Ausbildungspläne erscheinen dort nicht – weder ihr Inhalt noch, wer wann eingereicht oder abgezeichnet hat. Nur du kannst das Protokoll einsehen. Nach 90 Tagen löscht das Portal jeden Eintrag von selbst – auch Anmeldungen. Ist der Alarm an die IT eingerichtet, meldet das Portal dorthin unter anderem jede Anmeldung des Super-Admins, den Notfallzugang und gehäufte Fehlversuche – nur Art und Zeit, ohne Namen; was genau geschah, steht hier im Protokoll.
-      </p>
+      <>
+        <p>
+          Das <Link zu="/verwaltung/protokoll">Protokoll</Link> zeigt Anmeldungen und Änderungen an Konten, Zuweisungen, Stammdaten und Azubi-Profilen. Berichte und Ausbildungspläne erscheinen dort nicht – weder ihr Inhalt noch, wer wann eingereicht oder abgezeichnet hat. Nur du kannst das Protokoll einsehen. Nach 90 Tagen löscht das Portal jeden Eintrag von selbst – auch Anmeldungen. Ist der Alarm an die IT eingerichtet, meldet das Portal dorthin unter anderem jede Anmeldung des Super-Admins, den Notfallzugang und gehäufte Fehlversuche – nur Art und Zeit, ohne Namen; was genau geschah, steht hier im Protokoll.
+        </p>
+        <h3>So geht's</h3>
+        <ol className="schritte">
+          <li>Tippe in „Suchen“ einen Namen, ein Ereignis oder ein Stück aus den Einzelheiten – die Liste zeigt sofort nur noch, was passt.</li>
+          <li>Mit „Ereignis“ grenzt du auf eine Art ein, zum Beispiel „Anmeldung fehlgeschlagen“.</li>
+          <li>Unter der Liste holt „Weitere … Einträge anzeigen“ die nächsten 50 dazu.</li>
+        </ol>
+        <h3>Gut zu wissen</h3>
+        <ul className="punkte">
+          <li>Gesucht wird in den neuesten 200 Einträgen, die die Seite geladen hat.</li>
+        </ul>
+      </>
     ),
   },
   {

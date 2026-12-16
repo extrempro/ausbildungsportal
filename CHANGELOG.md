@@ -14,6 +14,15 @@
 - Neue Ausnahme-Kommentare für Scanner im Code (z. B. `nosemgrep`, `gitleaks:allow`, `@ts-ignore`) brauchen wie sicherheitskritische Pfade eine Nachprüfung; die CI meldet sie.
 - Weitere Pfade gelten als sicherheitskritisch (Änderungen brauchen eine Nachprüfung): die Ausnahmen der Scanner, `.dockerignore`, `.gitignore`, `scripts/`, `import/`, `docker-compose.build.yml` und die Rechte-Tests.
 
+## [0.99.0] – 2026-12-16
+
+### Geändert
+
+- **Startseite für Ausbilder und Ausbildungsbeauftragte:** Statt „Azubis“ und „Monate im Blick“ zeigen zwei Kacheln jetzt, wie viele Berichte bei deinen Azubis fehlen und wie viele nach einer Rückgabe noch nicht überarbeitet sind.
+- **Urlaubsanträge:** Wartet ein Antrag noch auf die Bestätigung der Ausbildungsbeauftragten, steht das jetzt klar da – samt dem Hinweis, dass du als Ausbilder trotzdem schon entscheiden kannst.
+- **Planbausteine:** „Exportieren und importieren“ ist eingeklappt; die Bausteine und das Formular stehen dadurch weiter oben.
+- **Protokoll:** Suchfeld, Auswahl nach Ereignis und „Weitere Einträge anzeigen“ – statt einer langen Liste.
+
 ## [0.98.0] – 2026-12-16
 
 ### Geändert

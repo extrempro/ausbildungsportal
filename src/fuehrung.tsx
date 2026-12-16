@@ -80,7 +80,7 @@ const AZUBI: Schritt[] = [
 
 const betreuung = (rolle: 'ausbilder' | 'beauftragter'): Schritt[] => [
   { titel: 'Willkommen im Ausbildungsportal', text: 'Eine kurze Führung durch deine Bereiche. Du kannst jederzeit abbrechen.', pfad: '/' },
-  { titel: 'Was ist zu tun?', text: 'Die Kacheln zeigen, wie viele Berichte auf deine Unterschrift und wie viele Urlaubsanträge auf dich warten, und führen direkt dorthin.', pfad: '/', ziel: ['.kacheln'] },
+  { titel: 'Was ist zu tun?', text: 'Die Kacheln zeigen, wie viele Berichte auf deine Unterschrift und wie viele Urlaubsanträge auf dich warten – und wie viele Berichte bei deinen Azubis fehlen oder nach einer Rückgabe noch offen sind. Ein Klick führt dorthin.', pfad: '/', ziel: ['.kacheln'] },
   {
     titel: rolle === 'ausbilder' ? 'Deine Azubis' : 'Die dir zugewiesenen Azubis',
     text: 'Jede Karte zeigt den Stand der Ausbildung und der Berichte. Darunter geht es zu Profil, Ausbildungsplan, Berichtsheft und Urlaub – dieselben Reiter stehen oben auf jeder Seite des Azubis.',
