@@ -1,6 +1,6 @@
 # So sieht das Ausbildungsportal aus
 
-Bildschirmfotos des Portals, Stand Version 0.98.0 (erzeugt am 16.12.2026).
+Bildschirmfotos des Portals, Stand Version 0.100.0 (erzeugt am 17.12.2026).
 
 **Alle Namen und Inhalte sind erfunden.** Die Bilder entstehen automatisch aus einem frisch gestarteten Portal mit Beispieldaten (`npm run bilder`) – echte Daten eines Betriebs können nicht darin vorkommen.
 
@@ -208,7 +208,7 @@ Ausbilder und Beauftragte sehen die Lerninhalte nur zum Lesen – ohne Ampel, No
 
 ### Stammdaten
 
-Sechs Reiter: Betrieb, Abteilungen, Ausbildungsberufe, Berufsschulen, Firmentermine, Lerninhalte.
+Sechs Reiter: Berichtsheft, Abteilungen, Ausbildungsberufe, Berufsschulen, Firmentermine, Lerninhalte.
 
 ![Stammdaten](ausbilder-09-stammdaten.png)
 
@@ -288,11 +288,11 @@ Anmeldungen und Änderungen – ohne Inhalte von Berichten und Plänen.
 
 ![Protokoll](admin-02-protokoll.png)
 
-### Erscheinungsbild
+### Einrichtung
 
-Logo des Betriebs, die Schalter für den Begleiter und den Game Vault der Azubis und die Teams-App.
+Fünf Reiter: Betrieb (Name, Anschrift, Bundesland), Personalstelle, Logo, Schalter für Begleiter und Game Vault der Azubis, Teams-App.
 
-![Erscheinungsbild](admin-03-erscheinungsbild.png)
+![Einrichtung](admin-03-einrichtung.png)
 
 ### Rückmeldungen
 
