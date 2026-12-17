@@ -3,7 +3,7 @@ import { generateKeyPairSync, sign } from 'node:crypto';
 import { test } from 'node:test';
 import { TEAMS_CLIENTS, teamsRessource } from '../teams-sso';
 import type { BenutzerZeile } from '../typen';
-import { admin, cookiesAus, koerper, konto, ohneWechsel, ruf, sitzung, umgebung } from './hilfe';
+import { admin, cookiesAus, koerper, konto, ohneWechsel, ruf, sitzung, umgebung, setzeBetrieb } from './hilfe';
 import type { Umgebung } from './hilfe';
 
 /**
@@ -50,7 +50,7 @@ async function welt() {
   ohneWechsel(u.db, admin(u.db).id);
   const w = { u, chef: admin(u.db), mallory: konto(u.db, 'ausbilder', 'Mallory M.'), petra: konto(u.db, 'ausbilder', 'Petra Lang'), bea: konto(u.db, 'beauftragter', 'Bea Auft'), anna: konto(u.db, 'azubi', 'Anna Azubi') };
   const p = sitzung(u, w.petra);
-  assert.equal((await ruf(u, 'PUT', '/api/stammdaten/betrieb', { cookies: p, body: { name: 'Muster GmbH', bundesland: 'BB' } })).status, 200);
+  setzeBetrieb(u.db, { name: 'Muster GmbH', bundesland: 'BB' });
   assert.equal((await ruf(u, 'PUT', `/api/azubis/${w.anna.id}/profil`, { cookies: p, body: { ausbildungsbeginn: '2025-08-01', ausbilderId: w.petra.id, urlaubstage: 30 } })).status, 200);
   const abt = await ruf(u, 'POST', '/api/abteilungen', { cookies: p, body: { name: 'IT-Betrieb', beauftragte: [w.bea.id] } });
   assert.equal(abt.status, 201);

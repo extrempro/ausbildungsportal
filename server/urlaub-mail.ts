@@ -9,7 +9,7 @@ import { leseBetrieb } from './stammdaten';
  * - Reine Information: Die Personalstelle hat kein Konto im Portal und bestätigt nichts.
  * - Inhalt so knapp wie möglich: Name, Zeitraum, Arbeitstage, wer bestätigt und entschieden hat.
  *   Die Bemerkung des Azubis und die Begründung einer Stornierung gehen nicht mit.
- * - Die Personalstelle ist ein Postfach, keine Person im Portal. Wie die Mail beginnt, legt der Ausbilder in den Stammdaten fest
+ * - Die Personalstelle ist ein Postfach, keine Person im Portal. Adresse und Anrede legt der Super-Admin unter „Einrichtung“ fest
  *   (z. B. „Hallo Kim“); ohne Angabe heißt es „Guten Tag“.
  * - Gestaltet wie alle Mails des Portals (Kopf mit Logo und Betrieb); eine reine Textfassung geht immer mit.
  * - Die Entscheidung gilt auch, wenn die Mail nicht ankommt. Der Stand steht am Antrag
@@ -62,13 +62,13 @@ export function urlaubMail(k: Kontext, antragId: number): Pick<Mail, 'betreff' |
   return { betreff: `${storno ? 'Urlaub storniert' : 'Urlaub genehmigt'}: ${z.azubi}, ${zeitraum.replace(' bis ', '–')}`, text, ...gestaltet };
 }
 
-/** So beginnt jede Mail an die Personalstelle: die Anrede aus den Stammdaten oder „Guten Tag“. */
+/** So beginnt jede Mail an die Personalstelle: die Anrede aus der Einrichtung oder „Guten Tag“. */
 export const personalAnrede = (k: Kontext): string => `${leseBetrieb(k.db).personalAnrede || 'Guten Tag'},`;
 
 /** Warum gerade nichts gesendet werden kann – oder null, wenn alles eingerichtet ist. */
 export function mailHindernis(k: Kontext): string | null {
   if (!k.cfg.smtp) return 'Der Mailversand ist im Portal nicht eingerichtet – das macht der Betreiber des Portals.';
-  if (!leseBetrieb(k.db).personalMail) return 'In den Stammdaten fehlt die Mail-Adresse der Personalstelle.';
+  if (!leseBetrieb(k.db).personalMail) return 'Es fehlt die Mail-Adresse der Personalstelle – der Super-Admin trägt sie unter „Einrichtung“ ein.';
   return null;
 }
 

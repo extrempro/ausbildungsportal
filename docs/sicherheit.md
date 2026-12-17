@@ -1,6 +1,6 @@
 # Sicherheitsprüfung nach OWASP ASVS
 
-Stand: 15.12.2026 · vollständige Prüfung aller Kapitel an Version 0.96.0, Korrekturen in 0.97.0 (vorher: 05.12.2026 an 0.91.2, 24.11.2026 an 0.83.1, 21.11.2026 an 0.74.2)
+Stand: 17.12.2026 · Nachprüfung der Einrichtung beim Super-Admin (0.100.0); vollständige Prüfung aller Kapitel am 15.12.2026 an Version 0.96.0, Korrekturen in 0.97.0 (vorher: 05.12.2026 an 0.91.2, 24.11.2026 an 0.83.1, 21.11.2026 an 0.74.2)
 
 **Schutzbedarf: hoch** (seit 13.12.2026) – Daten von Azubis und Anwendungsberechtigungen in Microsoft Entra. Die Berechtigungen stehen in [berechtigungen.md](berechtigungen.md); offen ist ein externer Penetrationstest vor dem Echtbetrieb. DAST läuft seit 0.95.1 in der CI (ZAP Baseline gegen den Container).
 
@@ -174,9 +174,9 @@ Gezielt geprüft, was seit 0.83.2 dazugekommen ist: Game Vault (Pflanzenregal, L
 - **Grafiken in Lerninhalten (ab 0.91.3):** Positivliste – erlaubt sind `svg`, `g`, `defs`, `symbol`, `use`, `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`, `text`, `tspan`, `title`, `desc`, `marker`, Verläufe, `clipPath`, `mask`, `pattern` und ihre Darstellungs-Attribute; keine Links, keine Bewegung, keine `style`-Angaben (P9).
 - **Zuweisungen enden wirklich (ab 0.97.0, entschieden 15.12.2026):** Beauftragte und vertretende Ausbilder sehen einen Azubi, solange die Zuweisung läuft. Danach bleiben nur die Berichte der Wochen ihres Zeitraums lesbar und abzeichenbar – samt Anhängen, PDF und den Einträgen der Glocke zu diesen Berichten. Alles andere ist 404.
 - **Bindung an Microsoft (ab 0.97.0, entschieden 15.12.2026; ersetzt die Entscheidung vom 13.12.2026):** „Verknüpfung lösen“ nur beim Super-Admin, für jede Rolle. Den Anmeldenamen ändert ein Ausbilder nur bei einem eigenen Azubi, der nicht verknüpft ist und sich noch nie angemeldet hat.
-- **Mail-Adresse der Personalstelle (ab 0.97.0, entschieden 15.12.2026):** ändert nur der Super-Admin; alter und neuer Wert stehen im Protokoll. Ausbilder sehen die Adresse.
+- **Betrieb und Personalstelle (ab 0.100.0, entschieden 17.12.2026; die Adresse seit 0.97.0):** Name, Anschrift, Bundesland, Adresse und Anrede der Personalstelle ändert nur der Super-Admin (`PUT /api/betrieb`), ebenso die Testmail. Änderungen stehen im Protokoll, Bundesland und Adresse mit altem und neuem Wert. Ausbilder sehen Bundesland und Adresse zur Kontrolle (P37). Die Form des Berichtshefts bleibt bei den Ausbildern (`PUT /api/stammdaten/berichtsform`) – der Super-Admin stellt sie nicht ein.
 - **Stellvertretung in einer Abteilung (bestätigt 15.12.2026):** Wer bei einer Abteilung als Stellvertretung eingetragen ist, wird mit jedem Einsatz dort zuständig – auch ein Ausbilder, der sich in einer neuen, noch leeren Abteilung selbst einträgt. Beim Planen des Einsatzes steht unter der Abteilung, wer damit zuständig wird; das Eintragen steht im Protokoll (P29).
-- **PUT ersetzt den ganzen Datensatz:** `PUT …/profil` und `PUT /api/stammdaten/betrieb` setzen fehlende Felder auf leer. Das dürfen nur Berechtigte, und es steht im Protokoll (P31).
+- **PUT ersetzt den ganzen Datensatz:** `PUT …/profil` setzt fehlende Felder auf leer. Das dürfen nur Berechtigte, und es steht im Protokoll (P31). `PUT /api/betrieb` (seit 0.100.0) lässt fehlende Felder, wie sie sind.
 - **Interne Verbindung:** Reverse Proxy und Container auf demselben Host, Verbindung über `127.0.0.1` ohne TLS.
 
 ## Offene Punkte
@@ -355,4 +355,22 @@ Unabhängiger Prüfer:
 - **Nicht geprüft:** echter Entra-Mandant (Anmeldung, Graph, Teams-App, Suche), echter Mailserver und Teams-Kanal, HTTPS und Reverse Proxy, der Dienst „import“ im Container, Duelle zwischen zwei angemeldeten Azubis im Browser, Übernahme eines Lernpakets. Lokal Node 22; die CI prüft mit Node 26.
 - **Meldung von CodeQL am Pull Request:** „Remote property injection“ beim Lesen der Cookies (`server/http.ts`), ausgelöst durch die neue Prüfung vor dem Lesen eines Uploads. Das Objekt hat keinen Prototyp (0.95.2); zusätzlich werden die Namen `__proto__`, `constructor` und `prototype` jetzt gar nicht übernommen, und die Cookies werden über eine `Map` gesammelt.
 - **Daten und Rechte:** keine neuen Daten über Personen. Rechte enger: Beauftragte nach dem Ende der Zuweisung, Ausbilder bei der Bindung an Microsoft und bei der Adresse der Personalstelle. Neu beim Super-Admin: die Adresse der Personalstelle (lesen und ändern).
+
+## Nachprüfung 17.12.2026: Einrichtung beim Super-Admin (Version 0.100.0)
+
+- **Anlass:** Name, Anschrift und Bundesland des Betriebs, Anrede und Testmail der Personalstelle wechseln von den Ausbildern zum Super-Admin; die Form des Berichtshefts bekommt eine eigene Route für Ausbilder. Neu: `GET`/`PUT /api/betrieb`, `PUT /api/stammdaten/berichtsform`; entfallen: `PUT /api/stammdaten/betrieb`, `GET`/`PUT /api/personalstelle`; `POST /api/urlaub/mail-test` nur noch für den Super-Admin.
+- **Berührte kritische Pfade:** `server/stammdaten.ts`, `server/urlaub.ts`, `server/urlaub-mail.ts` (nur Texte), `server/berichte.ts` (nur Kommentar), die Rechte-Tests (`api.test.ts`, `owasp.test.ts`, `stammdaten.test.ts`, `urlaub.test.ts`).
+- **Vorgehen:** Produktions-Build auf eigener Datenbank mit erfundenen Konten aller Rollen; ein unabhängiger Prüfer, der nur Adresse, Zugänge, Code und die Liste der geänderten Routen kannte. Jeder Fund nachgestellt, nach der Korrektur erneut angegriffen.
+
+| # | Fund | Schwere | Stand |
+| --- | --- | --- | --- |
+| P37 | **Ausbilder sahen die Adresse der Personalstelle nicht mehr.** Der Super-Admin hätte die Urlaubsmails aller Azubis (Name, Zeitraum) umlenken können, ohne dass es außer ihm jemand sieht – das Protokoll liest nur er. | mittel | **behoben vor dem Merge:** Ausbilder sehen die Adresse wieder (nur zur Ansicht, Stammdaten → Berichtsheft), ebenso das Bundesland der Feiertage. Tests in `stammdaten.test.ts`, `urlaub.test.ts`, `e2e/30`. |
+| P38 | Im Protokoll wurde bei zwei langen Adressen das Ende der neuen abgeschnitten (300 Zeichen je Eintrag, 200 je Adresse). | niedrig | **behoben:** höchstens 120 Zeichen je Adresse; beide stehen vollständig da. Test in `stammdaten.test.ts`. |
+| P39 | Unsichtbare Zeichen, Unicode-Zeilentrenner und Zeichen für umgekehrte Schreibrichtung wurden in Adresse, Anrede, Name und Anschrift angenommen; die Adresse auch in Sonderformen (`a@[127.0.0.1]`, ähnlich aussehende Buchstaben). Kein Einschleusen in Kopfzeilen, aber Anzeige und Protokoll ließen sich täuschen. | niedrig | **behoben:** solche Zeichen → 400; die Adresse nur aus gewöhnlichen Zeichen mit einer Domain mit Punkt. Tests in `stammdaten.test.ts`. |
+| P40 | Zahl, Liste oder Objekt statt Text leerte ein Feld still mit 200 – eine leere Adresse stellt die Urlaubsmails ab; ein sehr tief verschachtelter Wert führte zu 500. | niedrig | **behoben:** nur Text, sonst 400 – geprüft, bevor der Wert verarbeitet wird. Tests in `stammdaten.test.ts`. |
+| – | `PUT /api/betrieb` und `PUT /api/stammdaten/berichtsform` sind je Konto nicht begrenzt. | Info | **bewusst so:** nur Super-Admin bzw. Ausbilder; ein Eintrag im Protokoll entsteht nur, wenn sich etwas ändert. |
+
+- **Ohne Fund geprüft:** alle fünf Routen als jede Rolle und ohne Anmeldung (403 bzw. 401; `berichtsform` nur Ausbilder, auch nicht der Super-Admin); die entfallenen Routen 404; Pfad- und Methodenvarianten; CSRF (fehlender, fremder, leerer, ähnlicher `Origin`); zusätzliche Felder im Körper ohne Wirkung (auch `__proto__`); Längen und Typen; Zeilenumbruch, Komma, Semikolon, zweite Adresse in der Adresse → 400; Angriffsmuster für XSS in Name, Anschrift und Anrede werden nicht ausgeführt (JSON mit `nosniff`, CSP; Mail maskiert); der Super-Admin bekommt über `GET /api/betrieb` keine Daten von Azubis, die Testmail enthält keine; Testmail je Konto begrenzt (429).
+- **Nicht geprüft:** echter Mailversand und die Darstellung im Mailprogramm, der Urlaubsablauf bis zur Mail an der Prüfinstanz (in den Tests mit nachgebautem Versand), Berichtsheft-PDF und Teams-Paket mit präpariertem Betriebsnamen (nur Code gelesen).
+- **Daten und Rechte:** keine neuen Daten über Personen. Rechte verschoben: Angaben zum Betrieb, Anrede und Testmail der Personalstelle vom Ausbilder zum Super-Admin. Der Super-Admin sieht dadurch keine Daten von Azubis.
 

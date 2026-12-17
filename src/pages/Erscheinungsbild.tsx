@@ -7,7 +7,8 @@ import type { Logos } from '../api';
 import { DateiAblage } from '../dateiAblage';
 import { HandbuchLink } from '../handbuchLink';
 import { TeamsApp } from '../teamsApp';
-import { Personalstelle } from '../personalstelle';
+import { BetriebAngaben, Personalstelle } from '../betriebEinrichtung';
+import { Link } from '../router';
 
 const MAX = 150 * 1024;
 type Schema = 'hell' | 'dunkel';
@@ -81,22 +82,45 @@ function LogoFeld({ schema, logo, ersatz, onGeaendert }: { schema: Schema; logo:
   );
 }
 
-/** Logo des Betriebs, Begleiter, Mail-Adresse der Personalstelle und Teams-App – nur für den Super-Admin. Logo je eines für die helle und die dunkle Darstellung. */
-export function Erscheinungsbild({ logos, onGeaendert }: { logos: Logos; onGeaendert: (l: Logos) => void }) {
+/** Die Abschnitte der Einrichtung – jeder eine eigene Seite unter /verwaltung/einrichtung/…, „betrieb“ ist die erste. */
+export const EINRICHTUNG_ABSCHNITTE = ['betrieb', 'personalstelle', 'logo', 'azubis', 'teams'] as const;
+export type EinrichtungAbschnitt = (typeof EINRICHTUNG_ABSCHNITTE)[number];
+
+/**
+ * Einrichtung des Portals – nur für den Super-Admin: Betrieb (Name, Anschrift, Bundesland), Personalstelle, Logo (je eines
+ * für die helle und die dunkle Darstellung), Schalter für die Azubis (Begleiter, Game Vault) und die Teams-App.
+ */
+export function Einrichtung({ abschnitt = 'betrieb', logos, onGeaendert }: { abschnitt?: EinrichtungAbschnitt; logos: Logos; onGeaendert: (l: Logos) => void }) {
   return (
     <>
-      <h1>Erscheinungsbild</h1>
-      <p className="leise">
-        Das Logo des Betriebs steht in der Kopfzeile und auf der Anmeldeseite. Der Name „Ausbildungsportal“ bleibt klein daneben stehen. Die Kopfzeile ist immer dunkel: Dort steht das Logo für die dunkle Darstellung – gibt es nur das helle, steht es auf einem weißen Schild. PNG, JPEG oder WebP, höchstens 150 KB; am besten im Querformat mit durchsichtigem
-        Hintergrund. Es wird 32 Pixel hoch dargestellt.{' '}
-        <HandbuchLink kapitel="logo">Logo</HandbuchLink>
-      </p>
-      <LogoFeld schema="hell" logo={logos.logo} ersatz={null} onGeaendert={onGeaendert} />
-      <LogoFeld schema="dunkel" logo={logos.logoDunkel} ersatz={logos.logo} onGeaendert={onGeaendert} />
-      <BegleiterSchalter />
-      <VaultSchalter />
-      <Personalstelle />
-      <TeamsApp />
+      <h1>Einrichtung</h1>
+      <p className="leise">Was für das ganze Portal gilt und einmal festgelegt wird. Nur du kannst es ändern.</p>
+      {/* gleichrangige Seiten: je Abschnitt eine */}
+      <nav className="reiter nicht-drucken" aria-label="Abschnitte der Einrichtung">
+        <Link zu="/verwaltung/einrichtung">Betrieb</Link>
+        <Link zu="/verwaltung/einrichtung/personalstelle">Personalstelle</Link>
+        <Link zu="/verwaltung/einrichtung/logo">Logo</Link>
+        <Link zu="/verwaltung/einrichtung/azubis">Für Azubis</Link>
+        <Link zu="/verwaltung/einrichtung/teams">Teams-App</Link>
+      </nav>
+      {abschnitt === 'betrieb' && <BetriebAngaben />}
+      {abschnitt === 'personalstelle' && <Personalstelle />}
+      {abschnitt === 'logo' && (
+        <>
+          <p className="leise">
+            Das Logo des Betriebs steht in der Kopfzeile und auf der Anmeldeseite, 32 Pixel hoch; der Name „Ausbildungsportal“ bleibt klein daneben. Die Kopfzeile ist immer dunkel – dort steht das Logo für die dunkle Darstellung. <HandbuchLink kapitel="logo">Logo</HandbuchLink>
+          </p>
+          <LogoFeld schema="hell" logo={logos.logo} ersatz={null} onGeaendert={onGeaendert} />
+          <LogoFeld schema="dunkel" logo={logos.logoDunkel} ersatz={logos.logo} onGeaendert={onGeaendert} />
+        </>
+      )}
+      {abschnitt === 'azubis' && (
+        <>
+          <BegleiterSchalter />
+          <VaultSchalter />
+        </>
+      )}
+      {abschnitt === 'teams' && <TeamsApp />}
     </>
   );
 }

@@ -410,7 +410,8 @@ export const URLAUB_ROUTEN: Route[] = [
     // Testmail an die Personalstelle – damit sich die Einrichtung prüfen lässt, bevor der erste Urlaub genehmigt wird
     m: 'POST',
     p: '/api/urlaub/mail-test',
-    wer: ['ausbilder'],
+    // wer die Adresse einträgt, prüft sie auch: der Super-Admin. In der Mail stehen keine Daten von Azubis.
+    wer: ['admin'],
     jeKonto: 5,
     h: async (c) => {
       const hindernis = mailHindernis(c.k);

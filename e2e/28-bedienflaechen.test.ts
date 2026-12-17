@@ -27,7 +27,7 @@ const seiten: Record<string, (g: Grunddaten) => string[]> = {
   [ANNA]: () => ['/', '/berichtsheft', '/berichtsheft/einlesen', `/berichtsheft/${montagVon(inTagen(-7))}`, '/urlaub', '/einsatzwuensche', '/jahreskalender', '/lernen', '/lernen/grundlagen', '/lernen/kompendium', '/lernen/ueben', '/lernen/vault', '/lernen/vault/regal', '/lernen/vault/gaertnerei', '/lernen/vault/duelle', '/planer', '/konto', '/meine-meldungen', '/handbuch', '/versionen'],
   [PETRA]: (x) => ['/', '/azubis', `/azubis/${x.anna}`, `/azubis/${x.anna}/plan`, `/azubis/${x.anna}/zeitleiste`, '/abzeichnen', '/urlaub', '/jahreskalender', '/planung/einsatzwuensche', '/erinnerungen', '/planung/sammelplanung', '/planung/schulbloecke', '/planung/bausteine', '/lerninhalte', '/rueckmeldungen', '/verwaltung/stammdaten', '/verwaltung/stammdaten/abteilungen', '/verwaltung/stammdaten/berufe', '/verwaltung/stammdaten/schulen', '/verwaltung/stammdaten/firmentermine', '/verwaltung/stammdaten/lerninhalte', '/verwaltung/konten', '/konto'],
   [BEA]: (x) => ['/', '/azubis', `/azubis/${x.anna}`, '/abzeichnen', '/erinnerungen'],
-  [ADMIN.name]: () => ['/verwaltung/konten', '/verwaltung/protokoll', '/verwaltung/meldungen', '/verwaltung/lerninhalte', '/verwaltung/erscheinungsbild'],
+  [ADMIN.name]: () => ['/verwaltung/konten', '/verwaltung/protokoll', '/verwaltung/meldungen', '/verwaltung/lerninhalte', '/verwaltung/einrichtung', '/verwaltung/einrichtung/personalstelle', '/verwaltung/einrichtung/logo', '/verwaltung/einrichtung/azubis', '/verwaltung/einrichtung/teams'],
 };
 
 test(

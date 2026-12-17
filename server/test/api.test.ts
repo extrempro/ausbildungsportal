@@ -156,9 +156,9 @@ test('die Rechtetabelle der Routen entspricht dem Kontext-Dokument', () => {
     'PUT /api/branding/logo': 'admin',
     'DELETE /api/branding/logo': 'admin',
     'GET /api/stammdaten': 'ausbilder,beauftragter,azubi',
-    'PUT /api/stammdaten/betrieb': 'ausbilder',
-    'GET /api/personalstelle': 'admin',
-    'PUT /api/personalstelle': 'admin',
+    'PUT /api/stammdaten/berichtsform': 'ausbilder',
+    'GET /api/betrieb': 'admin',
+    'PUT /api/betrieb': 'admin',
     'PUT /api/stammdaten/lern-allgemein': 'ausbilder',
     'POST /api/stammdaten/berufe': 'ausbilder',
     'PATCH /api/stammdaten/berufe/:id': 'ausbilder',
@@ -257,7 +257,7 @@ test('die Rechtetabelle der Routen entspricht dem Kontext-Dokument', () => {
     'POST /api/urlaub/:id/genehmigen': 'ausbilder',
     'POST /api/urlaub/:id/stornieren': 'ausbilder',
     'POST /api/urlaub/:id/mail': 'ausbilder',
-    'POST /api/urlaub/mail-test': 'ausbilder',
+    'POST /api/urlaub/mail-test': 'admin',
   });
 });
 
@@ -916,14 +916,13 @@ test('Die Mail-Adresse der Personalstelle ändert nur der Super-Admin – mit al
   const petra = konto(u.db, 'ausbilder', 'Petra Lang');
   ohneWechsel(u.db, admin(u.db).id);
   const chef = sitzung(u, admin(u.db));
-  const setze = (mail: string) => ruf(u, 'PUT', '/api/personalstelle', { cookies: chef, body: { mail } });
+  const setze = (personalMail: string) => ruf(u, 'PUT', '/api/betrieb', { cookies: chef, body: { personalMail } });
   assert.equal((await setze('personal@firma.test')).status, 200);
   assert.equal((await setze('personal@firma.test')).status, 200);
   assert.equal((await setze('anders@firma.test')).status, 200);
   // Ausbilder lenken die Urlaubsmails nicht um – auch nicht durch Leeren
-  for (const personalMail of ['umgelenkt@firma.test', '']) assert.equal((await ruf(u, 'PUT', '/api/stammdaten/betrieb', { cookies: sitzung(u, petra), body: { name: 'Muster GmbH', personalMail } })).status, 403);
-  assert.equal((await ruf(u, 'PUT', '/api/stammdaten/betrieb', { cookies: sitzung(u, petra), body: { name: 'Muster GmbH' } })).status, 200);
-  assert.equal(koerper(await ruf(u, 'GET', '/api/personalstelle', { cookies: chef })).mail, 'anders@firma.test');
+  for (const personalMail of ['umgelenkt@firma.test', '']) assert.equal((await ruf(u, 'PUT', '/api/betrieb', { cookies: sitzung(u, petra), body: { personalMail } })).status, 403);
+  assert.equal(koerper(await ruf(u, 'GET', '/api/betrieb', { cookies: chef })).betrieb.personalMail, 'anders@firma.test');
   const z = u.db.prepare("SELECT benutzer_name, bereich, detail FROM protokoll WHERE aktion = 'personalmail_geaendert' ORDER BY id").all() as { benutzer_name: string; bereich: string; detail: string }[];
   assert.deepEqual(z.map((x) => x.detail), ['(leer) → personal@firma.test', 'personal@firma.test → anders@firma.test']);
   assert.equal(z[0].bereich, 'konto', 'der Super-Admin sieht den Eintrag im Protokoll');

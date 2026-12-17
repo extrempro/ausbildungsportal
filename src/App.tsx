@@ -39,7 +39,8 @@ import { merkeRolle } from './azubiReiter';
 import { WuenscheAzubi, WuenscheListe } from './pages/Einsatzwuensche';
 import { Erinnerungen } from './pages/Erinnerungen';
 import { Zeitleiste } from './pages/Zeitleiste';
-import { Erscheinungsbild } from './pages/Erscheinungsbild';
+import { Einrichtung, EINRICHTUNG_ABSCHNITTE } from './pages/Erscheinungsbild';
+import type { EinrichtungAbschnitt } from './pages/Erscheinungsbild';
 import { Handbuch } from './pages/Handbuch';
 import { Fuehrung } from './fuehrung';
 import { Dialoge, melde, useFensterFokus } from './dialoge';
@@ -437,7 +438,10 @@ export function App() {
   else if (pfad === '/planung/bausteine' && konto.rolle === 'ausbilder') seite = <Vorlagen />;
   else if (pfad === '/versionen') seite = <Versionen />;
   else if (pfad === '/handbuch') seite = <Handbuch rolle={konto.rolle} onFuehrung={starteFuehrung} />;
-  else if (pfad === '/verwaltung/erscheinungsbild' && konto.rolle === 'admin') seite = <Erscheinungsbild logos={logos} onGeaendert={setLogos} />;
+  else if (pfad === '/verwaltung/einrichtung' && konto.rolle === 'admin') seite = <Einrichtung logos={logos} onGeaendert={setLogos} />;
+  else if (konto.rolle === 'admin' && pfad.startsWith('/verwaltung/einrichtung/') && (EINRICHTUNG_ABSCHNITTE as readonly string[]).includes(pfad.slice(24))) seite = <Einrichtung abschnitt={pfad.slice(24) as EinrichtungAbschnitt} logos={logos} onGeaendert={setLogos} />;
+  // alte Adresse (bis 0.99): Lesezeichen und Verweise landen beim Logo
+  else if (pfad === '/verwaltung/erscheinungsbild' && konto.rolle === 'admin') seite = <Einrichtung abschnitt="logo" logos={logos} onGeaendert={setLogos} />;
   else if (pfad === '/abzeichnen' && betreut) seite = <Abzeichnen />;
   else if (pfad === '/azubis' && betreut) seite = <Azubis ich={konto} />;
   else if (azubiId && betreut) seite = <AzubiDetail key={azubiId} id={Number(azubiId)} ich={konto} />;
@@ -492,7 +496,7 @@ export function App() {
           { zu: '/verwaltung/meldungen', text: 'Rückmeldungen', kurz: 'Meldungen', icon: 'ruf', zahl: offeneMeldungen },
           { zu: '/verwaltung/lerninhalte', text: 'Lerninhalte', icon: 'lernen', zahl: offeneEinreichungen },
           // selten gebraucht – am Handy unter „Mehr“
-          { zu: '/verwaltung/erscheinungsbild', text: 'Erscheinungsbild', icon: 'bild', mehr: true },
+          { zu: '/verwaltung/einrichtung', text: 'Einrichtung', icon: 'bild', mehr: true, aktivAb: '/verwaltung/einrichtung' },
         ]
       : konto.rolle === 'azubi'
         ? [

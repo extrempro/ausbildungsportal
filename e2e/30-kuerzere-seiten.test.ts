@@ -76,7 +76,7 @@ test(
   mitFoto(() => p, 'stammdaten-reiter', async () => {
     const s = await p.seite(PETRA, PC);
     await oeffne(s, p.url, '/verwaltung/stammdaten');
-    assert.deepEqual(await s.locator('main section.karte > h2').allTextContents(), ['Betrieb']);
+    assert.deepEqual(await s.locator('main section.karte > h2').allTextContents(), ['Berichtsheft']);
     assert.equal(await s.locator('nav.reiter a').count(), 6);
     for (const [reiter, pfad, titel] of [
       ['Abteilungen', 'abteilungen', 'Abteilungen'],
@@ -125,9 +125,9 @@ test(
 test(
   'Protokoll: suchen, nach Ereignis eingrenzen, „Weitere anzeigen“',
   mitFoto(() => p, 'protokoll-filter', async () => {
-    // genug Einträge für mehr als eine Portion: Petra ändert die Stammdaten 60-mal
+    // genug Einträge für mehr als eine Portion: Petra stellt die Form des Berichtshefts 60-mal um
     const petra = await p.api().als(PETRA);
-    for (let i = 0; i < 60; i++) await petra.ruf('PUT', '/api/stammdaten/betrieb', { name: `Muster GmbH ${i}`, bundesland: 'BB' });
+    for (let i = 0; i < 60; i++) await petra.ruf('PUT', '/api/stammdaten/berichtsform', { form: i % 2 ? 'woche' : 'tag' });
     const s = await p.seite(ADMIN.name, HANDY);
     await oeffne(s, p.url, '/verwaltung/protokoll');
     const zeilen = s.locator('main table tbody tr');
@@ -151,5 +151,59 @@ test(
     assert.equal(ereignisse.length > 0 && ereignisse.every((e) => e === name), true, ereignisse.slice(0, 3).join());
     assert.equal(await ueberlauf(s), 0);
     assert.deepEqual(p.probleme, [], 'keine Fehler in der Konsole');
+  }),
+);
+
+test(
+  'Einrichtung beim Super-Admin: Betrieb und Personalstelle in Reitern; Ausbilder stellen nur die Form des Berichtshefts ein',
+  mitFoto(() => p, 'einrichtung', async () => {
+    const s = await p.seite(ADMIN.name, HANDY);
+    await oeffne(s, p.url, '/verwaltung/einrichtung');
+    assert.match(await text(s, 'main h1'), /^Einrichtung/);
+    assert.equal(await s.locator('nav.reiter a').count(), 5);
+    await s.getByLabel('Name').fill('Muster GmbH');
+    await s.getByLabel('Anschrift').fill('Beispielweg 1, 12345 Musterstadt');
+    await s.getByLabel('Bundesland (für die Feiertage)').selectOption('BY');
+    await s.click('button:has-text("Betrieb speichern")');
+    await s.locator('[role=status]:has-text("Angaben zum Betrieb gespeichert")').waitFor();
+
+    // Personalstelle: Adresse und Anrede; die Testmail ist gesperrt und erklärt, solange kein Mailserver eingerichtet ist
+    await s.click('nav.reiter a:has-text("Personalstelle")');
+    await s.waitForURL(/\/verwaltung\/einrichtung\/personalstelle$/);
+    await s.getByLabel('Mail-Adresse').fill('keine adresse');
+    await s.getByLabel('Anrede in der Mail').fill('Hallo Kim');
+    await s.locator('form.reihe').evaluate((f) => (f as HTMLFormElement).setAttribute('novalidate', ''));
+    await s.click('button:has-text("Personalstelle speichern")');
+    assert.match(await text(s, 'main [role=alert]'), /ungültig/);
+    await s.getByLabel('Mail-Adresse').fill('personal@firma.test');
+    await s.click('button:has-text("Personalstelle speichern")');
+    await s.locator('[role=status]:has-text("Angaben zur Personalstelle gespeichert")').waitFor();
+    assert.ok(await s.locator('button:has-text("Testmail an die Personalstelle senden")').isDisabled());
+    assert.match(await text(s, 'main [role=note]'), /kein Mailversand eingerichtet/);
+    assert.equal(await ueberlauf(s), 0);
+    // die übrigen Reiter und die alte Adresse
+    for (const [reiter, ziel] of [['Logo', '.logo-vorschau'], ['Für Azubis', 'main section.karte'], ['Teams-App', '#teams-app']]) {
+      await s.click(`nav.reiter a:has-text("${reiter}")`);
+      await s.locator(ziel).first().waitFor();
+      assert.equal(await s.locator('nav.reiter a[aria-current="page"]').count(), 1, reiter);
+    }
+    await oeffne(s, p.url, '/verwaltung/erscheinungsbild');
+    await s.locator('.logo-vorschau').first().waitFor();
+
+    // die Ausbilderin: kein Feld für Name, Bundesland oder Personalstelle – nur die Form; das Bundesland steht als Hinweis da
+    const pe = await p.seite(PETRA, PC);
+    await oeffne(pe, p.url, '/verwaltung/stammdaten');
+    assert.deepEqual(await pe.locator('main section.karte select, main section.karte input').evaluateAll((e) => e.map((x) => (x as HTMLInputElement).name)), ['berichtForm']);
+    assert.match(await text(pe, 'main section.karte'), /Feiertage gelten nach\s*Bayern/);
+    // wohin die Urlaubsmails gehen, sieht sie – die Anrede nicht
+    assert.match(await text(pe, 'main section.karte'), /Urlaubsmails gehen an\s*personal@firma\.test/);
+    assert.doesNotMatch(await text(pe, 'main'), /Hallo Kim/);
+    await pe.getByLabel('Form des Berichtshefts').selectOption('tag');
+    await pe.click('button:has-text("Form speichern")');
+    await pe.locator('[role=status]:has-text("Form des Berichtshefts gespeichert")').waitFor();
+    // und die Seite des Super-Admins gibt es für sie nicht
+    await oeffne(pe, p.url, '/verwaltung/einrichtung');
+    assert.match(await text(pe, 'main h1'), /nicht gefunden|gibt es nicht/i);
+    assert.deepEqual(p.probleme.filter((x) => !/400/.test(x)), [], 'keine Fehler in der Konsole');
   }),
 );

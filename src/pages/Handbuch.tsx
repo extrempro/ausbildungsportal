@@ -1506,14 +1506,14 @@ const BETREUUNG = (rolle: 'ausbilder' | 'beauftragter'): Kapitel[] => [
         </dl>
         <h3>Gut zu wissen</h3>
         <ul className="punkte">
-          <li>Gezählt werden Arbeitstage: Montag bis Freitag ohne die Feiertage des Bundeslands aus den Stammdaten. Halbe Tage gibt es nicht.</li>
+          <li>Gezählt werden Arbeitstage: Montag bis Freitag ohne die Feiertage des Bundeslands, das der Super-Admin für den Betrieb eingetragen hat. Halbe Tage gibt es nicht.</li>
           <li>Ein Klick auf den Namen zeigt das Urlaubskonto des Azubis: Anspruch, genehmigt, beantragt, frei.{rolle === 'ausbilder' ? ' Den Anspruch trägst du im Profil des Azubis unter „Urlaubstage im Jahr“ ein.' : ' Den Anspruch trägt der Ausbilder im Profil ein.'} Resturlaub aus dem Vorjahr kennt das Portal nicht.</li>
           <li>Genehmigter Urlaub steht von selbst im Jahreskalender, im Bericht der Woche (als Abwesenheit) und im abonnierten Kalender des Azubis. Beantragter Urlaub steht im Jahreskalender gestreift.</li>
           <li>In der Glocke steht, wenn ein Antrag gestellt, bestätigt oder zurückgezogen wurde.</li>
           <li>
             <strong>Mail an die Personalstelle:</strong> Nach der Genehmigung und nach einer Stornierung schickt das Portal von selbst eine kurze Mail an die Personalstelle – mit Name, Zeitraum, Arbeitstagen und wer bestätigt und entschieden hat. Sie trägt oben „Ausbildungsportal“, den Namen und das Logo eures Betriebs. Die Mail beginnt mit „Guten Tag“ – oder mit der Anrede, die ein Ausbilder in den Stammdaten eingetragen hat, zum Beispiel „Hallo Kim“. Die Bemerkung des Azubis und die Begründung einer Stornierung stehen nicht darin.{' '}
             {rolle === 'ausbilder'
-              ? 'Die Adresse trägt der Super-Admin ein; du siehst sie in den Stammdaten. Kommt die Mail nicht raus, gilt die Genehmigung trotzdem: Am Antrag steht dann der Grund und der Knopf „Mail an die Personalstelle senden“.'
+              ? 'Adresse und Anrede trägt der Super-Admin ein; die Adresse siehst du in den Stammdaten. Kommt die Mail nicht raus, gilt die Genehmigung trotzdem: Am Antrag steht dann der Grund und der Knopf „Mail an die Personalstelle senden“.'
               : 'Darum kümmert sich der Ausbilder.'}
           </li>
           <li>Die Bemerkung des Azubis ist freiwillig. Bitte keine Gründe verlangen – erst recht keine zur Gesundheit.</li>
@@ -2037,7 +2037,7 @@ const BETREUUNG = (rolle: 'ausbilder' | 'beauftragter'): Kapitel[] => [
                 <Begriff wort="Vertragsende">Nur eintragen, wenn es vom berechneten Ende abweicht.</Begriff>
                 <Begriff wort="Verkürzung">Monate und Art: „Ausbildung endet früher“ oder „am Anfang angerechnet“ (Start in einem höheren Ausbildungsjahr). Das Portal rechnet nur mit den Monaten – ob eine Verkürzung zulässig ist, entscheidet die Kammer.</Begriff>
                 <Begriff wort="Wochenstunden">Daran misst der Bericht, ob die eingetragenen Stunden zur Woche passen.</Begriff>
-                <Begriff wort="Form des Berichtshefts">Ob dieser Azubi die Woche im Ganzen beschreibt oder Tag für Tag. „Wie im Betrieb eingestellt“ übernimmt, was in den Stammdaten steht. Gilt für Berichte, die ab dann begonnen werden; schon gespeicherte behalten ihre Form.</Begriff>
+                <Begriff wort="Form des Berichtshefts">Ob dieser Azubi die Woche im Ganzen beschreibt oder Tag für Tag. „Wie im Betrieb eingestellt“ übernimmt, was in den Stammdaten im Reiter „Berichtsheft“ steht. Gilt für Berichte, die ab dann begonnen werden; schon gespeicherte behalten ihre Form.</Begriff>
                 <Begriff wort="Samstag und Sonntag im Berichtsheft">Nur bei Einträgen je Tag: Für Azubis, die auch am Wochenende arbeiten, stehen dann Samstag und Sonntag in jedem Bericht. Ohne Freischaltung gibt es nur Montag bis Freitag; was schon am Wochenende eingetragen ist, bleibt. Die Wochenstunden je Tag rechnet das Portal weiter durch fünf.</Begriff>
                 <Begriff wort="Urlaubstage im Jahr">Der Urlaubsanspruch in Arbeitstagen je Kalenderjahr. Daraus rechnet das Urlaubskonto, was noch frei ist. Bleibt das Feld leer, lässt sich Urlaub trotzdem beantragen – nur ohne Rechnung.</Begriff>
                 <Begriff wort="Planer für die Prüfung">Schaltet für diesen Azubi den Planer seines Berufs frei, zum Beispiel für das Abschlussprojekt. Gesperrt, solange es für den Beruf keinen gibt. Mehr im Kapitel „Planer für die Prüfung freischalten“.</Begriff>
@@ -2054,14 +2054,12 @@ const BETREUUNG = (rolle: 'ausbilder' | 'beauftragter'): Kapitel[] => [
           inhalt: (
             <>
               <p>
-                Unter <Link zu="/verwaltung/stammdaten">Stammdaten</Link> stehen sechs Reiter: Betrieb, Abteilungen, Ausbildungsberufe, Berufsschulen, Firmentermine und Lerninhalte. Jeder zeigt nur seinen Abschnitt; die Zahl dahinter sagt, wie viel schon angelegt ist. Alles gilt <strong>für das ganze Portal</strong> – alle Ausbilder arbeiten mit denselben Einträgen.
+                Unter <Link zu="/verwaltung/stammdaten">Stammdaten</Link> stehen sechs Reiter: Berichtsheft, Abteilungen, Ausbildungsberufe, Berufsschulen, Firmentermine und Lerninhalte. Jeder zeigt nur seinen Abschnitt; die Zahl dahinter sagt, wie viel schon angelegt ist. Alles gilt <strong>für das ganze Portal</strong> – alle Ausbilder arbeiten mit denselben Einträgen.
               </p>
               <h3>Begriffe</h3>
               <dl className="begriffe">
-                <Begriff wort="Betrieb">Name und Anschrift stehen im Kopf der Berichte. Das Bundesland bestimmt die Feiertage im Plan.</Begriff>
+                <Begriff wort="Berichtsheft">Der erste Reiter: Dort legst du fest, in welcher Form eure Azubis ihre Berichte schreiben. Darunter steht, was der Super-Admin festgelegt hat: nach welchem Bundesland die Feiertage gelten und an welche Adresse die Urlaubsmails gehen. Stimmt etwas nicht, wende dich an ihn.</Begriff>
                 <Begriff wort="Form des Berichtshefts">Entweder beschreiben Azubis die Woche im Ganzen (drei Teile: Betrieb, Unterweisung, Berufsschule) oder Tag für Tag (für jeden Tag ein Kasten mit eigenen Zeilen). In beiden Fällen ist es ein Bericht je Woche, der einmal eingereicht und abgezeichnet wird. Die Wahl gilt für Berichte, die ab dann begonnen werden; schon gespeicherte behalten ihre Form. Für einzelne Azubis lässt sich die Form im Profil des Azubis abweichend einstellen (Feld „Form des Berichtshefts“) – zum Beispiel, wenn nur ein Beruf oder ein Ausbildungsjahr Tag für Tag schreiben soll. Welche Form eure Kammer verlangt, klärt ihr am besten mit ihr.</Begriff>
-                <Begriff wort="Mail-Adresse der Personalstelle">Dorthin schickt das Portal eine kurze Mail, sobald ein Urlaub genehmigt oder storniert wurde. Die Adresse trägt der Super-Admin ein – du siehst sie nur. Mit „Testmail an die Personalstelle senden“ prüfst du, ob Mails ankommen. Der Knopf ist gesperrt, solange der Betreiber des Portals keinen Mailserver eingerichtet hat oder die Adresse fehlt.</Begriff>
-                <Begriff wort="Anrede in der Mail an die Personalstelle">So beginnt die Mail, zum Beispiel „Hallo Kim“ oder „Guten Tag Frau Beispiel“. Das Komma dahinter setzt das Portal. Lässt du das Feld leer, heißt es „Guten Tag“. Die Anrede sehen nur Ausbilder.</Begriff>
                 <Begriff wort="Ausbildungsberufe">Bezeichnung, bei Bedarf Fachrichtung, und Regeldauer in Monaten.</Begriff>
                 <Begriff wort="Lernmodul">
                   Am Beruf lässt sich ein Paket mit Lerninhalten einschalten, sofern eines auf dem Server liegt. Azubis dieses Berufs sehen dann den Menüpunkt „Lernen“ mit Cheatsheets und einer Ampel zur Selbsteinschätzung. Den Lernstand sieht nur der Azubi selbst – du siehst ihn nicht, auch
@@ -2411,7 +2409,7 @@ const BETREUUNG = (rolle: 'ausbilder' | 'beauftragter'): Kapitel[] => [
               <h3>So geht's</h3>
               <ol className="schritte">
                 <li>
-                  Einmalig unter <Link zu="/verwaltung/stammdaten">Stammdaten</Link> Betrieb (mit Bundesland für die Feiertage), Ausbildungsberuf und Berufsschule anlegen.
+                  Einmalig unter <Link zu="/verwaltung/stammdaten">Stammdaten</Link> Ausbildungsberuf und Berufsschule anlegen. Name, Anschrift und Bundesland des Betriebs (für die Feiertage) trägt vorher der Super-Admin ein.
                 </li>
                 <li>
                   Unter <Link zu="/verwaltung/konten">Konten</Link> das Konto anlegen: Rolle „Azubi“, Microsoft-Anmeldename, Anzeigename. Die Anmeldung läuft über Microsoft; beim ersten Anmelden wird das Konto fest verknüpft. Du bist damit gleich als zuständiger Ausbilder eingetragen.
@@ -2598,7 +2596,7 @@ const ADMIN: Kapitel[] = [
     gruppe: 'Verwaltung',
     inhalt: (
       <p>
-        Unter <Link zu="/verwaltung/erscheinungsbild">Erscheinungsbild</Link> (am Handy unter „Mehr“) hinterlegst du das Logo des Betriebs (PNG, JPEG oder WebP, höchstens 150 KB) – eines für die helle und, wenn du möchtest, eines für die dunkle Darstellung. Es steht in der Kopfzeile und auf der Anmeldeseite; „Ausbildungsportal“ bleibt klein daneben stehen. Die Kopfzeile ist in beiden Darstellungen dunkel (Indigo) – dort steht deshalb das Logo für die dunkle Darstellung. Gibt es nur das helle, steht es in der Kopfzeile auf einem kleinen weißen Schild.
+        Unter <Link zu="/verwaltung/einrichtung/logo">Einrichtung</Link> (am Handy unter „Mehr“) im Reiter „Logo“ hinterlegst du das Logo des Betriebs (PNG, JPEG oder WebP, höchstens 150 KB) – eines für die helle und, wenn du möchtest, eines für die dunkle Darstellung. Es steht in der Kopfzeile und auf der Anmeldeseite; „Ausbildungsportal“ bleibt klein daneben stehen. Die Kopfzeile ist in beiden Darstellungen dunkel (Indigo) – dort steht deshalb das Logo für die dunkle Darstellung. Gibt es nur das helle, steht es in der Kopfzeile auf einem kleinen weißen Schild.
       </p>
     ),
   },
@@ -2609,13 +2607,13 @@ const ADMIN: Kapitel[] = [
     inhalt: (
       <>
         <p>
-          Mit der App „Ausbildungsportal“ läuft das Portal direkt in Teams – angemeldet wird mit dem Microsoft-Konto, ohne erneute Eingabe. Benachrichtigungen per Teams erscheinen unter „Aktivität“. Das Paket der App lädst du unter <Link zu="/verwaltung/erscheinungsbild">Erscheinungsbild</Link> herunter. Den Rest erledigt, wer Entra und Teams verwaltet.
+          Mit der App „Ausbildungsportal“ läuft das Portal direkt in Teams – angemeldet wird mit dem Microsoft-Konto, ohne erneute Eingabe. Benachrichtigungen per Teams erscheinen unter „Aktivität“. Das Paket der App lädst du unter <Link zu="/verwaltung/einrichtung/teams">Einrichtung</Link> im Reiter „Teams-App“ herunter. Den Rest erledigt, wer Entra und Teams verwaltet.
         </p>
         <h3>So geht's</h3>
         <ol className="schritte">
           <li>In Entra bekommt die App-Registrierung des Portals die Anwendungsberechtigung „TeamsActivity.Send“ (Microsoft Graph) mit Administratorzustimmung.</li>
           <li>Ebenfalls in Entra wird unter „API verfügbar machen“ der Bereich „access_as_user“ für Teams angelegt. Die Anwendungs-ID-URI steht unter „Teams-App“.</li>
-          <li>Öffne <Link zu="/verwaltung/erscheinungsbild">Erscheinungsbild</Link> und klicke unter „Teams-App“ auf „App-Paket herunterladen“.</li>
+          <li>Öffne <Link zu="/verwaltung/einrichtung/teams">Einrichtung</Link>, Reiter „Teams-App“, und klicke auf „App-Paket herunterladen“.</li>
           <li>Das Paket wird im Teams Admin Center unter „Apps verwalten“ hochgeladen und per Setup-Richtlinie für alle installiert, die das Portal nutzen.</li>
           <li>Unter „Teams-App“ auf „Teams-App einschalten“ klicken. Erst dann gehen Nachrichten hinaus. Ist in Teams schon eine App mit anderer ID hochgeladen (etwa nach dem Neuaufsetzen des Portals), trägst du deren ID vorher unter „App-ID ändern“ ein.</li>
           <li>Unter „Konto“ schickt sich jemand mit Microsoft-Konto eine Testnachricht per Teams.</li>
@@ -2648,7 +2646,7 @@ const ADMIN: Kapitel[] = [
         <p>Azubis können sich einen Begleiter aussuchen: eine kleine Figur, die sie durch die Ausbildung begleitet und mit der Zeit Zubehör bekommt. Ob es den Begleiter in eurem Portal gibt, entscheidest du.</p>
         <h3>So geht's</h3>
         <ol className="schritte">
-          <li>Öffne <Link zu="/verwaltung/erscheinungsbild">Erscheinungsbild</Link>.</li>
+          <li>Öffne <Link zu="/verwaltung/einrichtung/azubis">Einrichtung</Link> und dort den Reiter „Für Azubis“.</li>
           <li>Setze oder entferne unter „Begleiter für Azubis“ den Haken. Er wird sofort gespeichert.</li>
         </ol>
         <h3>Gut zu wissen</h3>
@@ -2664,24 +2662,57 @@ const ADMIN: Kapitel[] = [
     ),
   },
   {
-    id: 'personalstelle',
-    titel: 'Die Mail-Adresse der Personalstelle eintragen',
+    id: 'betrieb',
+    titel: 'Die Angaben zum Betrieb eintragen',
     gruppe: 'Verwaltung',
     inhalt: (
       <>
-        <p>Wird ein Urlaub genehmigt oder storniert, schickt das Portal eine kurze Mail an die Personalstelle. An welche Adresse, legst du fest.</p>
+        <p>Name, Anschrift und Bundesland des Betriebs gelten für das ganze Portal. Du trägst sie einmal bei der Einrichtung ein.</p>
         <h3>So geht's</h3>
         <ol className="schritte">
-          <li>Öffne <Link zu="/verwaltung/erscheinungsbild">Erscheinungsbild</Link>.</li>
-          <li>Trage unter „Mail-Adresse der Personalstelle“ genau eine Adresse ein, am besten ein Sammelpostfach.</li>
-          <li>Wähle „Adresse speichern“.</li>
+          <li>Öffne <Link zu="/verwaltung/einrichtung">Einrichtung</Link>. Der erste Reiter ist „Betrieb“.</li>
+          <li>Trage Name und Anschrift ein und wähle das Bundesland.</li>
+          <li>Wähle „Betrieb speichern“.</li>
         </ol>
+        <h3>Begriffe</h3>
+        <dl className="begriffe">
+          <Begriff wort="Name und Anschrift">Stehen im Kopf gedruckter Berichtshefte; der Name steht auch in den Mails des Portals.</Begriff>
+          <Begriff wort="Bundesland">Bestimmt die Feiertage – im Ausbildungsplan, im Jahreskalender und beim Zählen der Urlaubstage aller Azubis.</Begriff>
+        </dl>
         <h3>Gut zu wissen</h3>
         <ul className="punkte">
-          <li>In der Mail stehen Name, Zeitraum und Arbeitstage des Urlaubs – deshalb änderst nur du die Adresse. Ausbilder sehen sie in den Stammdaten und können dorthin eine Testmail senden.</li>
+          <li>Wer das Bundesland ändert, ändert die Feiertage für alle – sprich eine Änderung vorher mit den Ausbildern ab.</li>
+          <li>Ausbilder sehen in den Stammdaten, nach welchem Bundesland die Feiertage gelten, ändern es aber nicht.</li>
+          <li>In welcher Form Azubis ihre Berichte schreiben, legen die Ausbilder in den Stammdaten fest – nicht du.</li>
+          <li>Jede Änderung steht im Protokoll.</li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    id: 'personalstelle',
+    titel: 'Die Personalstelle eintragen',
+    gruppe: 'Verwaltung',
+    inhalt: (
+      <>
+        <p>Wird ein Urlaub genehmigt oder storniert, schickt das Portal eine kurze Mail an die Personalstelle. Adresse und Anrede legst du fest.</p>
+        <h3>So geht's</h3>
+        <ol className="schritte">
+          <li>Öffne <Link zu="/verwaltung/einrichtung/personalstelle">Einrichtung</Link> und dort den Reiter „Personalstelle“.</li>
+          <li>Trage genau eine Mail-Adresse ein, am besten ein Sammelpostfach, und – wenn du möchtest – die Anrede.</li>
+          <li>Wähle „Personalstelle speichern“.</li>
+          <li>Prüfe mit „Testmail an die Personalstelle senden“, ob die Mail ankommt.</li>
+        </ol>
+        <h3>Begriffe</h3>
+        <dl className="begriffe">
+          <Begriff wort="Anrede in der Mail">So beginnt die Mail, zum Beispiel „Hallo Kim“ oder „Guten Tag Frau Beispiel“. Das Komma dahinter setzt das Portal. Leer heißt „Guten Tag“.</Begriff>
+          <Begriff wort="Testmail">Geht an die gespeicherte Adresse. Der Knopf ist gesperrt, solange kein Mailserver eingerichtet ist (Datei <code>.env</code>) oder die Adresse fehlt.</Begriff>
+        </dl>
+        <h3>Gut zu wissen</h3>
+        <ul className="punkte">
+          <li>In der Mail stehen Name, Zeitraum und Arbeitstage des Urlaubs – deshalb änderst nur du Adresse und Anrede. Ausbilder sehen die Adresse in den Stammdaten (Reiter „Berichtsheft“), damit auffällt, wenn die Mails woandershin gehen; die Anrede sehen sie nicht.</li>
           <li>Ohne Adresse gehen keine Urlaubsmails raus. Die Genehmigung gilt trotzdem.</li>
-          <li>Jede Änderung steht mit alter und neuer Adresse im Protokoll.</li>
-          <li>Die Anrede in der Mail („Hallo Kim“) tragen Ausbilder in den Stammdaten ein.</li>
+          <li>Jede Änderung der Adresse steht mit alter und neuer Adresse im Protokoll.</li>
         </ul>
       </>
     ),
@@ -2695,7 +2726,7 @@ const ADMIN: Kapitel[] = [
         <p>Der Game Vault ist ein freiwilliges Spiel unter „Lernen“: Azubis pflegen ein Pflanzenregal mit Tropfen, die sie für Berichte und fürs Lernen bekommen. Ob es ihn in eurem Portal gibt, entscheidest du.</p>
         <h3>So geht's</h3>
         <ol className="schritte">
-          <li>Öffne <Link zu="/verwaltung/erscheinungsbild">Erscheinungsbild</Link>.</li>
+          <li>Öffne <Link zu="/verwaltung/einrichtung/azubis">Einrichtung</Link> und dort den Reiter „Für Azubis“.</li>
           <li>Setze oder entferne unter „Game Vault für Azubis“ den Haken. Er wird sofort gespeichert.</li>
         </ol>
         <h3>Gut zu wissen</h3>

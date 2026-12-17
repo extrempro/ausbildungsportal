@@ -4,7 +4,7 @@ import { melde, rueckfrage } from './dialoge';
 import { HandbuchLink } from './handbuchLink';
 
 /**
- * Erscheinungsbild → Teams-App (nur Super-Admin): Stand, App-Paket zum Herunterladen, App-ID, Einschalten und die Schritte bis zur ersten Meldung.
+ * Einrichtung → Teams-App (nur Super-Admin): Stand, App-Paket zum Herunterladen, App-ID, Einschalten und die Schritte bis zur ersten Meldung.
  * Ein- und ausgeschaltet wird hier (in der Datenbank); steht TEAMS_APP_ID in der .env, gilt die – dann ist hier nichts zu ändern.
  * Was in Entra und im Teams Admin Center zu tun ist, steht ausführlich in docs/entra-einrichtung.md.
  */

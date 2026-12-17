@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { BenutzerZeile } from '../typen';
-import { admin, koerper, konto, ohneWechsel, ruf, sitzung, umgebung, zuweisen } from './hilfe';
+import { admin, koerper, konto, ohneWechsel, ruf, sitzung, umgebung, zuweisen, setzeBetrieb } from './hilfe';
 import type { Umgebung } from './hilfe';
 
 // „heute“ ist in der Testumgebung Dienstag, der 10.11.2026; die laufende Woche beginnt am 09.11.2026.
@@ -24,7 +24,7 @@ async function welt(mitUnterschrift = true): Promise<Welt> {
   ohneWechsel(u.db, admin(u.db).id);
   const w: Welt = { u, admin: admin(u.db), ausbilder: konto(u.db, 'ausbilder'), beauftragter: konto(u.db, 'beauftragter'), azubi: konto(u.db, 'azubi', 'Anna Azubi'), ben: konto(u.db, 'azubi', 'Ben Azubi') };
   const cookies = sitzung(u, w.ausbilder);
-  await ruf(u, 'PUT', '/api/stammdaten/betrieb', { cookies, body: { name: 'Muster GmbH', bundesland: 'BB' } });
+  setzeBetrieb(u.db, { name: 'Muster GmbH', bundesland: 'BB' });
   for (const a of [w.azubi, w.ben]) await ruf(u, 'PUT', `/api/azubis/${a.id}/profil`, { cookies, body: { ausbildungsbeginn: '2025-08-01', ausbilderId: w.ausbilder.id } });
   if (mitUnterschrift) {
     for (const wer of [w.ausbilder, w.beauftragter, w.azubi, w.ben]) await ruf(u, 'PUT', '/api/ich/unterschrift', { cookies: sitzung(u, wer), body: { pfad: PFAD } });
@@ -515,13 +515,17 @@ test('Tagesform: der Betrieb wählt sie; Einträge gehören zu einem Tag; gespei
   assert.equal((await betrieb()).berichtForm, 'woche');
   assert.equal((await lies(w, w.azubi)).inhalt.form, 'woche');
   assert.equal((await schreibe(w)).status, 200);
-  assert.equal((await ruf(w.u, 'PUT', '/api/stammdaten/betrieb', { cookies: als(w, w.ausbilder), body: { ...stamm, berichtForm: 'monat' } })).status, 400);
-  assert.equal((await ruf(w.u, 'PUT', '/api/stammdaten/betrieb', { cookies: als(w, w.azubi), body: { ...stamm, berichtForm: 'tag' } })).status, 403);
-  assert.equal((await ruf(w.u, 'PUT', '/api/stammdaten/betrieb', { cookies: als(w, w.ausbilder), body: { ...stamm, berichtForm: 'tag' } })).status, 200);
+  const stelleUm = (wer: BenutzerZeile, form: unknown) => ruf(w.u, 'PUT', '/api/stammdaten/berichtsform', { cookies: als(w, wer), body: { form } });
+  for (const falsch of ['monat', '', undefined]) assert.equal((await stelleUm(w.ausbilder, falsch)).status, 400, String(falsch));
+  // die Form ist eine Entscheidung der Ausbildung: nicht der Azubi, nicht die Beauftragte – und nicht der Super-Admin
+  for (const wer of [w.azubi, w.beauftragter, admin(w.u.db)]) assert.equal((await stelleUm(wer, 'tag')).status, 403, wer.rolle);
+  assert.equal((await betrieb()).berichtForm, 'woche');
+  assert.equal((await stelleUm(w.ausbilder, 'tag')).status, 200);
   assert.equal((await betrieb()).berichtForm, 'tag');
-  // fehlt die Angabe beim Speichern, bleibt die Form
-  await ruf(w.u, 'PUT', '/api/stammdaten/betrieb', { cookies: als(w, w.ausbilder), body: stamm });
+  // der Super-Admin ändert den Betrieb, ohne die Form anzufassen
+  setzeBetrieb(w.u.db, stamm);
   assert.equal((await betrieb()).berichtForm, 'tag');
+  assert.deepEqual((w.u.db.prepare("SELECT detail FROM protokoll WHERE aktion = 'stammdaten_geaendert' AND detail LIKE 'Form%'").all() as { detail: string }[]).map((z) => z.detail), ['Form des Berichtshefts: Einträge je Tag']);
 
   // der schon gespeicherte Bericht bleibt ein Wochenbericht – auch beim erneuten Speichern, und ohne Tage
   const alt = koerper(await schreibe(w));
@@ -591,7 +595,7 @@ test('Tagesform: der Betrieb wählt sie; Einträge gehören zu einem Tag; gespei
   assert.ok(text.indexOf('Montag, 26.10.2026') < text.indexOf('Dienstag, 27.10.2026') && text.indexOf('Dienstag, 27.10.2026') < text.indexOf('Mittwoch, 28.10.2026'));
 
   // stellt der Betrieb zurück, bleibt der Tagesbericht ein Tagesbericht
-  await ruf(w.u, 'PUT', '/api/stammdaten/betrieb', { cookies: als(w, w.ausbilder), body: { ...stamm, berichtForm: 'woche' } });
+  setzeBetrieb(w.u.db, { ...stamm, berichtForm: 'woche' });
   assert.equal((await lies(w, w.azubi, w.azubi, NEU)).inhalt.form, 'tag');
   assert.equal((await lies(w, w.azubi, w.azubi, '2026-10-19')).inhalt.form, 'woche');
 
@@ -613,7 +617,7 @@ test('Tagesform: der Betrieb wählt sie; Einträge gehören zu einem Tag; gespei
   assert.equal((await ruf(w.u, 'PUT', profilPfad, { cookies: als(w, w.ausbilder), body: ohneForm })).status, 200);
   assert.equal((await profil()).profil.berichtForm, 'tag');
   // umgekehrt: Betrieb je Tag, dieser Azubi die Woche im Ganzen
-  await ruf(w.u, 'PUT', '/api/stammdaten/betrieb', { cookies: als(w, w.ausbilder), body: { ...stamm, berichtForm: 'tag' } });
+  setzeBetrieb(w.u.db, { ...stamm, berichtForm: 'tag' });
   await ruf(w.u, 'PUT', profilPfad, { cookies: als(w, w.ausbilder), body: { ...alt2, berichtForm: 'woche' } });
   assert.equal((await lies(w, w.azubi, w.azubi, '2026-10-19')).inhalt.form, 'woche');
   assert.equal((await lies(w, w.ben, w.ben, '2026-10-19')).inhalt.form, 'tag');

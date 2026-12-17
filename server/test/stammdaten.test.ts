@@ -31,24 +31,69 @@ test('Stammdaten lesen alle Fachrollen, ändern nur Ausbilder; der Super-Admin k
     assert.equal(s.ausbilder.length, rolle === 'ausbilder' ? 1 : 0, 'Ausbilder-Liste nur für Ausbilder');
   }
   assert.equal((await ruf(u, 'GET', '/api/stammdaten', { cookies: sitzung(u, w.admin) })).status, 403);
+  // den Betrieb ändert nur der Super-Admin – auch kein Ausbilder
+  for (const rolle of ['ausbilder', 'beauftragter', 'azubi'] as const) {
+    assert.equal((await ruf(u, 'PUT', '/api/betrieb', { cookies: sitzung(u, w[rolle]), body: { name: 'X', bundesland: 'BY' } })).status, 403, rolle);
+    assert.equal((await ruf(u, 'GET', '/api/betrieb', { cookies: sitzung(u, w[rolle]) })).status, 403, rolle);
+  }
+  assert.equal((await ruf(u, 'PUT', '/api/stammdaten/betrieb', { cookies: sitzung(u, w.ausbilder), body: { name: 'X', bundesland: 'BY' } })).status, 404, 'die frühere Route gibt es nicht mehr');
   for (const rolle of ['admin', 'beauftragter', 'azubi'] as const) {
     const cookies = sitzung(u, w[rolle]);
-    assert.equal((await ruf(u, 'PUT', '/api/stammdaten/betrieb', { cookies, body: { name: 'X' } })).status, 403, rolle);
+    assert.equal((await ruf(u, 'PUT', '/api/stammdaten/berichtsform', { cookies, body: { form: 'tag' } })).status, 403, rolle);
     assert.equal((await ruf(u, 'POST', '/api/stammdaten/berufe', { cookies, body: { bezeichnung: 'X', regeldauerMonate: 36 } })).status, 403, rolle);
     assert.equal((await ruf(u, 'PATCH', `/api/stammdaten/berufe/${beruf.id}`, { cookies, body: { bezeichnung: 'X', regeldauerMonate: 36 } })).status, 403, rolle);
     assert.equal((await ruf(u, 'DELETE', `/api/stammdaten/berufsschulen/${schule.id}`, { cookies })).status, 403, rolle);
   }
 });
 
-test('Betrieb speichern; Eingaben werden geprüft', async () => {
+test('Betrieb speichert der Super-Admin; Eingaben werden geprüft; Ausbilder sehen ihn und die Adresse der Personalstelle, ändern aber nichts', async () => {
   const u = await umgebung();
   const w = alle(u);
   const cookies = sitzung(u, w.ausbilder);
-  const ok = await ruf(u, 'PUT', '/api/stammdaten/betrieb', { cookies, body: { name: ' Muster GmbH ', anschrift: 'Beispielweg 1\n12345 Musterstadt', bundesland: 'BB' } });
+  const chef = sitzung(u, w.admin);
+  const ok = await ruf(u, 'PUT', '/api/betrieb', { cookies: chef, body: { name: ' Muster GmbH ', anschrift: 'Beispielweg 1\n12345 Musterstadt', bundesland: 'BB', personalMail: 'personal@firma.test', personalAnrede: 'Hallo Kim' } });
   assert.equal(ok.status, 200);
-  assert.deepEqual(koerper(await ruf(u, 'GET', '/api/stammdaten', { cookies })).betrieb, { name: 'Muster GmbH', anschrift: 'Beispielweg 1, 12345 Musterstadt', bundesland: 'BB', personalMail: '', personalAnrede: '', berichtForm: 'woche' });
-  assert.equal((await ruf(u, 'PUT', '/api/stammdaten/betrieb', { cookies, body: { name: 'X', bundesland: 'XX' } })).status, 400);
-  assert.equal((await ruf(u, 'PUT', '/api/stammdaten/betrieb', { cookies, body: { name: 'X'.repeat(151) } })).status, 400);
+  const beimChef = koerper(await ruf(u, 'GET', '/api/betrieb', { cookies: chef }));
+  assert.deepEqual(beimChef.betrieb, { name: 'Muster GmbH', anschrift: 'Beispielweg 1, 12345 Musterstadt', bundesland: 'BB', personalMail: 'personal@firma.test', personalAnrede: 'Hallo Kim' });
+  assert.deepEqual([beimChef.mailversand, beimChef.bundeslaender.length], [false, 16]);
+  // Ausbilder: Name, Anschrift, Bundesland, die Form und die Adresse der Personalstelle (nur zur Ansicht) – die Anrede nicht
+  assert.deepEqual(koerper(await ruf(u, 'GET', '/api/stammdaten', { cookies })).betrieb, { name: 'Muster GmbH', anschrift: 'Beispielweg 1, 12345 Musterstadt', bundesland: 'BB', personalMail: 'personal@firma.test', personalAnrede: '', berichtForm: 'woche' });
+  assert.equal((await ruf(u, 'PUT', '/api/betrieb', { cookies: chef, body: { name: 'X', bundesland: 'XX' } })).status, 400);
+  assert.equal((await ruf(u, 'PUT', '/api/betrieb', { cookies: chef, body: { name: 'X'.repeat(151) } })).status, 400);
+  // was in der Anfrage fehlt, bleibt: Der Reiter „Personalstelle“ leert nicht den Namen – und ein leerer Körper nichts
+  assert.equal((await ruf(u, 'PUT', '/api/betrieb', { cookies: chef, body: { personalAnrede: 'Guten Morgen' } })).status, 200);
+  assert.equal((await ruf(u, 'PUT', '/api/betrieb', { cookies: chef, body: {} })).status, 200);
+  assert.deepEqual(koerper(await ruf(u, 'GET', '/api/betrieb', { cookies: chef })).betrieb, { name: 'Muster GmbH', anschrift: 'Beispielweg 1, 12345 Musterstadt', bundesland: 'BB', personalMail: 'personal@firma.test', personalAnrede: 'Guten Morgen' });
+  // nur Text: Zahl, Liste, Objekt und tiefe Verschachtelung werden abgewiesen – nichts wird still geleert
+  const tief = JSON.parse('['.repeat(1500) + ']'.repeat(1500));
+  for (const body of [{ name: 123 }, { personalMail: ['x@firma.test'] }, { anschrift: { a: 1 } }, { personalAnrede: ['Hallo', 'Kim'] }, { bundesland: ['BB'] }, { name: null }, { anschrift: tief }]) {
+    assert.equal((await ruf(u, 'PUT', '/api/betrieb', { cookies: chef, body })).status, 400, JSON.stringify(body).slice(0, 40));
+  }
+  // unsichtbare Zeichen, Zeilentrenner und umgekehrte Schreibrichtung: in keinem Feld
+  for (const z of ['\u0085', '\u2028', '\u2029', '\u200b', '\u202e', '\u2066', '\ufeff', '\u00ad']) {
+    for (const feld of ['name', 'anschrift', 'personalAnrede', 'personalMail']) assert.equal((await ruf(u, 'PUT', '/api/betrieb', { cookies: chef, body: { [feld]: feld === 'personalMail' ? `a${z}b@firma.test` : `Hallo${z}Kim` } })).status, 400, `${feld} U+${z.charCodeAt(0).toString(16)}`);
+  }
+  // die Adresse: gewöhnliche Zeichen, eine Domain mit Punkt, höchstens 120 Zeichen
+  for (const falsch of ['a@[127.0.0.1]', 'a@firma.te\u0455t', 'a@b', 'a b@firma.test', 'a@firma.test,b@firma.test', 'A <a@firma.test>', 'a@@firma.test', 'a@firma..test', `${'a'.repeat(110)}@firma.test`]) {
+    assert.equal((await ruf(u, 'PUT', '/api/betrieb', { cookies: chef, body: { personalMail: falsch } })).status, 400, falsch.slice(0, 30));
+  }
+  for (const gut of ['ausbildung.personal+urlaub@mail.firma.test', 'personal@xn--mller-kva.test', 'personal@firma.test']) assert.equal((await ruf(u, 'PUT', '/api/betrieb', { cookies: chef, body: { personalMail: gut } })).status, 200, gut);
+  assert.deepEqual(koerper(await ruf(u, 'GET', '/api/betrieb', { cookies: chef })).betrieb, { name: 'Muster GmbH', anschrift: 'Beispielweg 1, 12345 Musterstadt', bundesland: 'BB', personalMail: 'personal@firma.test', personalAnrede: 'Guten Morgen' }, 'nichts davon hat etwas geleert');
+  // zwei lange Adressen stehen im Protokoll vollständig nebeneinander
+  const lang = (ende: string) => `${'a'.repeat(50)}@${'b'.repeat(40)}.${ende}`;
+  await ruf(u, 'PUT', '/api/betrieb', { cookies: chef, body: { personalMail: lang('firma.test') } });
+  await ruf(u, 'PUT', '/api/betrieb', { cookies: chef, body: { personalMail: lang('anders.test') } });
+  const letzter = u.db.prepare("SELECT detail FROM protokoll WHERE aktion = 'personalmail_geaendert' ORDER BY id DESC LIMIT 1").get() as { detail: string };
+  assert.equal(letzter.detail, `${lang('firma.test')} → ${lang('anders.test')}`);
+  await ruf(u, 'PUT', '/api/betrieb', { cookies: chef, body: { personalMail: 'personal@firma.test' } });
+  // Ausbilder sehen, wohin die Urlaubsmails gehen (nicht die Anrede) – Beauftragte und Azubis nicht
+  assert.deepEqual([koerper(await ruf(u, 'GET', '/api/stammdaten', { cookies })).betrieb.personalMail, koerper(await ruf(u, 'GET', '/api/stammdaten', { cookies })).betrieb.personalAnrede], ['personal@firma.test', '']);
+  for (const rolle of ['beauftragter', 'azubi'] as const) assert.equal(koerper(await ruf(u, 'GET', '/api/stammdaten', { cookies: sitzung(u, w[rolle]) })).betrieb.personalMail, '', rolle);
+  // im Protokoll steht, was sich geändert hat – das Bundesland mit altem und neuem Wert
+  await ruf(u, 'PUT', '/api/betrieb', { cookies: chef, body: { bundesland: 'BY' } });
+  const z = u.db.prepare("SELECT bereich, detail FROM protokoll WHERE aktion = 'betrieb_geaendert' ORDER BY id").all() as { bereich: string; detail: string }[];
+  assert.deepEqual(z.map((x) => x.detail), ['Name, Anschrift, Bundesland (leer) → BB, Anrede der Personalstelle', 'Anrede der Personalstelle', 'Bundesland BB → BY']);
+  assert.equal(z[0].bereich, 'konto');
 
   const beruf = (body: unknown) => ruf(u, 'POST', '/api/stammdaten/berufe', { cookies, body });
   assert.equal((await beruf({ bezeichnung: '', regeldauerMonate: 36 })).status, 400);

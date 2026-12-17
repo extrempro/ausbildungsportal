@@ -110,7 +110,8 @@ async function fuelle(url: string, api: () => Api, g: { petra: number; bea: numb
   const anna = await api().als(ANNA);
   const ben = await api().als(BEN);
 
-  await petra.ruf('PUT', '/api/stammdaten/betrieb', { name: 'Muster GmbH', anschrift: 'Beispielweg 1, 12345 Musterstadt', bundesland: 'BB', personalMail: '', personalAnrede: '', berichtForm: 'woche' });
+  await (await api().alsAdmin()).ruf('PUT', '/api/betrieb', { name: 'Muster GmbH', anschrift: 'Beispielweg 1, 12345 Musterstadt', bundesland: 'BB', personalMail: '', personalAnrede: '' });
+  await petra.ruf('PUT', '/api/stammdaten/berichtsform', { form: 'woche' });
   const schule = (await petra.ruf('POST', '/api/stammdaten/berufsschulen', { name: 'Berufliche Schule Musterstadt', ort: 'Musterstadt', bundesland: 'BB', form: 'block' })).berufsschule.id as number;
   const cem = (await petra.ruf('POST', '/api/konten', { rolle: 'azubi', anmeldename: 'cem@firma.test', anzeigename: 'Cem Kaya' })).konto.id as number;
   await petra.ruf('PUT', `/api/azubis/${g.anna}/profil`, { ausbildungsbeginn: inTagen(-470), berufId: g.beruf, berufsschuleId: schule, ausbilderId: g.petra, urlaubstage: 30, planerFrei: true, pruefungen: [{ bezeichnung: 'Abschlussprüfung Teil 1', datum: inTagen(75) }] });
@@ -385,7 +386,7 @@ async function main() {
     await foto(s, '/planung/einsatzwuensche', 'ausbilder-13-einsatzwuensche', 'Einsatzwünsche', 'Wünsche der Azubis genehmigen – dann steht der Einsatz im Plan – oder mit Begründung ablehnen. Hinweise zeigen Überschneidungen mit Berufsschule, Einsätzen oder Urlaub.', { ganz: true });
     await foto(s, `/azubis/${g.anna}/zeitleiste`, 'ausbilder-14-zeitleiste', 'Zeitleiste eines Azubis', 'Die ganze Ausbildung als Wasserfall: Einsätze, Schulblöcke, Urlaub und Prüfungen mit einer Linie für heute. Nur für Ausbilder.');
     await foto(s, '/erinnerungen', 'ausbilder-15-erinnerungen', 'Erinnerungen', 'Private Erinnerungen zu den eigenen Azubis – vor einem Einsatz oder an einem Tag. Nur die Person selbst sieht sie.', { ganz: true });
-    await foto(s, '/verwaltung/stammdaten', 'ausbilder-09-stammdaten', 'Stammdaten', 'Sechs Reiter: Betrieb, Abteilungen, Ausbildungsberufe, Berufsschulen, Firmentermine, Lerninhalte.');
+    await foto(s, '/verwaltung/stammdaten', 'ausbilder-09-stammdaten', 'Stammdaten', 'Sechs Reiter: Berichtsheft, Abteilungen, Ausbildungsberufe, Berufsschulen, Firmentermine, Lerninhalte.');
     await foto(s, '/verwaltung/konten', 'ausbilder-10-konten', 'Konten', 'Ausbilder legen Konten für Azubis und Beauftragte an.');
     await foto(s, '/verwaltung/konten', 'ausbilder-16-mehrere-konten', 'Mehrere Konten auf einmal', 'Namen und Anmeldenamen einfügen – auch aus Excel. Die Vorschau prüft jede Zeile; Rolle und Abteilung lassen sich je Person ändern. Fehlerhafte Zeilen werden übersprungen.', {
       ganz: true,
@@ -415,7 +416,7 @@ async function main() {
     await foto(s, '/verwaltung/konten', 'admin-01-konten', 'Konten', 'Der Super-Admin verwaltet Konten. Berichte, Pläne und Urlaub sieht er nicht.');
     await foto(s, '/verwaltung/protokoll', 'admin-02-protokoll', 'Protokoll', 'Anmeldungen und Änderungen – ohne Inhalte von Berichten und Plänen.');
     await foto(s, '/verwaltung/meldungen', 'admin-04-meldungen', 'Rückmeldungen', 'Fehlermeldungen und Ideen fürs Portal, mit Rückfrage an die Person und ihrer Antwort. Wünsche zu den Lerninhalten sieht der Super-Admin nicht – die gehen nur an die Ausbilder.', { ganz: true });
-    await foto(s, '/verwaltung/erscheinungsbild', 'admin-03-erscheinungsbild', 'Erscheinungsbild', 'Logo des Betriebs, die Schalter für den Begleiter und den Game Vault der Azubis und die Teams-App.', { ganz: true });
+    await foto(s, '/verwaltung/einrichtung', 'admin-03-einrichtung', 'Einrichtung', 'Fünf Reiter: Betrieb (Name, Anschrift, Bundesland), Personalstelle, Logo, Schalter für Begleiter und Game Vault der Azubis, Teams-App.');
     await s.context().close();
 
     // ---------- Handy und dunkel ----------
