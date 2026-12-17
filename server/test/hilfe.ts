@@ -100,3 +100,13 @@ export function cookiesAus(a: Antwort): Record<string, string> {
 export function koerper(a: Antwort): Record<string, any> {
   return (a.body ?? {}) as Record<string, any>;
 }
+
+/**
+ * Angaben zum Betrieb für einen Test setzen – direkt in der Datenbank, als Vorbereitung. Die Routen dazu (Super-Admin:
+ * PUT /api/betrieb, Ausbilder: PUT /api/stammdaten/berichtsform) prüfen stammdaten.test.ts und urlaub.test.ts.
+ */
+export function setzeBetrieb(db: DB, werte: { name?: string; anschrift?: string; bundesland?: string; personalMail?: string; personalAnrede?: string; berichtForm?: 'woche' | 'tag' } = { name: 'Muster GmbH', bundesland: 'BB' }): void {
+  const schluessel = { name: 'betrieb_name', anschrift: 'betrieb_anschrift', bundesland: 'betrieb_bundesland', personalMail: 'betrieb_personal_mail', personalAnrede: 'betrieb_personal_anrede', berichtForm: 'betrieb_bericht_form' } as const;
+  const setze = db.prepare('INSERT INTO einstellungen (schluessel, wert) VALUES (?, ?) ON CONFLICT(schluessel) DO UPDATE SET wert = excluded.wert');
+  for (const [k, v] of Object.entries(werte)) if (v !== undefined) setze.run(schluessel[k as keyof typeof schluessel], v);
+}

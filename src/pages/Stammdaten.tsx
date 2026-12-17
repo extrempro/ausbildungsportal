@@ -358,16 +358,14 @@ function Klassen({ schuleId, daten, onFertig }: { schuleId: number; daten: Daten
   );
 }
 
-/** Die Abschnitte der Stammdaten – jeder eine eigene Seite unter /verwaltung/stammdaten/…, „betrieb“ ist die erste. */
-export const STAMMDATEN_ABSCHNITTE = ['betrieb', 'abteilungen', 'berufe', 'schulen', 'firmentermine', 'lerninhalte'] as const;
+/** Die Abschnitte der Stammdaten – jeder eine eigene Seite unter /verwaltung/stammdaten/…, „berichtsheft“ ist die erste. */
+export const STAMMDATEN_ABSCHNITTE = ['berichtsheft', 'abteilungen', 'berufe', 'schulen', 'firmentermine', 'lerninhalte'] as const;
 export type StammdatenAbschnitt = (typeof STAMMDATEN_ABSCHNITTE)[number];
 
-export function Stammdaten({ abschnitt = 'betrieb' }: { abschnitt?: StammdatenAbschnitt }) {
+export function Stammdaten({ abschnitt = 'berichtsheft' }: { abschnitt?: StammdatenAbschnitt }) {
   const eingaben = useEingaben();
   const [daten, setDaten] = useState<Daten | null>(null);
   const [meldung, setMeldung] = useState<Meldung>(null);
-  const [test, setTest] = useState<Meldung>(null);
-  const [testLaeuft, setTestLaeuft] = useState(false);
 
   const lade = useCallback(async () => setDaten(await api<Daten>('GET', '/api/stammdaten')), []);
   useEffect(() => {
@@ -380,29 +378,14 @@ export function Stammdaten({ abschnitt = 'betrieb' }: { abschnitt?: StammdatenAb
     melde(text);
   };
 
-  const speichereBetrieb = async (e: FormEvent<HTMLFormElement>) => {
+  const speichereForm = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const f = new FormData(e.currentTarget);
     try {
-      await api('PUT', '/api/stammdaten/betrieb', { name: f.get('name'), anschrift: f.get('anschrift'), bundesland: f.get('bundesland'), personalAnrede: f.get('personalAnrede'), berichtForm: f.get('berichtForm') });
+      await api('PUT', '/api/stammdaten/berichtsform', { form: new FormData(e.currentTarget).get('berichtForm') });
       eingaben.gespeichert();
-      await fertig('Angaben zum Betrieb gespeichert.');
+      await fertig('Form des Berichtshefts gespeichert.');
     } catch (err) {
       setMeldung({ text: err instanceof Error ? err.message : 'Fehler', fehler: true });
-    }
-  };
-
-  // Testmail an die gespeicherte Adresse – Erfolg und Fehler stehen direkt am Feld
-  const sendeTestmail = async () => {
-    setTestLaeuft(true);
-    setTest(null);
-    try {
-      const r = await api<{ an: string }>('POST', '/api/urlaub/mail-test');
-      setTest({ text: `Die Testmail ist an ${r.an} gegangen. Bitte dort nachsehen, ob sie angekommen ist (auch im Spam-Ordner).`, fehler: false });
-    } catch (err) {
-      setTest({ text: err instanceof Error ? err.message : 'Fehler', fehler: true });
-    } finally {
-      setTestLaeuft(false);
     }
   };
 
@@ -420,7 +403,7 @@ export function Stammdaten({ abschnitt = 'betrieb' }: { abschnitt?: StammdatenAb
       </p>
       {/* gleichrangige Seiten: je Abschnitt eine, mit der Zahl dessen, was schon angelegt ist */}
       <nav className="reiter nicht-drucken" aria-label="Abschnitte der Stammdaten">
-        <Link zu="/verwaltung/stammdaten">Betrieb</Link>
+        <Link zu="/verwaltung/stammdaten">Berichtsheft</Link>
         <Link zu="/verwaltung/stammdaten/abteilungen">Abteilungen</Link>
         <Link zu="/verwaltung/stammdaten/berufe">Ausbildungsberufe ({daten.berufe.length})</Link>
         <Link zu="/verwaltung/stammdaten/schulen">Berufsschulen ({daten.berufsschulen.length})</Link>
@@ -434,71 +417,31 @@ export function Stammdaten({ abschnitt = 'betrieb' }: { abschnitt?: StammdatenAb
         <option value="42" />
       </datalist>
 
-      {abschnitt === 'betrieb' && (
-      <section className="karte">
-        <h2>Betrieb</h2>
-        <form className="reihe" onSubmit={speichereBetrieb} onInput={eingaben.merke}>
-          <label>
-            Name
-            <input name="name" defaultValue={daten.betrieb.name} maxLength={150} />
-          </label>
-          <label>
-            Anschrift
-            <input name="anschrift" defaultValue={daten.betrieb.anschrift} maxLength={300} placeholder="Straße, PLZ Ort" />
-          </label>
-          <label>
-            Bundesland (für die Feiertage)
-            <select name="bundesland" defaultValue={daten.betrieb.bundesland}>
-              <option value="">– bitte wählen –</option>
-              {daten.bundeslaender.map((b) => (
-                <option key={b.kuerzel} value={b.kuerzel}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="ganz">
-            Form des Berichtshefts
-            <select name="berichtForm" defaultValue={daten.betrieb.berichtForm}>
-              <option value="woche">Wochenbericht – Tätigkeiten der ganzen Woche</option>
-              <option value="tag">Wochenbericht mit Einträgen je Tag</option>
-            </select>
-            <span className="leise klein">Gilt für Berichte, die ab jetzt begonnen werden. Schon gespeicherte Berichte behalten ihre Form. Für einzelne Azubis stellst du es im Profil des Azubis anders ein.</span>
-          </label>
-          <div className="ganz">
-            <strong>Mail-Adresse der Personalstelle (für genehmigten Urlaub)</strong>
-            <p>{daten.betrieb.personalMail || 'Noch keine Adresse eingetragen.'}</p>
-            <p className="leise klein">Die Adresse trägt der Super-Admin ein und ändert sie – dorthin gehen die Urlaubsmails aller Azubis. Du siehst sie hier und kannst unten eine Testmail senden.</p>
-          </div>
-          <label className="ganz">
-            Anrede in der Mail an die Personalstelle (freiwillig)
-            <input name="personalAnrede" defaultValue={daten.betrieb.personalAnrede} maxLength={80} placeholder="Guten Tag" autoComplete="off" />
-            <span className="leise klein">So beginnt die Mail, zum Beispiel „Hallo Kim“ oder „Guten Tag Frau Beispiel“. Leer heißt „Guten Tag“.</span>
-          </label>
-          <div>
-            <button className="knopf">Betrieb speichern</button>
-          </div>
-        </form>
-        <p className="leise klein">
-          An diese Adresse schickt das Portal eine kurze Mail, sobald ein Urlaub genehmigt oder storniert wurde. <HandbuchLink kapitel="urlaub">Urlaubsanträge</HandbuchLink>
-        </p>
-        {!daten.mailversand && (
-          <p className="hinweis" role="note">
-            <strong>Im Portal ist noch kein Mailversand eingerichtet</strong> – deshalb gehen im Moment keine Mails raus. Das richtet der Betreiber des Portals ein (Mailserver in der Datei <code>.env</code>, beschrieben in der README). 
-          </p>
-        )}
-        <p className="aktionen links">
-          <button type="button" className="knopf schlicht" disabled={!daten.mailversand || !daten.betrieb.personalMail || testLaeuft} onClick={() => void sendeTestmail()}>
-            Testmail an die Personalstelle senden
-          </button>
-          {daten.mailversand && !daten.betrieb.personalMail && <span className="leise klein"> Erst muss der Super-Admin die Adresse eintragen.</span>}
-        </p>
-        {test && (
-          <p className={`hinweis${test.fehler ? ' fehler' : ' gut'}`} role={test.fehler ? 'alert' : 'status'}>
-            {test.text}
-          </p>
-        )}
-      </section>
+      {abschnitt === 'berichtsheft' && (
+        <section className="karte">
+          <h2>Berichtsheft</h2>
+          <form className="reihe" onSubmit={speichereForm} onInput={eingaben.merke}>
+            <label className="ganz">
+              Form des Berichtshefts
+              <select name="berichtForm" defaultValue={daten.betrieb.berichtForm}>
+                <option value="woche">Wochenbericht – Tätigkeiten der ganzen Woche</option>
+                <option value="tag">Wochenbericht mit Einträgen je Tag</option>
+              </select>
+              <span className="leise klein">Gilt für Berichte, die ab jetzt begonnen werden. Schon gespeicherte Berichte behalten ihre Form. Für einzelne Azubis stellst du es im Profil des Azubis anders ein.</span>
+            </label>
+            <div className="ganz">
+              <button className="knopf">Form speichern</button>
+            </div>
+          </form>
+          <h3 className="ueberschrift-klein">Vom Super-Admin festgelegt</h3>
+          <dl className="daten">
+            <dt>Feiertage gelten nach</dt>
+            <dd>{daten.bundeslaender.find((b) => b.kuerzel === daten.betrieb.bundesland)?.name ?? 'noch kein Bundesland eingetragen'}</dd>
+            <dt>Urlaubsmails gehen an</dt>
+            <dd>{daten.betrieb.personalMail || 'niemanden – es ist keine Personalstelle eingetragen'}</dd>
+          </dl>
+          <p className="leise klein">Stimmt etwas nicht, wende dich an den Super-Admin. Name und Anschrift des Betriebs trägt er ebenfalls ein.</p>
+        </section>
       )}
 
       {abschnitt === 'abteilungen' && <AbteilungenBereich />}

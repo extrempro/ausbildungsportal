@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MAX_ANHAENGE, MAX_ANHANG, sichererName } from '../bericht-anhang';
 import type { BenutzerZeile } from '../typen';
-import { admin, koerper, konto, ohneWechsel, ruf, sitzung, umgebung, zuweisen } from './hilfe';
+import { admin, koerper, konto, ohneWechsel, ruf, sitzung, umgebung, zuweisen, setzeBetrieb } from './hilfe';
 import type { Umgebung } from './hilfe';
 
 // „heute“ ist in der Testumgebung Dienstag, der 10.11.2026.
@@ -27,7 +27,7 @@ async function welt(form: 'woche' | 'tag' = 'woche'): Promise<Welt> {
   ohneWechsel(u.db, admin(u.db).id);
   const w: Welt = { u, petra: konto(u.db, 'ausbilder', 'Petra Lang'), bea: konto(u.db, 'beauftragter', 'Bea Auft'), fremd: konto(u.db, 'beauftragter', 'Bodo Fremd'), anna: konto(u.db, 'azubi', 'Anna Azubi'), ben: konto(u.db, 'azubi', 'Ben Beispiel') };
   const c = sitzung(u, w.petra);
-  await ruf(u, 'PUT', '/api/stammdaten/betrieb', { cookies: c, body: { name: 'Muster GmbH', bundesland: 'BB', berichtForm: form } });
+  setzeBetrieb(u.db, { name: 'Muster GmbH', bundesland: 'BB', berichtForm: form });
   for (const a of [w.anna, w.ben]) await ruf(u, 'PUT', `/api/azubis/${a.id}/profil`, { cookies: c, body: { ausbildungsbeginn: '2025-08-01', ausbilderId: w.petra.id } });
   for (const wer of [w.petra, w.bea, w.anna, w.ben]) await ruf(u, 'PUT', '/api/ich/unterschrift', { cookies: sitzung(u, wer), body: { pfad: PFAD } });
   zuweisen(u.db, w.anna, w.bea);

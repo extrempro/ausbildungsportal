@@ -45,7 +45,7 @@ const PRUEFE = `(() => {
 const seiten: Record<string, (x: Grunddaten) => string[]> = {
   [ANNA]: () => ['/', '/berichtsheft', `/berichtsheft/${montagVon(inTagen(0))}`, '/urlaub', '/jahreskalender', '/lernen', '/lernen/grundlagen', '/planer', '/konto', '/handbuch'],
   [PETRA]: (x) => ['/', '/azubis', `/azubis/${x.anna}`, `/azubis/${x.anna}/plan`, '/abzeichnen', '/urlaub', '/jahreskalender', '/verwaltung/stammdaten', '/verwaltung/stammdaten/abteilungen', '/verwaltung/stammdaten/berufe', '/verwaltung/stammdaten/schulen', '/verwaltung/stammdaten/firmentermine', '/verwaltung/stammdaten/lerninhalte', '/verwaltung/konten'],
-  [ADMIN.name]: () => ['/verwaltung/konten', '/verwaltung/meldungen', '/verwaltung/erscheinungsbild'],
+  [ADMIN.name]: () => ['/verwaltung/konten', '/verwaltung/meldungen', '/verwaltung/einrichtung', '/verwaltung/einrichtung/personalstelle', '/verwaltung/einrichtung/logo', '/verwaltung/einrichtung/azubis', '/verwaltung/einrichtung/teams'],
 };
 
 for (const dunkel of [false, true]) {

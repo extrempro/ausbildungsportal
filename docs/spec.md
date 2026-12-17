@@ -1,6 +1,6 @@
 # Spezifikation Ausbildungsportal
 
-Stand: Version 0.99.0 · 16.12.2026
+Stand: Version 0.100.0 · 17.12.2026
 
 Diese Datei beschreibt in einem Dokument, **was** das Portal kann (Funktionen), **womit** es arbeitet (Datenmodell) und **wo** man es bedient (Screens). Einzelheiten stehen an anderer Stelle:
 
@@ -107,8 +107,8 @@ Eine Installation gehört zu **einem** Ausbildungsbetrieb. Das Portal führt Aus
 
 ### Verwaltung und Betrieb
 
-- **Stammdaten** (Ausbilder): Betrieb, Bundesland, Berichtsform, Berufe, Berufsschulen, Abteilungen mit Personen (Personen ändert nur, wer alle dort eingesetzten Azubis verwaltet, oder ein Ausbilder mit Gesamtsicht), Firmentermine, Anrede und Testmail an die Personalstelle (die Adresse sehen Ausbilder nur; eintragen und ändern kann sie allein der Super-Admin unter „Erscheinungsbild“), Lernmodul je Beruf, Paket für alle Berufe.
-- **Erscheinungsbild** (Super-Admin): Logo hell und dunkel, Begleiter-Schalter, Teams-App (Stand, App-ID ändern, App-Paket zum Herunterladen – die Version steigt von selbst, wenn sich der Inhalt ändert –, ein- und ausschalten; mit `TEAMS_APP_ID` in der `.env` übernommen und gesperrt).
+- **Stammdaten** (Ausbilder): Form des Berichtshefts (portalweite Voreinstellung; je Azubi im Profil abweichend), Berufe, Berufsschulen, Abteilungen mit Personen (Personen ändert nur, wer alle dort eingesetzten Azubis verwaltet, oder ein Ausbilder mit Gesamtsicht), Firmentermine, Lernmodul je Beruf, Paket für alle Berufe.
+- **Einrichtung** (Super-Admin, fünf Reiter): Betrieb (Name, Anschrift, Bundesland für die Feiertage aller), Personalstelle (Adresse und Anrede der Urlaubsmails, Testmail), Logo hell und dunkel, Begleiter- und Game-Vault-Schalter, Teams-App (Stand, App-ID ändern, App-Paket zum Herunterladen – die Version steigt von selbst, wenn sich der Inhalt ändert –, ein- und ausschalten; mit `TEAMS_APP_ID` in der `.env` übernommen und gesperrt).
 - **Sichtbarkeit nach dem Ende einer Zuweisung:** Beauftragte und vertretende Ausbilder sehen einen Azubi, solange die Zuweisung läuft. Danach bleiben allein die Berichte der Wochen ihres Zeitraums lesbar und abzeichenbar (Liste, Einzelansicht, PDF, Anhänge, Glocke und Benachrichtigungen zu diesen Berichten); der Azubi steht unter „Azubis“ bei „Frühere Azubis“. Profil, Plan, Urlaub, Jahreskalender, Kalender-Abo und spätere Berichte sind nicht mehr erreichbar (404).
 - **Begrenzung je Konto:** Routen, die Mails, Teams-Nachrichten oder Abfragen bei Microsoft auslösen oder einen Protokolleintrag schreiben (Testmail, Test-Benachrichtigung, Suche in Microsoft, Urlaubsmail erneut senden, neuer Kalender-Link), sind je Konto auf 5 bzw. 20 Aufrufe in 15 Minuten begrenzt (`jeKonto`, Antwort 429).
 - **Protokoll** (Super-Admin): Anmeldungen und Änderungen an Konten, Zuweisungen, Stammdaten, Profilen; Löschung nach 90 Tagen. Die Seite lädt die neuesten 200 Einträge; Suche, Auswahl nach Ereignis und „Weitere anzeigen“ arbeiten im Browser darüber.
@@ -284,7 +284,7 @@ Uploads sehen überall gleich aus (`src/dateiAblage.tsx`): Datei hineinziehen od
 | `/planung/schulbloecke` | Schulblöcke | Schulblöcke je Klasse; stehen im Plan aller Azubis der Klasse |
 | `/planung/schulbloecke/einlesen` | Plan der Schule einlesen | PDF oder Text, Vorschau, übernehmen |
 | `/planung/bausteine` | Planbausteine | Vorlagen je Beruf |
-| `/verwaltung/stammdaten`, `/verwaltung/stammdaten/{abteilungen,berufe,schulen,firmentermine,lerninhalte}` | Stammdaten | sechs Reiter, je Abschnitt eine Seite: Betrieb (mit Personalstelle: Adresse nur zur Ansicht, Anrede, Testmail), Abteilungen, Ausbildungsberufe, Berufsschulen mit Klassen, Firmentermine, Lerninhalte |
+| `/verwaltung/stammdaten`, `/verwaltung/stammdaten/{abteilungen,berufe,schulen,firmentermine,lerninhalte}` | Stammdaten | sechs Reiter, je Abschnitt eine Seite: Berichtsheft (Form; dazu zur Ansicht, was der Super-Admin festgelegt hat: Bundesland der Feiertage, Adresse der Personalstelle), Abteilungen, Ausbildungsberufe, Berufsschulen mit Klassen, Firmentermine, Lerninhalte |
 | `/verwaltung/konten` | Konten | Azubis und Beauftragte verwalten, auch mehrere auf einmal (mit Abteilung) |
 | `/rueckmeldungen` | Rückmeldungen | Ideen (mit Rückfrage) und Wünsche zu Lerninhalten |
 
@@ -296,7 +296,7 @@ Uploads sehen überall gleich aus (`src/dateiAblage.tsx`): Datei hineinziehen od
 | `/verwaltung/protokoll` | Protokoll | die neuesten 200 Einträge |
 | `/verwaltung/meldungen` | Rückmeldungen | Fehler und Ideen, mit Rückfrage |
 | `/verwaltung/lerninhalte` | Lerninhalte | Einreichungen prüfen, übernehmen, zurückgeben |
-| `/verwaltung/erscheinungsbild` | Erscheinungsbild | Logo, Begleiter-Schalter, Game-Vault-Schalter, Mail-Adresse der Personalstelle, Teams-App |
+| `/verwaltung/einrichtung`, `/verwaltung/einrichtung/{personalstelle,logo,azubis,teams}` | Einrichtung | fünf Reiter: Betrieb, Personalstelle, Logo, Für Azubis (Begleiter, Game Vault), Teams-App; die frühere Adresse `/verwaltung/erscheinungsbild` zeigt den Reiter „Logo“ |
 
 ## 5. Schnittstelle
 

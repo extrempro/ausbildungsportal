@@ -292,8 +292,6 @@ export interface Firmentermin {
 
 export interface Stammdaten {
   betrieb: { name: string; anschrift: string; bundesland: string; personalMail: string; personalAnrede: string; berichtForm: 'woche' | 'tag' };
-  /** ist im Portal ein Mailserver eingerichtet? */
-  mailversand: boolean;
   berufe: Beruf[];
   berufsschulen: Berufsschule[];
   /** Klassen an den Berufsschulen – an ihnen hängen die Schulblöcke */

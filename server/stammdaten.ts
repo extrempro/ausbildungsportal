@@ -17,7 +17,7 @@ import { bildPfad } from './typen';
 import type { BenutzerZeile } from './typen';
 
 /**
- * Stammdaten (Betrieb, Berufe, Berufsschulen), das Profil der Azubis und der Kalender mit
+ * Stammdaten (Berufe, Berufsschulen, Form des Berichtshefts), die Angaben zum Betrieb (nur Super-Admin), das Profil der Azubis und der Kalender mit
  * Feiertagen und Schulferien. Gepflegt von den Ausbildern; der Super-Admin hat hier keinen Zugriff.
  */
 export interface Beruf {
@@ -123,6 +123,11 @@ const LEERES_PROFIL: Profil = {
 function ungueltigeForm(): never {
   throw new Fehler(400, 'Form des Berichtshefts: erlaubt sind „woche“ und „tag“');
 }
+
+/** Zeichen, die man nicht sieht oder die Text anders zeigen, als er gespeichert ist: C1-Steuerzeichen, Zeilentrenner, Null-Breite, Schreibrichtung. */
+const UNSICHTBAR = /[\u0080-\u009f\u00ad\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/;
+/** Eine Mail-Adresse aus gewöhnlichen Zeichen: Name, „@“, Domain mit mindestens einem Punkt. */
+const MAIL_ADRESSE = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$/;
 
 export function leseBetrieb(db: DB): Betrieb {
   const zeilen = db.prepare("SELECT schluessel, wert FROM einstellungen WHERE schluessel LIKE 'betrieb_%'").all() as unknown as { schluessel: string; wert: string }[];
@@ -299,10 +304,9 @@ export const STAMMDATEN_ROUTEN: Route[] = [
     h: (c) => ({
       status: 200,
       body: {
-        // die Adresse der Personalstelle brauchen nur Ausbilder
-        betrieb: c.b.rolle === 'ausbilder' ? leseBetrieb(c.k.db) : { ...leseBetrieb(c.k.db), personalMail: '', personalAnrede: '' },
-        // ist ein Mailserver eingerichtet? (für den Hinweis am Feld „Mail der Personalstelle“)
-        mailversand: c.k.cfg.smtp !== null,
+        // Die Personalstelle pflegt der Super-Admin (PUT /api/betrieb). Ausbilder sehen die Adresse weiter – sie genehmigen den
+        // Urlaub und sollen merken, wenn die Mails woandershin gehen. Die Anrede braucht hier niemand.
+        betrieb: { ...leseBetrieb(c.k.db), personalMail: c.b.rolle === 'ausbilder' ? leseBetrieb(c.k.db).personalMail : '', personalAnrede: '' },
         berufe: alleBerufe(c.k.db),
         berufsschulen: alleSchulen(c.k.db),
         // Klassen an den Berufsschulen – für die Auswahl im Profil und die Pflege unter Berufsschulen
@@ -324,52 +328,73 @@ export const STAMMDATEN_ROUTEN: Route[] = [
   },
 
   {
+    // Form des Berichtshefts für das ganze Portal – eine fachliche Entscheidung der Ausbildung, deshalb bei den Ausbildern.
+    // Gilt für Berichte, die ab jetzt begonnen werden; je Azubi lässt sie sich im Profil anders einstellen.
     m: 'PUT',
-    p: '/api/stammdaten/betrieb',
+    p: '/api/stammdaten/berichtsform',
     wer: ['ausbilder'],
     h: (c) => {
+      const form = koerper(c).form;
+      if (form !== 'woche' && form !== 'tag') ungueltigeForm();
+      const alt = leseBetrieb(c.k.db).berichtForm;
+      if (alt !== form) {
+        c.k.db.prepare("INSERT INTO einstellungen (schluessel, wert) VALUES ('betrieb_bericht_form', ?) ON CONFLICT(schluessel) DO UPDATE SET wert = excluded.wert").run(form);
+        protokolliere(c.k.db, c.k.jetzt(), 'fach', 'stammdaten_geaendert', c.b, null, `Form des Berichtshefts: ${form === 'tag' ? 'Einträge je Tag' : 'ganze Woche'}`);
+      }
+      return { status: 200, body: { berichtForm: form } };
+    },
+  },
+
+  // Der Betrieb – Name, Anschrift, Bundesland (für die Feiertage aller) und die Personalstelle (dorthin gehen die Urlaubsmails
+  // aller Azubis: Name und Zeitraum). Das gilt für das ganze Portal und wird bei der Einrichtung gesetzt – deshalb nur der
+  // Super-Admin. Azubi-Daten sieht er dadurch nicht. Fehlt ein Feld in der Anfrage, bleibt es, wie es ist.
+  {
+    m: 'GET',
+    p: '/api/betrieb',
+    wer: ['admin'],
+    h: (c) => {
+      const b = leseBetrieb(c.k.db);
+      return { status: 200, body: { betrieb: { name: b.name, anschrift: b.anschrift, bundesland: b.bundesland, personalMail: b.personalMail, personalAnrede: b.personalAnrede }, mailversand: c.k.cfg.smtp !== null, bundeslaender: Object.entries(BUNDESLAENDER).map(([kuerzel, name]) => ({ kuerzel, name })) } };
+    },
+  },
+  {
+    m: 'PUT',
+    p: '/api/betrieb',
+    wer: ['admin'],
+    h: (c) => {
       const body = koerper(c);
-      const neu: Betrieb = {
-        name: text(body.name, 150, 'Name des Betriebs', false),
-        anschrift: text(String(body.anschrift ?? '').replace(/\r?\n/g, ', '), 300, 'Anschrift', false),
-        bundesland: bundesland(body.bundesland, false),
-        // die Adresse ändert nur der Super-Admin (PUT /api/personalstelle) – hier bleibt sie, wie sie ist
-        personalMail: leseBetrieb(c.k.db).personalMail,
+      const alt = leseBetrieb(c.k.db);
+      // nur Text – eine Zahl, eine Liste oder ein Objekt würde sonst still zu „leer“ und stellte etwa die Urlaubsmails ab
+      const FELDER = { name: 'Name des Betriebs', anschrift: 'Anschrift', bundesland: 'Bundesland', personalMail: 'Mail-Adresse der Personalstelle', personalAnrede: 'Anrede der Personalstelle' } as const;
+      for (const [feld, wort] of Object.entries(FELDER)) {
+        const wert = body[feld];
+        if (wert !== undefined && typeof wert !== 'string') throw new Fehler(400, `${wort}: bitte Text angeben`);
+        // unsichtbare Zeichen, Zeilentrenner und Zeichen, die die Schreibrichtung umkehren: Sie ließen Anzeige und Protokoll
+        // etwas anderes zeigen, als gespeichert ist
+        if (typeof wert === 'string' && UNSICHTBAR.test(feld === 'anschrift' ? wert.replace(/\r?\n/g, ' ') : wert)) throw new Fehler(400, `${wort}: enthält unzulässige Zeichen`);
+      }
+      const neu = {
+        name: body.name === undefined ? alt.name : text(body.name, 150, 'Name des Betriebs', false),
+        anschrift: body.anschrift === undefined ? alt.anschrift : text(String(body.anschrift).replace(/\r?\n/g, ', '), 300, 'Anschrift', false),
+        bundesland: body.bundesland === undefined ? alt.bundesland : bundesland(body.bundesland, false),
+        // höchstens 120 Zeichen: Im Protokoll stehen alte und neue Adresse vollständig nebeneinander
+        personalMail: body.personalMail === undefined ? alt.personalMail : text(body.personalMail, 120, 'Mail-Adresse der Personalstelle', false),
         // eine Zeile, ohne das Komma am Ende – das setzt die Mail selbst
-        // fehlt die Angabe (ältere Oberfläche), bleibt die Form, wie sie ist
-        berichtForm: body.berichtForm === undefined ? leseBetrieb(c.k.db).berichtForm : body.berichtForm === 'tag' ? 'tag' : body.berichtForm === 'woche' ? 'woche' : ungueltigeForm(),
-        personalAnrede: text(String(body.personalAnrede ?? '').replace(/[\r\n]+/g, ' ').replace(/[\s,;:.!]+$/, ''), 80, 'Anrede der Personalstelle', false),
+        personalAnrede: body.personalAnrede === undefined ? alt.personalAnrede : text(String(body.personalAnrede).replace(/[\r\n]+/g, ' ').replace(/[\s,;:.!]+$/, ''), 80, 'Anrede der Personalstelle', false),
       };
-      if (body.personalMail !== undefined && String(body.personalMail).trim() !== neu.personalMail) throw new Fehler(403, 'Die Mail-Adresse der Personalstelle ändert nur der Super-Admin');
+      // eine einzelne Adresse aus gewöhnlichen Zeichen – keine Liste, keine Zeilenumbrüche (die kämen sonst in den Kopf der Mail),
+      // keine Sonderformen wie „a@[127.0.0.1]“; Umlaut-Domains in der Schreibweise mit „xn--“
+      if (neu.personalMail && !MAIL_ADRESSE.test(neu.personalMail)) throw new Fehler(400, 'Die Mail-Adresse der Personalstelle ist ungültig – bitte genau eine Adresse eintragen');
       const setze = c.k.db.prepare('INSERT INTO einstellungen (schluessel, wert) VALUES (?, ?) ON CONFLICT(schluessel) DO UPDATE SET wert = excluded.wert');
       setze.run('betrieb_name', neu.name);
       setze.run('betrieb_anschrift', neu.anschrift);
       setze.run('betrieb_bundesland', neu.bundesland);
       setze.run('betrieb_personal_mail', neu.personalMail);
       setze.run('betrieb_personal_anrede', neu.personalAnrede);
-      setze.run('betrieb_bericht_form', neu.berichtForm);
-      protokolliere(c.k.db, c.k.jetzt(), 'fach', 'stammdaten_geaendert', c.b, null, 'Betrieb');
+      const geaendert = (['name', 'anschrift', 'bundesland', 'personalAnrede'] as const).filter((f) => alt[f] !== neu[f]);
+      if (geaendert.length) protokolliere(c.k.db, c.k.jetzt(), 'konto', 'betrieb_geaendert', c.b, null, geaendert.map((f) => ({ name: 'Name', anschrift: 'Anschrift', bundesland: `Bundesland ${alt.bundesland || '(leer)'} → ${neu.bundesland || '(leer)'}`, personalAnrede: 'Anrede der Personalstelle' })[f]).join(', '));
+      if (alt.personalMail !== neu.personalMail) protokolliere(c.k.db, c.k.jetzt(), 'konto', 'personalmail_geaendert', c.b, null, `${alt.personalMail || '(leer)'} → ${neu.personalMail || '(leer)'}`);
       return { status: 200, body: { betrieb: neu } };
-    },
-  },
-
-  // Mail-Adresse der Personalstelle: Dorthin gehen die Urlaubsmails aller Azubis (Name und Zeitraum). Wer sie ändert, lenkt
-  // diese Mails um – deshalb nur der Super-Admin, mit altem und neuem Wert im Protokoll. Ausbilder sehen sie in den Stammdaten.
-  { m: 'GET', p: '/api/personalstelle', wer: ['admin'], h: (c) => ({ status: 200, body: { mail: leseBetrieb(c.k.db).personalMail } }) },
-  {
-    m: 'PUT',
-    p: '/api/personalstelle',
-    wer: ['admin'],
-    h: (c) => {
-      const mail = text(koerper(c).mail, 200, 'Mail-Adresse der Personalstelle', false);
-      // eine einzelne Adresse – keine Liste, keine Zeilenumbrüche (die kämen sonst in den Kopf der Mail)
-      if (mail && !/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]{2,}$/.test(mail)) throw new Fehler(400, 'Die Mail-Adresse der Personalstelle ist ungültig – bitte genau eine Adresse eintragen');
-      const alt = leseBetrieb(c.k.db).personalMail;
-      if (alt !== mail) {
-        c.k.db.prepare("INSERT INTO einstellungen (schluessel, wert) VALUES ('betrieb_personal_mail', ?) ON CONFLICT(schluessel) DO UPDATE SET wert = excluded.wert").run(mail);
-        protokolliere(c.k.db, c.k.jetzt(), 'konto', 'personalmail_geaendert', c.b, null, `${alt || '(leer)'} → ${mail || '(leer)'}`);
-      }
-      return { status: 200, body: { mail } };
     },
   },
 

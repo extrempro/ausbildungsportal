@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseChangelog } from '../changelog';
 import type { BenutzerZeile } from '../typen';
-import { admin, koerper, konto, ohneWechsel, ruf, sitzung, umgebung, zuweisen } from './hilfe';
+import { admin, koerper, konto, ohneWechsel, ruf, sitzung, umgebung, zuweisen, setzeBetrieb } from './hilfe';
 import type { Umgebung } from './hilfe';
 
 // „heute“ ist in der Testumgebung Dienstag, der 10.11.2026.
@@ -21,7 +21,7 @@ async function welt(): Promise<Welt> {
   ohneWechsel(u.db, admin(u.db).id);
   const w: Welt = { u, admin: admin(u.db), ausbilder: konto(u.db, 'ausbilder', 'Petra Lang'), beauftragter: konto(u.db, 'beauftragter', 'Bernd Beauftragt'), azubi: konto(u.db, 'azubi', 'Anna Azubi'), ben: konto(u.db, 'azubi', 'Ben Azubi') };
   const cookies = sitzung(u, w.ausbilder);
-  await ruf(u, 'PUT', '/api/stammdaten/betrieb', { cookies, body: { name: 'Muster GmbH', bundesland: 'BB' } });
+  setzeBetrieb(u.db, { name: 'Muster GmbH', bundesland: 'BB' });
   for (const a of [w.azubi, w.ben]) await ruf(u, 'PUT', `/api/azubis/${a.id}/profil`, { cookies, body: { ausbildungsbeginn: '2025-08-01', ausbilderId: w.ausbilder.id } });
   return w;
 }

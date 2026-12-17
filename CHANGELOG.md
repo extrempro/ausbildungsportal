@@ -14,6 +14,15 @@
 - Neue Ausnahme-Kommentare für Scanner im Code (z. B. `nosemgrep`, `gitleaks:allow`, `@ts-ignore`) brauchen wie sicherheitskritische Pfade eine Nachprüfung; die CI meldet sie.
 - Weitere Pfade gelten als sicherheitskritisch (Änderungen brauchen eine Nachprüfung): die Ausnahmen der Scanner, `.dockerignore`, `.gitignore`, `scripts/`, `import/`, `docker-compose.build.yml` und die Rechte-Tests.
 
+## [0.100.0] – 2026-12-17
+
+### Geändert
+
+- **Einrichtung beim Super-Admin:** Die Seite „Erscheinungsbild“ heißt jetzt „Einrichtung“ und hat fünf Reiter – Betrieb, Personalstelle, Logo, Für Azubis (Begleiter, Game Vault) und Teams-App.
+- **Angaben zum Betrieb:** Name, Anschrift und Bundesland (für die Feiertage aller) trägt jetzt der Super-Admin ein, nicht mehr die Ausbilder. Die bisherigen Angaben bleiben erhalten.
+- **Personalstelle:** Adresse, Anrede und Testmail stehen zusammen beim Super-Admin. Ausbilder sehen in den Stammdaten weiter, an welche Adresse die Urlaubsmails gehen. Die Adresse darf höchstens 120 Zeichen lang sein und nur gewöhnliche Zeichen enthalten.
+- **Stammdaten:** Der erste Reiter heißt „Berichtsheft“. Dort legen Ausbilder weiter fest, in welcher Form Azubis ihre Berichte schreiben; darunter steht, nach welchem Bundesland die Feiertage gelten.
+
 ## [0.99.0] – 2026-12-16
 
 ### Geändert

@@ -2,7 +2,7 @@
 
 Ausbildungsplan, Berichtsheft, Urlaub und Lernmodul für einen Ausbildungsbetrieb – mit Anmeldung und Rollen. Azubis, Ausbildungsbeauftragte und Ausbilder melden sich mit ihrem Microsoft-Konto (Entra ID) an; ein lokaler Super-Admin verwaltet die Konten.
 
-**Stand: Version 0.99.0.** Fertig sind Anmeldung, Konten, Rechte und Protokoll, Stammdaten und Azubi-Profile, der Ausbildungsplan, das Berichtsheft mit Abzeichnen, Urlaub, das Lernmodul mit Planer für die Prüfung, Benachrichtigungen, ein Handbuch je Rolle und das Docker-Setup.
+**Stand: Version 0.100.0.** Fertig sind Anmeldung, Konten, Rechte und Protokoll, Stammdaten und Azubi-Profile, der Ausbildungsplan, das Berichtsheft mit Abzeichnen, Urlaub, das Lernmodul mit Planer für die Prüfung, Benachrichtigungen, ein Handbuch je Rolle und das Docker-Setup.
 
 **So sieht es aus:** [Bildschirmfotos aller Bereiche](docs/bilder/README.md) – je Rolle, am PC und am Handy, mit erfundenen Beispieldaten.
 
@@ -102,7 +102,7 @@ Alle Einstellungen kommen aus Umgebungsvariablen (`.env`, Vorlage `.env.example`
 | `TRUST_PROXY` | `true` hinter einem Reverse Proxy (Client-IP aus `X-Forwarded-For`) |
 | `FEHLER_WEBHOOK_URL` | freiwillig: Adresse eines Teams-Workflows, der bei jeder neuen Fehlermeldung, jeder neuen Idee fürs Portal und jeder Antwort auf eine Rückfrage benachrichtigt wird (siehe „Benachrichtigung in Teams“) |
 | `FEHLER_WEBHOOK_MIT_TEXT` | `true` schickt auch den Text der Meldung bzw. der Antwort nach Teams; Standard `false` |
-| `TEAMS_APP_ID` | nicht mehr nötig: Die Teams-App wird im Portal unter „Erscheinungsbild“ → „Teams-App“ eingeschaltet. Steht der Wert noch in der `.env`, übernimmt das Portal ihn beim Start und schaltet die App ein; dann lässt sie sich in der Oberfläche nicht ändern. Nach dem Entfernen bleibt die App mit derselben ID eingeschaltet |
+| `TEAMS_APP_ID` | nicht mehr nötig: Die Teams-App wird im Portal unter „Einrichtung“ → „Teams-App“ eingeschaltet. Steht der Wert noch in der `.env`, übernimmt das Portal ihn beim Start und schaltet die App ein; dann lässt sie sich in der Oberfläche nicht ändern. Nach dem Entfernen bleibt die App mit derselben ID eingeschaltet |
 | `SMTP_HOST`, `SMTP_ABSENDER` | freiwillig: Mailserver und Absender-Adresse für die Mail an die Personalstelle und für Benachrichtigungen per E-Mail (siehe „Mail an die Personalstelle“) |
 | `SMTP_PORT`, `SMTP_SICHERHEIT` | Port und `starttls` (Vorgabe, Port 587), `tls` (Port 465) oder `keine` (Port 25, nur internes Relay ohne Anmeldung) |
 | `SMTP_BENUTZER`, `SMTP_PASSWORT` | Anmeldung am Mailserver, falls er eine verlangt |
@@ -136,9 +136,9 @@ Freiwillig: Azubis, Ausbildungsbeauftragte und Ausbilder können sich zusätzlic
 **Teams** kommt über die Teams-App „Ausbildungsportal“: Die Nachrichten erscheinen in Teams unter „Aktivität“, Absender ist die App. In der App läuft das ganze Portal, angemeldet über das Microsoft-Konto. Das Portal schickt sie über Microsoft Graph mit der App-Registrierung, die auch die Anmeldung nutzt.
 
 1. In Entra der App-Registrierung die Anwendungsberechtigung **TeamsActivity.Send** geben, die Administratorzustimmung erteilen und unter **API verfügbar machen** den Bereich `access_as_user` für Teams anlegen.
-2. Im Portal als Super-Admin unter **Erscheinungsbild → Teams-App** das **App-Paket herunterladen**.
+2. Im Portal als Super-Admin unter **Einrichtung → Teams-App** das **App-Paket herunterladen**.
 3. Im **Teams Admin Center** hochladen und per **Setup-Richtlinie** für alle installieren, die das Portal nutzen.
-4. Im Portal unter **Erscheinungsbild → Teams-App** auf **Teams-App einschalten** klicken. Ein Neustart ist nicht nötig.
+4. Im Portal unter **Einrichtung → Teams-App** auf **Teams-App einschalten** klicken. Ein Neustart ist nicht nötig.
 5. Im Portal unter **Konto → Benachrichtigungen** auf „Testnachricht per Teams senden“ klicken.
 
 Ausführlich mit Fehlersuche: [docs/entra-einrichtung.md](docs/entra-einrichtung.md), Abschnitt „Freiwillig: Teams-App“.
@@ -151,7 +151,7 @@ Gut zu wissen:
 - E-Mails gehen an den Anmeldenamen (UPN) der Person. Weicht die Mail-Adresse bei euch vom Anmeldenamen ab, kommen E-Mails nicht an.
 - **In den Nachrichten stehen keine anderen Namen und keine Inhalte.** Sie sagen nur, was passiert ist („Ein Bericht für KW 46 wurde eingereicht“); die Mail spricht die Person mit ihrem Vornamen an („Hallo Petra,“), ihr Knopf führt zur passenden Seite. Verschickt wird nur, was die Person auch in der Glocke sieht.
 - Der Vorname kommt aus dem Anzeigenamen des Kontos („Petra Lang“ oder „Lang, Petra“). Lässt er sich nicht sicher erkennen – etwa bei „Dr. Petra Lang“ –, heißt es nur „Hallo,“.
-- **Gestaltung:** Die Mail trägt „Ausbildungsportal“, den Namen des Betriebs aus den Stammdaten und das Logo aus „Erscheinungsbild“ (helle Fassung). Das Logo hängt an der Mail; ein Logo im Format WebP lässt das Portal dort weg, weil Outlook es nicht zeigt. Manche Mailprogramme zeigen Bilder erst nach einem Klick.
+- **Gestaltung:** Die Mail trägt „Ausbildungsportal“, den Namen des Betriebs und das Logo aus „Einrichtung“ (helle Fassung). Das Logo hängt an der Mail; ein Logo im Format WebP lässt das Portal dort weg, weil Outlook es nicht zeigt. Manche Mailprogramme zeigen Bilder erst nach einem Klick.
 - Die Mail geht in zwei Fassungen hinaus: gestaltet und als reiner Text.
 - Was kurz nacheinander passiert, sammelt das Portal etwa drei Minuten und schickt es als eine Nachricht je Person.
 - Gespeichert wird die Auswahl je Person und – bis zum Versand – was noch zu verschicken ist. Einen Verlauf verschickter Nachrichten gibt es nicht.
@@ -172,8 +172,8 @@ Freiwillig: Wird ein Urlaub genehmigt oder ein genehmigter Urlaub storniert, sch
    ```
 
    Vorgabe ist STARTTLS auf Port 587. Für Port 465 `SMTP_SICHERHEIT=tls`; für ein internes Relay ohne Anmeldung `SMTP_SICHERHEIT=keine` (Port 25).
-2. Als Super-Admin unter **Erscheinungsbild** die Mail-Adresse der Personalstelle eintragen und speichern. Nur der Super-Admin ändert sie – dorthin gehen die Urlaubsmails aller Azubis.
-3. Als Ausbilder unter **Stammdaten → Betrieb** auf „Testmail an die Personalstelle senden“ klicken.
+2. Als Super-Admin unter **Einrichtung → Personalstelle** die Mail-Adresse und – wenn gewünscht – die Anrede eintragen und speichern. Nur der Super-Admin ändert sie – dorthin gehen die Urlaubsmails aller Azubis.
+3. Dort auf „Testmail an die Personalstelle senden“ klicken.
 
 Gut zu wissen:
 
@@ -230,7 +230,7 @@ Ausbilder tragen unter **Stammdaten → Firmentermine** ganztägige Termine ein,
 
 - **Jahreskalender:** ein Kalenderjahr auf einer Seite. Azubis sehen ihr Jahr Tag für Tag (Monate als Spalten), Ausbilder und Beauftragte alle ihre Azubis als Zeilen mit Balken für Berufsschule, Einsätze, Urlaub (genehmigte Anträge und Abwesenheiten aus eingereichten Berichten; beantragter Urlaub gestreift; andere Abwesenheit erscheint nicht) und Prüfungen. Nur zum Lesen.
 - **Abteilungen:** Stammdaten mit Beauftragten und freiwilliger Stellvertretung. Ein Einsatz im Ausbildungsplan kann einer Abteilung gehören; deren Personen sind dann für die Dauer automatisch zugewiesen (Plan und Berichte sehen, abzeichnen, Urlaub bestätigen – beim Urlaub genügt eine Bestätigung je Abteilung).
-- **Urlaub beantragen:** Azubis stellen den Antrag im Portal (Zeitraum, freiwillige Bemerkung). Alle, denen der Azubi im Zeitraum zugewiesen ist, bestätigen; danach genehmigt der zuständige Ausbilder. Ablehnen und Stornieren nur mit Begründung, jeder Schritt steht im Verlauf des Antrags. Das Portal zählt Arbeitstage (Montag bis Freitag ohne Feiertage des Betriebs), führt je Azubi ein Urlaubskonto pro Kalenderjahr (Anspruch im Profil) und warnt bei Berufsschule, Prüfung oder zu wenig freien Tagen – es sperrt nichts. Genehmigter Urlaub steht im Jahreskalender, als Abwesenheit im Bericht der Woche und im Kalender-Abo. Keine halben Tage, kein Resturlaub aus dem Vorjahr, keine Krankmeldung. Nach Genehmigung und Storno geht eine Mail an die Personalstelle (Adresse beim Super-Admin unter „Erscheinungsbild“, Mailserver in der `.env`).
+- **Urlaub beantragen:** Azubis stellen den Antrag im Portal (Zeitraum, freiwillige Bemerkung). Alle, denen der Azubi im Zeitraum zugewiesen ist, bestätigen; danach genehmigt der zuständige Ausbilder. Ablehnen und Stornieren nur mit Begründung, jeder Schritt steht im Verlauf des Antrags. Das Portal zählt Arbeitstage (Montag bis Freitag ohne Feiertage des Betriebs), führt je Azubi ein Urlaubskonto pro Kalenderjahr (Anspruch im Profil) und warnt bei Berufsschule, Prüfung oder zu wenig freien Tagen – es sperrt nichts. Genehmigter Urlaub steht im Jahreskalender, als Abwesenheit im Bericht der Woche und im Kalender-Abo. Keine halben Tage, kein Resturlaub aus dem Vorjahr, keine Krankmeldung. Nach Genehmigung und Storno geht eine Mail an die Personalstelle (Adresse beim Super-Admin unter „Einrichtung“, Mailserver in der `.env`).
 - **Kalender-Abo (ICS):** Jedes Konto außer dem Super-Admin kann unter „Konto“ einen persönlichen, nur lesenden Link erstellen (`/api/abo/<Geheimnis>.ics`). Er liefert Schulblöcke, Einsätze, Prüfungstermine (auch die aus dem Planer für die Prüfung) und genehmigten Urlaub als ganztägige Termine – ohne Aufgaben, Notizen und Freitexte; im eigenen Kalender eines Azubis stehen dazu seine privaten Termine. Der Abruf braucht keine Anmeldung, nur den Link; die Rechte des Kontos werden bei jedem Abruf neu geprüft. Damit Outlook (neu/Web) und Google Kalender abrufen können, muss dieser Pfad aus dem Internet erreichbar sein. Mit echten Kalenderprogrammen ist das erprobt.
 - **Glocke mit Aktivitäten:** Azubis sehen neue Einträge in ihrem Plan, abgezeichnete, zurückgegebene und wieder geöffnete Berichte, jeden Schritt ihrer Urlaubsanträge die Freischaltung des Planers und aktualisierte Lerninhalte (nur in der Glocke, nicht per Teams oder E-Mail); Ausbilder und zugewiesene Beauftragte sehen neue Einträge, eingereichte Berichte, Urlaubsanträge und geänderte Prüfungstermine ihrer Azubis. Gespeichert wird nur „wer, was, welche Woche bzw. welcher Zeitraum, wann“ – keine Berichtsinhalte, keine Kommentare und keine Bemerkungen; nach 60 Tagen wird gelöscht. Der Super-Admin sieht davon nichts.
 - **Rückmeldung geben** (Daumen hoch und Daumen runter in der Kopfzeile), drei Arten: **Fehler** – jedes angemeldete Konto kann ein Problem beschreiben; Name, Rolle, Seite, Version, Browser, Fenstergröße und die letzten Fehlermeldungen des Browsers werden mitgeschickt, freiwillig ein Bildschirmfoto (auswählen, einfügen oder am PC aufnehmen; der Browser verkleinert es auf höchstens 150 KB, die meldende Person sieht es vor dem Senden). Lesen, erledigen und löschen kann nur der Super-Admin. **Idee fürs Portal** – von jedem Konto, mit Name, Rolle und Seite, ohne Technik und Bild; der Super-Admin bearbeitet, die Ausbilder lesen mit. **Lerninhalt besser erklären** – nur Azubis; gespeichert werden Text, Lernmodul, Thema und der Tag, **keine Person** (kein Konto, kein Name, keine Uhrzeit, keine technischen Angaben). Das lesen, erledigen und löschen nur die Ausbilder; der Super-Admin und die Ausbildungsbeauftragten sehen diese Art nicht. Erledigte Rückmeldungen aller drei Arten löscht das Portal 30 Tage nach „erledigt“ samt Gespräch und Bildschirmfoto; offene bleiben.
@@ -258,7 +258,7 @@ Das Portal läuft im Browser auf PC, Tablet und Android-Handy; eine eigene App i
 - **Startseite:** Azubis landen direkt in ihrem Ausbildungsplan, Ausbilder und Beauftragte auf einer Übersicht mit offenen Berichten.
 - **Interaktive Führung** je Rolle: wenige Schritte, die die wichtigsten Stellen direkt im Portal hervorheben. Sie wird beim ersten Besuch einmal angeboten, lässt sich jederzeit abbrechen und über das Menü oder das Handbuch beliebig oft neu starten.
 - **Handbuch** je Rolle in der App (Menü am Namen bzw. „Mehr“), für Azubis in einfacher Sprache.
-- **Logo:** Der Super-Admin hinterlegt unter „Erscheinungsbild“ das Logo des Betriebs (PNG, JPEG oder WebP bis 150 KB) – je eines für die helle und die dunkle Darstellung; fehlt das dunkle, gilt das helle auch dort.
+- **Logo:** Der Super-Admin hinterlegt unter „Einrichtung“ das Logo des Betriebs (PNG, JPEG oder WebP bis 150 KB) – je eines für die helle und die dunkle Darstellung; fehlt das dunkle, gilt das helle auch dort.
 - Alles ist mit der Tastatur bedienbar; Bedienflächen sind mindestens 44 × 44 px groß; hell und dunkel.
 
 Die Oberfläche wurde anhand der Interaktionsprinzipien der ISO 9241-110 durchgesehen und vermessen. Befunde, Maßnahmen und offene Punkte stehen in [docs/iso-9241.md](docs/iso-9241.md). Das ist eine Durchsicht, keine Konformitätserklärung – Tests mit echten Nutzern gab es nicht. Damit die Bedienung einheitlich bleibt, gelten für jede Änderung die [Bedienregeln](docs/bedienregeln.md). Wer mitarbeiten möchte, findet Ablauf und Regeln in [CONTRIBUTING.md](CONTRIBUTING.md).

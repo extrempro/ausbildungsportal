@@ -26,7 +26,7 @@ docker compose logs app     # Startpasswort des Super-Admins
 1. **`.env` ausfüllen:** mindestens `APP_URL` (die Adresse, die im Browser steht), `TRUST_PROXY=true`, `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_CLIENT_SECRET`. Alle Variablen erklärt die [README](../README.md#konfiguration).
 2. **Reverse Proxy** auf `127.0.0.1:3000` zeigen lassen. Die Passwort-Anmeldung des Super-Admins (`/super`, `POST /api/auth/lokal`) am Proxy auf das eigene Netz begrenzen: [SECURITY.md](../SECURITY.md#anmeldung-des-super-admins-am-reverse-proxy-schützen).
 3. **Erster Start:** Im Log steht das Startpasswort des Super-Admins. Unter `/super` anmelden und das Passwort ändern (mindestens 14 Zeichen).
-4. **Erstes Konto:** Der Super-Admin legt unter „Konten“ eine Ausbilderin an; sie meldet sich mit Microsoft an und richtet Stammdaten, Berufe und Azubis ein. Die Mail-Adresse der Personalstelle (für Urlaubsmails) trägt der Super-Admin selbst unter „Erscheinungsbild“ ein.
+4. **Erstes Konto:** Der Super-Admin legt unter „Konten“ eine Ausbilderin an; sie meldet sich mit Microsoft an und richtet Stammdaten, Berufe und Azubis ein. Vorher trägt der Super-Admin unter „Einrichtung“ Name, Anschrift und Bundesland des Betriebs (für die Feiertage) und – für die Urlaubsmails – die Personalstelle ein.
 5. **Freiwillig:** Teams-App, Profilbilder, Suche nach Personen ([entra-einrichtung.md](entra-einrichtung.md)), E-Mail (`SMTP_*`), Meldungen an einen Kanal (`FEHLER_WEBHOOK_*`), Dienst „import“ (`docker compose --profile import up -d`).
 6. **Herkunft des Abbilds prüfen** (empfohlen): `gh attestation verify oci://ghcr.io/extrempro/ausbildungsportal:<Version> --owner extrempro`.
 

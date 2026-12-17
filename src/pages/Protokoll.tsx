@@ -9,6 +9,7 @@ const AKTION: Record<string, string> = {
   anmeldung_gesperrt: 'Nach Fehlversuchen vorübergehend gesperrt',
   alarm_abgelehnt: 'Alarm: viele abgelehnte Zugriffe',
   personalmail_geaendert: 'Mail-Adresse der Personalstelle geändert',
+  betrieb_geaendert: 'Angaben zum Betrieb geändert',
   abmeldung: 'Abmeldung',
   konto_angelegt: 'Konto angelegt',
   konto_geaendert: 'Konto geändert',

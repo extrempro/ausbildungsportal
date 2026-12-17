@@ -121,7 +121,7 @@ const betreuung = (rolle: 'ausbilder' | 'beauftragter'): Schritt[] => [
           pfad: '/',
           ziel: ['button[aria-controls="menue-planung"]', '.tabs button'],
         },
-        { titel: 'Verwaltung', text: 'Konten anlegen, Stammdaten pflegen (Betrieb, Berufe, Berufsschulen, Abteilungen, Firmentermine) und die Rückmeldungen lesen – unter „Verwaltung“ bzw. „Mehr“. Eine Zahl am Knopf zeigt, dass darin etwas offen ist.', pfad: '/', ziel: ['button[aria-controls="menue-verwaltung"]', '.tabs button'] },
+        { titel: 'Verwaltung', text: 'Konten anlegen, Stammdaten pflegen (Form des Berichtshefts, Berufe, Berufsschulen, Abteilungen, Firmentermine) und die Rückmeldungen lesen – unter „Verwaltung“ bzw. „Mehr“. Eine Zahl am Knopf zeigt, dass darin etwas offen ist.', pfad: '/', ziel: ['button[aria-controls="menue-verwaltung"]', '.tabs button'] },
       ]
     : []),
   RUECK(
@@ -133,12 +133,12 @@ const betreuung = (rolle: 'ausbilder' | 'beauftragter'): Schritt[] => [
 ];
 
 const ADMIN: Schritt[] = [
-  { titel: 'Willkommen', text: 'Als Super-Admin betreibst du das Portal: Konten, Protokoll, Rückmeldungen, Lerninhalte und Erscheinungsbild. Eine kurze Führung.', pfad: '/verwaltung/konten' },
+  { titel: 'Willkommen', text: 'Als Super-Admin betreibst du das Portal: Konten, Protokoll, Rückmeldungen, Lerninhalte und Einrichtung. Eine kurze Führung.', pfad: '/verwaltung/konten' },
   { titel: 'Konten', text: 'Hier legst du Konten an, sperrst oder löschst sie. Die Anmeldung der anderen läuft über Microsoft.', pfad: '/verwaltung/konten', ziel: ['main form', 'main h1'] },
   { titel: 'Protokoll', text: 'Anmeldungen und Änderungen – ohne Inhalte von Berichten und Plänen. Nur du siehst es.', pfad: '/verwaltung/protokoll', ziel: ['main table', 'main h1'] },
   { titel: 'Rückmeldungen', text: 'Fehler und Ideen fürs Portal, die Nutzer über „Rückmeldung geben“ (das Symbol mit den zwei Daumen oben) schicken, landen hier. Die Zahl am Menüpunkt zeigt die offenen.', pfad: '/verwaltung/meldungen', ziel: ['.meldung', '.meldung-teams', 'main h1'] },
   { titel: 'Lerninhalte', text: 'Ausbilder reichen Lerninhalte für einen Beruf ein. Du prüfst sie hier und lädst sie hoch oder gibst sie mit einer Rückmeldung zurück.', pfad: '/verwaltung/lerninhalte', ziel: ['main h1'] },
-  { titel: 'Erscheinungsbild', text: 'Das Logo des Betriebs, je eines für die helle und die dunkle Darstellung. Darunter schaltest du den Begleiter der Azubis für das ganze Portal ein oder aus.', pfad: '/verwaltung/erscheinungsbild', ziel: ['.logo-vorschau', 'main h1'] },
+  { titel: 'Einrichtung', text: 'Was für das ganze Portal gilt: Name, Anschrift und Bundesland des Betriebs, die Personalstelle für die Urlaubsmails, das Logo, die Schalter für Begleiter und Game Vault und die Teams-App – je ein Reiter.', pfad: '/verwaltung/einrichtung', ziel: ['nav.reiter', 'main h1'] },
   ENDE,
 ];
 
@@ -161,8 +161,8 @@ function seitenName(pfad: string | undefined, rolle: Rolle): string {
       return 'Protokoll';
     case '/verwaltung/meldungen':
       return 'Rückmeldungen';
-    case '/verwaltung/erscheinungsbild':
-      return 'Erscheinungsbild';
+    case '/verwaltung/einrichtung':
+      return 'Einrichtung';
     case '/urlaub':
       return 'Urlaub';
     case '/lerninhalte':

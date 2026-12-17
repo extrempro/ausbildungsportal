@@ -92,12 +92,12 @@ test(
 );
 
 test(
-  'Teams-App: mit TEAMS_APP_ID in der .env eingeschaltet – im Erscheinungsbild gesperrt und erklärt',
-  mitFoto(() => p, 'teams-erscheinungsbild', async () => {
+  'Teams-App: mit TEAMS_APP_ID in der .env eingeschaltet – in der Einrichtung gesperrt und erklärt',
+  mitFoto(() => p, 'teams-einrichtung', async () => {
     // setzt das Passwort des Super-Admins, damit er ohne Passwortwechsel hineinkommt
     await p.grunddaten();
     const s = await p.seite(ADMIN.name, PC);
-    await oeffne(s, p.url, '/verwaltung/erscheinungsbild');
+    await oeffne(s, p.url, '/verwaltung/einrichtung/teams');
     await s.locator('#teams-app dd', { hasText: 'Eingeschaltet' }).waitFor();
     assert.match(await text(s, '#teams-app'), /aus der \.env, TEAMS_APP_ID/);
     assert.ok(await s.locator('#teams-app button', { hasText: 'Teams-App ausschalten' }).isDisabled(), 'Schalter gesperrt');

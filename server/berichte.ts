@@ -24,7 +24,7 @@ import type { BenutzerZeile } from './typen';
  * Jeder Schritt steht im Verlauf des Berichts (bericht_verlauf), den nur die Beteiligten sehen –
  * bewusst nicht im Protokoll des Super-Admins.
  *
- * Zwei Formen, wählbar in den Stammdaten des Betriebs und – abweichend davon – je Azubi im Profil:
+ * Zwei Formen, wählbar in den Stammdaten (Reiter „Berichtsheft“) und – abweichend davon – je Azubi im Profil:
  * - „woche“: Tätigkeiten der ganzen Woche in drei Teilen (Betrieb, Unterweisung, Berufsschule).
  * - „tag“: dieselben Teile, aber jeder Eintrag gehört zu einem Tag – geschrieben, angezeigt und gedruckt wird nach Tagen.
  * Die Form steht im Bericht selbst. Ein einmal gespeicherter Bericht behält seine Form, auch wenn später umgestellt wird.
