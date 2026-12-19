@@ -36,7 +36,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26
+          node-version: 26.15.1
       - run: npm ci --no-audit --no-fund
         env:
           # der Browser für die E2E-Tests wird hier nicht gebraucht
@@ -53,7 +53,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26
+          node-version: 26.15.1
       - name: Sicherheitslücken (nur Pakete für den Betrieb, ab „hoch“)
         run: npm audit --omit=dev --audit-level=high
 
@@ -65,7 +65,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26
+          node-version: 26.15.1
       - run: npm ci --no-audit --no-fund
       - name: Browser installieren
         run: npx playwright install --with-deps chromium
@@ -91,7 +91,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26
+          node-version: 26.15.1
       - run: npm ci --no-audit --no-fund
       - name: Browser installieren
         run: npx playwright install --with-deps chromium

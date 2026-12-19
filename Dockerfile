@@ -2,10 +2,11 @@
 
 # Node 26 (LTS, Sicherheitsupdates bis April 2029). Die Version steht ausgeschrieben, damit Dependabot sie aktuell hält;
 # ein Wechsel der Hauptversion geschieht von Hand – zusammen mit der CI, „engines“ in package.json und @types/node.
+# Hebt Dependabot das Abbild, bleiben die CI (node-version) und „engines“ stehen – bei einem Sicherheitsupdate von Hand mitziehen.
 # Das Basisabbild ist per Digest festgelegt (Lieferkette): Ein umgebogener Tag ändert nichts; Dependabot hebt den Digest.
 
 # ---------- 1. Oberfläche bauen ----------
-FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS build
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 WORKDIR /app
 # genau die Versionen aus package-lock.json, mit Prüfsumme – nichts wird neu aufgelöst
 COPY package.json package-lock.json ./
@@ -16,13 +17,13 @@ COPY . .
 RUN npm run build
 
 # ---------- 2. Pakete für die Laufzeit (ohne Entwicklungspakete) ----------
-FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS pakete
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS pakete
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
 
 # ---------- 3. Laufzeit ----------
-FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
 # tzdata: Datumsangaben („heute“, Sicherungen) in deutscher Zeit
 # su-exec: das Startskript wechselt damit von root zum Benutzer „node“
 RUN apk add --no-cache tzdata su-exec
