@@ -70,7 +70,9 @@ test(
     await tab.click('summary:has-text("Entwicklung")');
     await tab.fill('details:has-text("Entwicklung") input', ANNA);
     await tab.click('button:has-text("Ohne Microsoft anmelden")');
-    await tab.waitForSelector('main h1');
+    // erst schließen, wenn die Anmeldung durch ist: „main h1“ gibt es schon auf der Anmeldeseite – das Schließen brach
+    // die Anmeldung dann manchmal ab, und das Fenster blieb stehen
+    await tab.waitForSelector('.haupt-nav', { state: 'attached' });
     await tab.close();
     await s.click('button:has-text("Ich bin wieder angemeldet")');
     await s.locator('#abgemeldet-kopf').waitFor({ state: 'detached' });
