@@ -393,3 +393,11 @@ Unabhängiger Prüfer:
 - **Tests:** Ein eigener Test je Angriffsweg entfällt, weil sich kein Code ändert. Den Nachweis liefern die vorhandenen Prüfungen der CI am gebauten Abbild (Job `docker`: gesund, Benutzer, kein npm, Sicherung, ZAP; `e2e-abbild`; Trivy).
 - **Nicht geprüft:** der Bau des Abbilds und `node -v` darin außerhalb der CI (die Prüfumgebung erreicht die Registry nicht; der Digest stammt aus `docker buildx imagetools inspect`); ob sich die Lücke am Portal tatsächlich ausnutzen ließ.
 - **Daten und Rechte:** keine Änderung.
+
+## Nachprüfung 20.12.2026: Node-Angabe in `CLAUDE.md`
+
+- **Anlass:** `CLAUDE.md` nannte nach dem Wechsel auf Node.js 26.15.1 weiter „Node ab 26“ (P42). Dazu ein E2E-Test, der manchmal scheiterte: Er schloss den zweiten Tab, bevor die Anmeldung dort durch war.
+- **Berührte kritische Pfade:** `CLAUDE.md` (eine Zeile, nur die Versionsangabe).
+- **Vorgehen:** Ein unabhängiger Prüfer, der nur den Diff und das Repository kannte.
+- **Ergebnis:** kein Fund. Keine Regel geändert, die Angabe stimmt mit `engines` in `package.json` überein. Der Test prüft dasselbe wie vorher; nur die Wartebedingung ist strenger.
+- **Nicht geprüft:** ob der Test damit in der CI dauerhaft stabil ist (lokal dreimal hintereinander grün).
