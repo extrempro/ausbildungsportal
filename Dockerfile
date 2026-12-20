@@ -26,7 +26,11 @@ RUN npm ci --omit=dev --no-audit --no-fund
 FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
 # tzdata: Datumsangaben („heute“, Sicherungen) in deutscher Zeit
 # su-exec: das Startskript wechselt damit von root zum Benutzer „node“
-RUN apk add --no-cache tzdata su-exec
+# apk upgrade: Korrekturen für Pakete des Basisabbilds, die jünger sind als das Abbild selbst (hier busybox samt wget).
+# Bewusst nur die genannten Pakete – alles Übrige bleibt, wie der Digest es festlegt. Meldet Trivy am Abbild ein
+# weiteres Paket mit Korrektur, kommt es hier dazu; liefert ein neues Basisabbild die Korrektur mit, kann es wieder weg.
+RUN apk upgrade --no-cache busybox busybox-binsh ssl_client \
+    && apk add --no-cache tzdata su-exec
 ENV NODE_ENV=production \
     PORT=3000 \
     HOST=0.0.0.0 \
