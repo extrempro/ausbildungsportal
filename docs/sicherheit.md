@@ -374,3 +374,22 @@ Unabhängiger Prüfer:
 - **Nicht geprüft:** echter Mailversand und die Darstellung im Mailprogramm, der Urlaubsablauf bis zur Mail an der Prüfinstanz (in den Tests mit nachgebautem Versand), Berichtsheft-PDF und Teams-Paket mit präpariertem Betriebsnamen (nur Code gelesen).
 - **Daten und Rechte:** keine neuen Daten über Personen. Rechte verschoben: Angaben zum Betrieb, Anrede und Testmail der Personalstelle vom Ausbilder zum Super-Admin. Der Super-Admin sieht dadurch keine Daten von Azubis.
 
+
+## Nachprüfung 19.12.2026: Laufzeit auf Node.js 26.15.1 (Version 0.100.1)
+
+- **Anlass:** Sicherheitsupdate der Laufzeit. Node.js 26.15.1 schließt eine kritische Lücke in Node.js 26 bis 26.15.0 (CVE-2026-143945, Speicherfehler in `JSON.parse()`, ohne Anmeldung erreichbar). Das Portal liest JSON schon vor der Anmeldung und ist deshalb betroffen. Am Code des Portals ändert sich nichts.
+- **Berührte kritische Pfade:** `Dockerfile` (drei `FROM`-Zeilen auf `node:26.15.1-alpine`, per Digest des Index für mehrere Plattformen; ein Kommentar; im Laufzeit-Abschnitt `apk upgrade` für drei Pakete, siehe E17), `.github/workflows/ci.yml` und `.github/workflows/abbild.yml` (nur `node-version`, fünf Zeilen). Dazu `engines.node` in `package.json` und `package-lock.json` (`>=26.15.1`).
+- **Ausnahme von der Wartezeit:** Das Basisabbild wurde am 17.12.2026 gebaut und ist damit jünger als sieben Tage. Als dringende Sicherheitskorrektur auf ausdrücklichen Auftrag übernommen; npm-Pakete sind nicht geändert.
+- **Vorgehen:** Ein unabhängiger Prüfer, der nur den Diff und das Repository kannte, hat versucht, die Änderung zu brechen: abweichende Festlegungen der Node-Version an anderer Stelle, Schreibweise in den Workflows, Lockfile, Stellen, die an Alpine hängen, Ausnahmen der Scanner.
+
+| # | Fund | Schwere | Stand |
+| --- | --- | --- | --- |
+| P41 | Die CI nennt die Node-Version jetzt genau. Dependabot hebt später nur das Abbild, nicht `node-version` und `engines` – Tests und Abbild könnten dann auseinanderlaufen. | niedrig | **festgehalten:** Hinweis im Kopf des `Dockerfile`; beim nächsten Sicherheitsupdate von Hand mitziehen. |
+| P42 | README und Spezifikation nannten weiter „Node.js ab 26“. | niedrig | **behoben.** `CLAUDE.md` nennt weiter „ab 26“ (Änderung dort nur auf Auftrag). |
+| P43 | Der Changelog riet nur zum Neustart; damit bliebe das alte Abbild samt alter Node.js-Version in Betrieb. | niedrig | **behoben:** Der Eintrag nennt das Holen des neuen Abbilds. |
+| E17 | Trivy meldete am neuen Abbild drei Pakete des Basisabbilds (busybox, busybox-binsh, ssl_client) mit einer als hoch eingestuften Lücke, für die es schon eine Korrektur gibt. Sie liegt im FTP-Teil von `wget`; das Portal ruft `wget` nur im Healthcheck auf, über HTTP gegen `127.0.0.1`. | niedrig | **behoben vor dem Merge:** Das `Dockerfile` hebt genau diese drei Pakete beim Bau auf den korrigierten Stand (`apk upgrade`), keine Ausnahme in `.trivyignore`. Nachweis: Schritt „Trivy auf das Abbild“ in der CI. Der Prüfer hat die Zeile nachgesehen (Syntax, Reihenfolge, Signaturprüfung von apk unverändert, nichts aus den Baustufen gelangt ins Abbild). Bewusst hingenommen: Der Stand dieser drei Pakete hängt damit vom Bauzeitpunkt ab und nicht mehr allein vom Digest; Opengrep führt `apk upgrade` als Hinweis (kein Fehler, keine Ausnahme im Code). |
+
+- **Ohne Fund geprüft:** alle `FROM`-Zeilen gleich und per Digest; keine weitere Festlegung der Node-Version im Repository (`import/` und `.zap/` sind eigene Abbilder ohne Node); `node-version` in YAML eine Zeichenkette, alle Actions weiter per Commit-SHA, Rechte, Auslöser und Schritte der Workflows unverändert; im Lockfile nur Version und `engines` geändert, keine Pakete; kein `engine-strict`; Ausnahmen in `.trivyignore` und `.zap/regeln.tsv` hängen an keiner Version; Stellen, die an Alpine hängen (`tzdata`, `su-exec`, `wget` im Healthcheck, entfernte npm-Pfade, Benutzer `node`), im Code unauffällig.
+- **Tests:** Ein eigener Test je Angriffsweg entfällt, weil sich kein Code ändert. Den Nachweis liefern die vorhandenen Prüfungen der CI am gebauten Abbild (Job `docker`: gesund, Benutzer, kein npm, Sicherung, ZAP; `e2e-abbild`; Trivy).
+- **Nicht geprüft:** der Bau des Abbilds und `node -v` darin außerhalb der CI (die Prüfumgebung erreicht die Registry nicht; der Digest stammt aus `docker buildx imagetools inspect`); ob sich die Lücke am Portal tatsächlich ausnutzen ließ.
+- **Daten und Rechte:** keine Änderung.

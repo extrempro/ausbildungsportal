@@ -14,6 +14,12 @@
 - Neue Ausnahme-Kommentare für Scanner im Code (z. B. `nosemgrep`, `gitleaks:allow`, `@ts-ignore`) brauchen wie sicherheitskritische Pfade eine Nachprüfung; die CI meldet sie.
 - Weitere Pfade gelten als sicherheitskritisch (Änderungen brauchen eine Nachprüfung): die Ausnahmen der Scanner, `.dockerignore`, `.gitignore`, `scripts/`, `import/`, `docker-compose.build.yml` und die Rechte-Tests.
 
+## [0.100.1] – 2026-12-19
+
+### Behoben
+
+- **Sicherheit:** Das Portal läuft jetzt mit Node.js 26.15.1. Diese Version schließt eine kritische Lücke in Node.js 26 (CVE-2026-143945). Am Portal selbst ändert sich nichts. Bitte das Update zeitnah einspielen: das neue Abbild holen und den Container damit neu anlegen (siehe [Inbetriebnahme](docs/inbetriebnahme.md), Abschnitt „Updates“) – ein bloßer Neustart behält die alte Node.js-Version. Wer das Portal ohne Container betreibt, braucht Node.js ab 26.15.1.
+
 ## [0.100.0] – 2026-12-17
 
 ### Geändert
