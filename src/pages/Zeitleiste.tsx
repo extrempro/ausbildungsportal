@@ -65,6 +65,7 @@ export function Zeitleiste({ azubiId }: { azubiId: number }) {
       if (e.art !== 'schule' && e.art !== 'einsatz') continue;
       if (!start || e.von < start) start = e.von;
       if (!ende || plusTage(e.bis, 7) > ende) ende = plusTage(e.bis, 7);
+      // (auch ein Schulblock, der mitten in der Woche endet, zählt hier mit seiner ganzen letzten Woche – das Raster sind Wochen)
     }
     if (!start || !ende) return null;
     return { start, ende, laenge: ms(ende) - ms(start) };
@@ -76,7 +77,10 @@ export function Zeitleiste({ azubiId }: { azubiId: number }) {
     for (const e of plan.eintraege) {
       if (e.art !== 'schule' && e.art !== 'einsatz') continue;
       const titel = e.art === 'einsatz' && e.abteilung && e.abteilung !== e.titel ? `${e.titel} (${e.abteilung})` : e.titel;
-      liste.push({ schluessel: `p${e.id}`, art: e.art, titel, von: e.von, nach: plusTage(e.bis, 7), zeitraum: `${datum(e.von)} – ${datum(plusTage(e.bis, 6))}`, montag: e.von });
+      // Schule taggenau (erster bis letzter Schultag), Einsätze für ganze Wochen
+      const erster = e.art === 'schule' ? (e.ersterTag ?? e.von) : e.von;
+      const letzter = e.art === 'schule' ? (e.letzterTag ?? plusTage(e.bis, 4)) : plusTage(e.bis, 6);
+      liste.push({ schluessel: `p${e.id}`, art: e.art, titel, von: erster, nach: plusTage(letzter, 1), zeitraum: erster === letzter ? datum(erster) : `${datum(erster)} – ${datum(letzter)}`, montag: e.von });
     }
     for (const a of urlaub) {
       if (a.status !== 'genehmigt') continue;

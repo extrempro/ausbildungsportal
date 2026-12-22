@@ -5,6 +5,7 @@ import type { DB } from './db';
 import { transaktion } from './db';
 import { heute } from './datum';
 import { gueltigesDatum, montagVon, plusTage } from './kalender';
+import { ohneSchultage, schultageAus, schultageVon } from './schultage';
 import { protokolliere } from './protokoll';
 import { sichtbareAzubis } from './rechte';
 import type { BenutzerZeile } from './typen';
@@ -36,6 +37,8 @@ interface BlockZeile {
   titel: string;
   text: string;
   geaendert: string;
+  erster_tag: string | null;
+  letzter_tag: string | null;
 }
 
 const MAX_KLASSEN_JE_SCHULE = 200;
@@ -68,16 +71,20 @@ function freitext(x: unknown, max: number, feld: string): string {
   return s;
 }
 
-function pruefeBlock(body: Record<string, unknown>): { von: string; bis: string; titel: string; text: string } {
-  if (!gueltigesDatum(body.von)) throw new Fehler(400, 'Beginn fehlt oder ist kein gültiges Datum');
+function pruefeBlock(body: Record<string, unknown>): { von: string; bis: string; ersterTag: string | null; letzterTag: string | null; titel: string; text: string } {
+  // taggenau (erster und letzter Schultag) oder – ohne diese Angaben – für ganze Wochen aus „von“ und „bis“
+  const tage = schultageAus(body);
+  if (!tage && !gueltigesDatum(body.von)) throw new Fehler(400, 'Beginn fehlt oder ist kein gültiges Datum');
   const bisRoh = body.bis === undefined || body.bis === null || body.bis === '' ? body.von : body.bis;
-  if (!gueltigesDatum(bisRoh)) throw new Fehler(400, 'Ende ist kein gültiges Datum');
-  const von = montagVon(body.von);
-  const bis = montagVon(bisRoh);
+  if (!tage && !gueltigesDatum(bisRoh)) throw new Fehler(400, 'Ende ist kein gültiges Datum');
+  const von = tage?.von ?? montagVon(body.von as string);
+  const bis = tage?.bis ?? montagVon(bisRoh as string);
+  const ersterTag = tage?.ersterTag ?? null;
+  const letzterTag = tage?.letzterTag ?? null;
   if (bis < von) throw new Fehler(400, 'Das Ende liegt vor dem Beginn');
   if (bis > plusTage(von, 7 * (MAX_WOCHEN - 1))) throw new Fehler(400, `Ein Schulblock darf höchstens ${MAX_WOCHEN} Wochen umfassen`);
   const titel = body.titel === undefined || body.titel === null || String(body.titel).trim() === '' ? 'Berufsschule' : text(body.titel, 120, 'Titel');
-  return { von, bis, titel, text: freitext(body.text, 2000, 'Beschreibung') };
+  return { von, bis, ersterTag, letzterTag, titel, text: freitext(body.text, 2000, 'Beschreibung') };
 }
 
 /**
@@ -89,13 +96,15 @@ export function gleicheSchulbloeckeAb(db: DB, jetzt: Date, wer: Pick<BenutzerZei
   const bloecke = klasseId
     ? (db.prepare('SELECT * FROM schulblock WHERE klasse_id = ? AND id NOT IN (SELECT schulblock_id FROM schulblock_ausnahme WHERE azubi_id = ?) ORDER BY von').all(klasseId, azubiId) as unknown as BlockZeile[])
     : [];
-  const vorhanden = db.prepare('SELECT id, schulblock_id, von, bis, titel, text FROM plan_eintrag WHERE azubi_id = ? AND schulblock_id IS NOT NULL').all(azubiId) as unknown as {
+  const vorhanden = db.prepare('SELECT id, schulblock_id, von, bis, titel, text, erster_tag, letzter_tag FROM plan_eintrag WHERE azubi_id = ? AND schulblock_id IS NOT NULL').all(azubiId) as unknown as {
     id: number;
     schulblock_id: number;
     von: string;
     bis: string;
     titel: string;
     text: string;
+    erster_tag: string | null;
+    letzter_tag: string | null;
   }[];
   const zuBlock = new Map(vorhanden.map((v) => [v.schulblock_id, v]));
   const gewollt = new Set(bloecke.map((b) => b.id));
@@ -116,13 +125,13 @@ export function gleicheSchulbloeckeAb(db: DB, jetzt: Date, wer: Pick<BenutzerZei
     const v = zuBlock.get(b.id);
     if (!v) {
       db.prepare(
-        `INSERT INTO plan_eintrag (azubi_id, art, von, bis, titel, text, erstellt_von, geaendert_von, geaendert, schulblock_id) VALUES (?, 'schule', ?, ?, ?, ?, ?, ?, ?, ?)`,
-      ).run(azubiId, b.von, b.bis, b.titel, b.text, wer.id, wer.id, zeit, b.id);
+        `INSERT INTO plan_eintrag (azubi_id, art, von, bis, titel, text, erstellt_von, geaendert_von, geaendert, schulblock_id, erster_tag, letzter_tag) VALUES (?, 'schule', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).run(azubiId, b.von, b.bis, b.titel, b.text, wer.id, wer.id, zeit, b.id, b.erster_tag, b.letzter_tag);
       neu++;
       ersteNeu ??= b.von;
       titelNeu.push(b.titel);
-    } else if (v.von !== b.von || v.bis !== b.bis || v.titel !== b.titel || v.text !== b.text) {
-      db.prepare('UPDATE plan_eintrag SET von = ?, bis = ?, titel = ?, text = ?, geaendert_von = ?, geaendert = ? WHERE id = ?').run(b.von, b.bis, b.titel, b.text, wer.id, zeit, v.id);
+    } else if (v.von !== b.von || v.bis !== b.bis || v.titel !== b.titel || v.text !== b.text || v.erster_tag !== b.erster_tag || v.letzter_tag !== b.letzter_tag) {
+      db.prepare('UPDATE plan_eintrag SET von = ?, bis = ?, titel = ?, text = ?, erster_tag = ?, letzter_tag = ?, geaendert_von = ?, geaendert = ? WHERE id = ?').run(b.von, b.bis, b.titel, b.text, b.erster_tag, b.letzter_tag, wer.id, zeit, v.id);
       geaendert++;
       ersteGeaendert ??= b.von;
     }
@@ -176,6 +185,9 @@ function uebersicht(c: Ctx) {
             id: b.id,
             von: b.von,
             bis: b.bis,
+            // erster und letzter Schultag (bei ganzen Wochen Montag und Freitag)
+            ersterTag: schultageVon(b).erster,
+            letzterTag: schultageVon(b).letzter,
             titel: b.titel,
             text: b.text,
             // wie viele Azubis den Block einzeln geändert oder gelöscht haben
@@ -247,7 +259,7 @@ export const KLASSEN_ROUTEN: Route[] = [
       const b = pruefeBlock(body);
       let azubis = 0;
       transaktion(db, () => {
-        db.prepare('INSERT INTO schulblock (klasse_id, von, bis, titel, text, geaendert, geaendert_von) VALUES (?, ?, ?, ?, ?, ?, ?)').run(k.id, b.von, b.bis, b.titel, b.text, c.k.jetzt().toISOString(), c.b.id);
+        db.prepare('INSERT INTO schulblock (klasse_id, von, bis, erster_tag, letzter_tag, titel, text, geaendert, geaendert_von) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(k.id, b.von, b.bis, b.ersterTag, b.letzterTag, b.titel, b.text, c.k.jetzt().toISOString(), c.b.id);
         azubis = gleicheKlasseAb(c, k.id);
         protokolliere(db, c.k.jetzt(), 'fach', 'schulblock_geaendert', c.b, null, `${k.name}: ${b.titel} ab ${b.von} angelegt`);
       });
@@ -262,10 +274,16 @@ export const KLASSEN_ROUTEN: Route[] = [
       const { db } = c.k;
       const alt = holeBlock(db, c.p.id);
       const k = klasseVon(db, alt.klasse_id)!;
-      const b = pruefeBlock(koerper(c));
+      const roh = koerper(c);
+      const b = pruefeBlock(roh);
+      // ohne Angabe der Schultage (ältere Oberfläche) in denselben Wochen: Die gespeicherten Tage bleiben
+      if (ohneSchultage(roh) && b.von === alt.von && b.bis === alt.bis) {
+        b.ersterTag = alt.erster_tag;
+        b.letzterTag = alt.letzter_tag;
+      }
       let azubis = 0;
       transaktion(db, () => {
-        db.prepare('UPDATE schulblock SET von = ?, bis = ?, titel = ?, text = ?, geaendert = ?, geaendert_von = ? WHERE id = ?').run(b.von, b.bis, b.titel, b.text, c.k.jetzt().toISOString(), c.b.id, alt.id);
+        db.prepare('UPDATE schulblock SET von = ?, bis = ?, erster_tag = ?, letzter_tag = ?, titel = ?, text = ?, geaendert = ?, geaendert_von = ? WHERE id = ?').run(b.von, b.bis, b.ersterTag, b.letzterTag, b.titel, b.text, c.k.jetzt().toISOString(), c.b.id, alt.id);
         azubis = gleicheKlasseAb(c, k.id);
         protokolliere(db, c.k.jetzt(), 'fach', 'schulblock_geaendert', c.b, null, `${k.name}: ${alt.titel} ab ${alt.von} geändert`);
       });

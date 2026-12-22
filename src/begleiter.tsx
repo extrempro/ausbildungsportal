@@ -45,7 +45,7 @@ const ERINNERUNGEN: [string, string][] = [
   ['bericht_alt', 'Berichte aus vergangenen Wochen fehlen'],
   ['bericht_zurueck', 'Ein Bericht kam zurück'],
   ['unterschrift', 'Deine Unterschrift fehlt'],
-  ['schule', 'Nächste Woche ist Berufsschule'],
+  ['schule', 'Die Berufsschule beginnt'],
   ['firmentermin', 'Ein Firmentermin steht an'],
   ['pruefung', 'Ein Termin für deine Prüfung steht an'],
   ['pflanzen', 'Pflanzen im Regal haben Durst (mit dem Pflanzenkalender im Game Vault)'],

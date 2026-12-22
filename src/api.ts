@@ -593,6 +593,9 @@ export interface PlanEintrag {
   /** vom Azubi selbst angelegt */
   vomAzubi: boolean;
   /** Schulblock der Klasse (Planung → Schulblöcke): Name der Klasse – sonst null */
+  /** nur Schule: erster und letzter Schultag (bei ganzen Wochen Montag und Freitag) */
+  ersterTag: string | null;
+  letzterTag: string | null;
   klasse: string | null;
   /** das angemeldete Konto darf den Eintrag ändern und löschen */
   bearbeitbar: boolean;

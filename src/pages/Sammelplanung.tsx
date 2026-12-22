@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, datum, PLAN_ARTEN, zeit } from '../api';
 import type { Planvorlage, Rolle } from '../api';
-import { EintragFelder } from '../eintragFelder';
+import { EintragFelder, schultage } from '../eintragFelder';
 import type { EintragWerte } from '../eintragFelder';
 import { Link, useUngespeichert } from '../router';
 import { HandbuchLink } from '../handbuchLink';
@@ -129,7 +129,7 @@ export function Sammelplanung() {
     setErgebnis(null);
     try {
       const azubiIds = [...gewaehlt];
-      const body = weise === 'eintrag' ? { azubiIds, eintrag: { ...eintrag, bis: bis || von, zustaendigId: mitPerson && !(art === 'einsatz' && eintrag.abteilungId) ? eintrag.zustaendigId : null, unteraufgaben: art === 'aufgabe' ? eintrag.unteraufgaben.filter((u) => u.text.trim()) : [] } } : { azubiIds, vorlageId: Number(baustein), ab };
+      const body = weise === 'eintrag' ? { azubiIds, eintrag: { ...eintrag, bis: bis || von, ...schultage(eintrag), zustaendigId: mitPerson && !(art === 'einsatz' && eintrag.abteilungId) ? eintrag.zustaendigId : null, unteraufgaben: art === 'aufgabe' ? eintrag.unteraufgaben.filter((u) => u.text.trim()) : [] } } : { azubiIds, vorlageId: Number(baustein), ab };
       const r = await api<Ergebnis>('POST', '/api/plan/sammel', body);
       setErgebnis(r);
       if (r.eingetragen > 0) setEingetragen(auftrag);
@@ -225,7 +225,7 @@ export function Sammelplanung() {
             {weise === 'eintrag' ? (
               <div className="reihe sammel-eintrag">
                 <EintragFelder wert={eintrag} setze={(teil) => setEintrag((alt) => ({ ...alt, ...teil }))} arten={PLAN_ARTEN} personen={d.personen} />
-                <p className="leise klein ganz">Einträge gelten immer für ganze Wochen. Wer in dem Zeitraum nicht in der Ausbildung ist, wird ausgelassen.</p>
+                <p className="leise klein ganz">Schulblöcke gelten genau für die gewählten Tage, alles andere für ganze Wochen. Wer in dem Zeitraum nicht in der Ausbildung ist, wird ausgelassen.</p>
               </div>
             ) : d.bausteine.length === 0 ? (
               <p className="leise">

@@ -37,14 +37,42 @@ test(
     await oeffne(s, p.url, '/planung/schulbloecke');
     assert.match(await text(s, 'details.karte summary'), /FI-25a · 0 Schulblöcke · 1 Azubi/);
     await s.locator('details.karte summary').click();
-    const von = montagVon(inTagen(21));
+    // der Block beginnt an einem Mittwoch und endet zwei Wochen später an einem Mittwoch – taggenau
+    const plus = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+    const de = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
+    const erster = plus(montagVon(inTagen(21)), 2);
+    const letzter = plus(montagVon(inTagen(35)), 2);
     await s.getByLabel('Titel').fill('Blockunterricht');
-    await s.getByLabel('Von (Woche mit diesem Tag)').fill(von);
-    await s.getByLabel('Bis (leer = eine Woche)').fill(montagVon(inTagen(35)));
+    // Samstag ist kein Schultag: Hinweis an der Stelle, das Formular geht nicht ab
+    await s.getByLabel('Erster Schultag').fill(plus(erster, 3));
+    await s.locator('form [role=alert]', { hasText: 'Samstag und Sonntag sind keine Schultage' }).waitFor();
+    await s.click('button:has-text("Schulblock eintragen")');
+    assert.equal(await s.locator('text=Schulblock eingetragen').count(), 0);
+    await s.getByLabel('Erster Schultag').fill(erster);
+    await s.getByLabel('Letzter Schultag').fill(letzter);
+    assert.equal(await s.locator('form [role=alert]').count(), 0);
     await s.click('button:has-text("Schulblock eintragen")');
     await s.locator('text=Schulblock eingetragen – er steht jetzt im Plan von einem Azubi.').waitFor();
     assert.match(await text(s, 'details.karte .liste'), /Blockunterricht · KW \d+–\d+/);
+    // die echten Tage, nicht Montag bis Freitag
+    assert.ok((await text(s, 'details.karte .liste')).includes(`${de(erster)} – ${de(letzter)}`), await text(s, 'details.karte .liste'));
     assert.equal(await ueberlauf(s), 0);
+    // beim Ändern stehen dieselben Tage wieder in den Feldern
+    await s.click('button:has-text("Schulblock ändern")');
+    const aendern = s.locator('details.karte .liste form');
+    assert.equal(await aendern.getByLabel('Erster Schultag').inputValue(), erster);
+    assert.equal(await aendern.getByLabel('Letzter Schultag').inputValue(), letzter);
+    await aendern.locator('button:has-text("Abbrechen")').click();
+
+    // im Plan steht in der ersten und letzten Woche, an welchen Tagen Schule ist
+    await oeffne(s, p.url, `/azubis/${g.anna}/plan`);
+    await s.locator('.eintrag.schule', { hasText: 'ab Mittwoch' }).first().waitFor();
+    await s.locator('.eintrag.schule', { hasText: 'bis Mittwoch' }).first().waitFor({ state: 'attached' });
+    assert.equal(await ueberlauf(s), 0);
+    const dunkel = await p.seite(PETRA, { ...HANDY, dunkel: true });
+    await oeffne(dunkel, p.url, `/azubis/${g.anna}/plan`);
+    await dunkel.locator('.eintrag.schule', { hasText: 'ab Mittwoch' }).first().waitFor({ state: 'attached' });
+    assert.equal(await ueberlauf(dunkel), 0);
 
     // im Plan von Anna – mit Hinweis auf die Klasse
     const a = await p.seite(ANNA, HANDY);
@@ -76,7 +104,8 @@ test(
     await s.click('button:has-text("Einen Schulblock übernehmen")');
     await s.locator('h1:has-text("Schulblöcke")').waitFor();
     await s.locator('text=Ein Schulblock übernommen – im Plan von einem Azubi.').waitFor();
-    assert.match(await text(s, 'main'), /FI-25a · 2 Schulblöcke/);
+    // die Seite lädt nach dem Übernehmen neu – erst prüfen, wenn die Klasse wieder dasteht
+    await s.locator('details.karte summary', { hasText: 'FI-25a · 2 Schulblöcke' }).waitFor();
     assert.deepEqual(p.probleme, [], 'keine Fehler in der Konsole');
   }),
 );
@@ -96,7 +125,8 @@ test(
     assert.equal(await s.locator('.liste input[type=checkbox]:checked').count(), 2, 'Zeile und Ersetzen angehakt');
     await s.click('button:has-text("Einen Schulblock übernehmen")');
     await s.locator('text=Ein Block ersetzt – im Plan von einem Azubi.').waitFor();
-    assert.match(await text(s, 'main'), /FI-25a · 2 Schulblöcke/);
+    // die Seite lädt nach dem Übernehmen neu – erst prüfen, wenn die Klasse wieder dasteht
+    await s.locator('details.karte summary', { hasText: 'FI-25a · 2 Schulblöcke' }).waitFor();
     assert.deepEqual(p.probleme, [], 'keine Fehler in der Konsole');
   }),
 );

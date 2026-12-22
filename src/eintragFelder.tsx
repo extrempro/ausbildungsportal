@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { ART_TEXT, ROLLE_TEXT } from './api';
 import { useAbteilungen } from './abteilungen';
@@ -24,6 +25,15 @@ export interface EintragWerte {
   zeitBis?: string;
 }
 
+/** Samstag oder Sonntag? (Schultage sind Montag bis Freitag) */
+const wochenende = (iso: string) => /^\d{4}-\d{2}-\d{2}$/.test(iso) && [0, 6].includes(new Date(`${iso}T00:00:00Z`).getUTCDay());
+
+/**
+ * Was ein Schulblock an die Schnittstelle schickt: Bei Schule sind „von“ und „bis“ im Formular der erste und der
+ * letzte Schultag (taggenau) – alle anderen Einträge gelten für ganze Wochen.
+ */
+export const schultage = (w: Pick<EintragWerte, 'art' | 'von' | 'bis'>) => (w.art === 'schule' ? { ersterTag: w.von, letzterTag: w.bis } : {});
+
 const BEISPIEL: Record<PlanArt, string> = { schule: 'z. B. Berufsschule Block 2', einsatz: 'z. B. IT-Support', aufgabe: 'z. B. Arbeitsplatz einrichten', notiz: '', termin: 'z. B. JAV-Sitzung' };
 
 export function EintragFelder({
@@ -43,6 +53,16 @@ export function EintragFelder({
   autoFokus?: boolean;
 }) {
   const termin = wert.art === 'termin';
+  const schule = wert.art === 'schule';
+  // Schultage sind Montag bis Freitag: Das Formular lässt sich mit einem Samstag oder Sonntag nicht absenden
+  const vonFeld = useRef<HTMLInputElement>(null);
+  const bisFeld = useRef<HTMLInputElement>(null);
+  const vonFalsch = schule && wochenende(wert.von);
+  const bisFalsch = schule && wochenende(wert.bis);
+  useEffect(() => {
+    vonFeld.current?.setCustomValidity(vonFalsch ? 'Bitte einen Tag von Montag bis Freitag wählen.' : '');
+    bisFeld.current?.setCustomValidity(bisFalsch ? 'Bitte einen Tag von Montag bis Freitag wählen.' : '');
+  }, [vonFalsch, bisFalsch, termin]);
   // Abteilungen gibt es nur für Einsätze – und Einsätze plant nur, wer diese Art anlegen darf
   const abteilungen = useAbteilungen(arten.includes('einsatz'));
   const mitAbteilung = wert.art === 'einsatz' && abteilungen.length > 0;
@@ -118,13 +138,24 @@ export function EintragFelder({
       ) : (
         <>
           <label>
-            Von (Woche mit diesem Tag)
-            <input type="date" value={wert.von} required onChange={(ev) => setze({ von: ev.target.value })} />
+            {schule ? 'Erster Schultag' : 'Von (Woche mit diesem Tag)'}
+            <input ref={vonFeld} type="date" value={wert.von} required onChange={(ev) => setze({ von: ev.target.value })} />
           </label>
           <label>
-            Bis (leer = eine Woche)
-            <input type="date" value={wert.bis} min={wert.von || undefined} onChange={(ev) => setze({ bis: ev.target.value })} />
+            {schule ? 'Letzter Schultag' : 'Bis (leer = eine Woche)'}
+            <input ref={bisFeld} type="date" value={wert.bis} min={wert.von || undefined} onChange={(ev) => setze({ bis: ev.target.value })} />
           </label>
+          {schule && (
+            <p className={`ganz ${vonFalsch || bisFalsch ? 'hinweis fehler' : 'hilfe-zeile'}`} role={vonFalsch || bisFalsch ? 'alert' : undefined}>
+              {vonFalsch || bisFalsch ? (
+                <>Samstag und Sonntag sind keine Schultage – bitte einen Tag von Montag bis Freitag wählen.</>
+              ) : (
+                <>
+                  Ein Schulblock gilt genau für diese Tage; ohne letzten Schultag endet er am Freitag derselben Woche. <HandbuchLink kapitel="schulbloecke">Schulblöcke</HandbuchLink>
+                </>
+              )}
+            </p>
+          )}
         </>
       )}
       {mitPerson && (

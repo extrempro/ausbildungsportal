@@ -643,7 +643,7 @@ const AZUBI: Kapitel[] = [
         <p>Jede Zeile ist eine Kalenderwoche (KW). Die laufende Woche ist blau hinterlegt. In einer Woche können stehen:</p>
         <h3>Begriffe</h3>
         <dl className="begriffe">
-          <Begriff wort="Berufsschule">Du bist in der Schule. Die Woche hat links einen violetten Streifen.</Begriff>
+          <Begriff wort="Berufsschule">Du bist in der Schule. Die Woche hat links einen violetten Streifen. Beginnt oder endet die Schule mitten in der Woche, steht dabei, ab oder bis zu welchem Tag – an den übrigen Tagen bist du im Betrieb.</Begriff>
           <Begriff wort="Einsatz">In dieser Abteilung oder an diesem Ort arbeitest du. Dabei steht oft, wer für dich zuständig ist.</Begriff>
           <Begriff wort="Neue Abteilung">Beginnt ein Einsatz in einer Abteilung, steht darüber ein gelber Streifen. Die Karte zeigt deine Ansprechpersonen dort – die Stellvertretung hat einen hellen Kreis – und in welcher Woche des Einsatzes du bist. Unter „Inhalt“ (am PC links, am Handy in der Zeile oben) siehst du alle Abteilungen der Reihe nach.</Begriff>
           <Begriff wort="Aufgabe">Etwas, das du erledigen sollst. Wenn du fertig bist, setzt du den Haken.</Begriff>
@@ -1313,7 +1313,7 @@ const AZUBI: Kapitel[] = [
           <li>Der Bericht dieser Woche ist noch nicht eingereicht (ab Donnerstag).</li>
           <li>Berichte aus vergangenen Wochen fehlen, oder ein Bericht kam zurück.</li>
           <li>Deine Unterschrift fehlt – ohne sie kannst du keinen Bericht einreichen.</li>
-          <li>Nächste Woche beginnt die Berufsschule (ab Freitag davor).</li>
+          <li>Die Berufsschule beginnt (am letzten Arbeitstag davor und am Wochenende davor).</li>
           <li>Ein Firmentermin steht in zwei Tagen an.</li>
           <li>Ein Termin für deine Prüfung steht an: eine Woche und einen Tag vorher. Dazu zählen auch die Termine aus deinem Planer.</li>
           <li>Dein genehmigter Urlaub beginnt am nächsten Arbeitstag.</li>
@@ -1452,7 +1452,7 @@ const BETREUUNG = (rolle: 'ausbilder' | 'beauftragter'): Kapitel[] => [
         {rolle === 'ausbilder' ? (
           <ul className="punkte">
             <li>Die Seite zeigt von sich aus das laufende Ausbildungsjahr ab dieser Woche. Andere Jahre klappst du mit „Anzeigen“ auf, vergangene Wochen über „… vergangene Wochen anzeigen“. Ein Sprung aus der Übersicht oder der Zeitleiste klappt die Stelle von selbst auf; beim Drucken steht der ganze Plan da.</li>
-            <li>Mit „+“ an einer Woche oder „Eintrag hinzufügen“ legst du Schulblöcke, Einsätze, Aufgaben und Notizen an. Ein Eintrag kann über mehrere Wochen gehen.</li>
+            <li>Mit „+“ an einer Woche oder „Eintrag hinzufügen“ legst du Schulblöcke, Einsätze, Aufgaben und Notizen an. Ein Eintrag kann über mehrere Wochen gehen. Schulblöcke gelten taggenau vom ersten bis zum letzten Schultag, alles andere für ganze Wochen.</li>
             <li>Bei Einsätzen und Aufgaben kannst du eine zuständige Person wählen. Ist es ein Ausbildungsbeauftragter, lässt er sich beim Speichern gleich für den Zeitraum zuweisen.</li>
             <li>
               Was immer wieder vorkommt, fügst du als <Link zu="/planung/bausteine">Planbaustein</Link> ein; was für mehrere Azubis gleich ist, trägst du in der <Link zu="/planung/sammelplanung">Sammelplanung</Link> ein. Mehr dazu im Kapitel „Planung“.
@@ -1850,7 +1850,8 @@ const BETREUUNG = (rolle: 'ausbilder' | 'beauftragter'): Kapitel[] => [
               <h3>Begriffe</h3>
               <dl className="begriffe">
                 <Begriff wort="Klasse">Die Klasse an der Berufsschule. Ein Azubi gehört die ganze Ausbildung zu einer Klasse; eingetragen wird sie im Profil.</Begriff>
-                <Begriff wort="Schulblock">Ein Zeitraum Berufsschule. Wie jeder Eintrag im Plan gilt er für ganze Wochen.</Begriff>
+                <Begriff wort="Schulblock">Ein Zeitraum Berufsschule vom ersten bis zum letzten Schultag. Er kann mitten in der Woche beginnen oder enden – anders als Einsätze, die für ganze Wochen gelten.</Begriff>
+                <Begriff wort="Erster und letzter Schultag">Montag bis Freitag. Ohne letzten Schultag endet der Block am Freitag derselben Woche.</Begriff>
                 <Begriff wort="Abweichend">Wurde ein Block im Plan eines Azubis einzeln geändert oder gelöscht, folgt er für diesen Azubi der Klasse nicht mehr. Die Seite zeigt, bei wie vielen das so ist.</Begriff>
               </dl>
               <h3>Gut zu wissen</h3>
@@ -1859,6 +1860,8 @@ const BETREUUNG = (rolle: 'ausbilder' | 'beauftragter'): Kapitel[] => [
                 <li>Kommt ein Azubi neu in die Klasse, hat er sofort alle ihre Blöcke im Plan. Wechselt er die Klasse, bekommt er die Blöcke der neuen.</li>
                 <li>Die Azubis und ihre Betreuenden erfahren neue und geänderte Blöcke über die Glocke – auf Wunsch auch per Teams oder E-Mail.</li>
                 <li>Ein Block erscheint auch im Jahreskalender, im abonnierten Kalender und als Hinweis im Berichtsheft.</li>
+                <li>Im Plan steht in einer angebrochenen Woche dabei, ab oder bis zu welchem Tag Schule ist. Für die übrigen Tage kannst du in derselben Woche einen Einsatz eintragen. Der Hinweis beim Urlaubsantrag und die Erinnerung des Begleiters richten sich nach den echten Schultagen.</li>
+                <li>Blöcke, die es schon gab, und Blöcke aus dem eingelesenen Plan der Schule gelten für ganze Wochen (Montag bis Freitag), bis du die Tage änderst.</li>
                 <li>Das Anlegen, Ändern und Löschen steht im Protokoll.</li>
               </ul>
             </>
