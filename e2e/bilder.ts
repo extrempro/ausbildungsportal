@@ -125,7 +125,9 @@ async function fuelle(url: string, api: () => Api, g: { petra: number; bea: numb
   const plan = (azubi: number, art: string, von: number, bis: number, titel: string, text = '') => petra.ruf('POST', `/api/azubis/${azubi}/plan`, { art, von: woche(von), bis: woche(bis), titel, text });
   await plan(g.anna, 'einsatz', -6, -1, 'Einkauf', 'Bestellungen, Lieferanten, Wareneingang');
   await plan(g.anna, 'einsatz', 0, 3, 'Lager und Versand', 'Kommissionierung, Verpackung, Versand');
-  await plan(g.anna, 'schule', 4, 6, 'Blockunterricht');
+  // Annas Schulblock beginnt und endet mitten in der Woche (Mittwoch) – Schulblöcke sind taggenau
+  const mittwoch = (n: number) => new Date(Date.parse(`${woche(n)}T00:00:00Z`) + 2 * 86_400_000).toISOString().slice(0, 10);
+  await petra.ruf('POST', `/api/azubis/${g.anna}/plan`, { art: 'schule', ersterTag: mittwoch(4), letzterTag: mittwoch(6), titel: 'Blockunterricht', text: '' });
   await plan(g.anna, 'einsatz', 7, 14, 'Kundendienst');
   await plan(g.anna, 'aufgabe', 0, 1, 'Inventurliste prüfen', 'Zählliste mit dem Bestand im System vergleichen');
   await plan(g.ben, 'einsatz', -4, 5, 'Werkstatt');

@@ -4,7 +4,7 @@
 
 - E2E-Test zur abgelaufenen Anmeldung stabil: Der zweite Tab wird erst geschlossen, wenn die Anmeldung dort wirklich durch ist.
 - `CLAUDE.md` nennt die Node-Version passend zu `package.json` (ab 26.15.1).
-- Bildschirmfotos neu (Version 0.100.0).
+- Bildschirmfotos neu (Version 0.101.0); der Schulblock im Beispiel beginnt und endet mitten in der Woche.
 - Weitere Dateien gelten als sicherheitskritisch: `.gitattributes`, `tsconfig.json` und weitere Konfigurationsdateien von Trivy und Opengrep.
 - E2E-Test des Memory-Spiels stabil: Ist das letzte Paar gefunden, verschwindet im Duell das Feld – der Test wartet dann nicht mehr auf Karten, die es nicht mehr gibt (auch wenn schon beim ersten Aufdecken alle Paare nebeneinanderliegen).
 - Neue Dokumente: [Datenschutz](docs/datenschutz.md) (Daten, Zweck, Speicherdauer, offene Punkte) und [technische Entscheidungen](docs/entscheidungen.md).
