@@ -16,19 +16,26 @@ export interface Schultage {
 
 /** Der erste und der letzte Schultag, so wie sie gelten (auch bei Blöcken über ganze Wochen). */
 export function schultageVon(z: { von: string; bis: string; erster_tag?: string | null; letzter_tag?: string | null }): { erster: string; letzter: string } {
-  return { erster: z.erster_tag ?? z.von, letzter: z.letzter_tag ?? plusTage(z.bis, 4) };
+  // nur was in die Wochen des Blocks passt – ein unstimmiger Wert in der Datenbank fällt auf Montag bzw. Freitag zurück
+  const passt = (tag: string | null | undefined, montag: string): tag is string => gueltigesDatum(tag) && tag >= montag && tag <= plusTage(montag, 4);
+  const erster = passt(z.erster_tag, z.von) ? z.erster_tag : z.von;
+  const letzter = passt(z.letzter_tag, z.bis) ? z.letzter_tag : plusTage(z.bis, 4);
+  return letzter < erster ? { erster: z.von, letzter: plusTage(z.bis, 4) } : { erster, letzter };
 }
 
 const leer = (x: unknown) => x === undefined || x === null || x === '';
+
+/** Die Eingabe nennt keine Schultage (so schicken es ältere Oberflächen). */
+export const ohneSchultage = (roh: { ersterTag?: unknown; letzterTag?: unknown }) => leer(roh.ersterTag) && leer(roh.letzterTag);
 
 /**
  * Liest die Schultage aus einer Eingabe – oder null, wenn sie keine nennt (dann gilt der Block wie bisher für ganze
  * Wochen aus „von“ und „bis“; so schicken es ältere Oberflächen und die Sammelplanung mit Bausteinen).
  * `ersterTag` ist Pflicht, sobald eines der beiden Felder da ist; `letzterTag` leer heißt: Freitag derselben Woche.
- * Samstag und Sonntag sind keine Schultage.
+ * Samstag und Sonntag sind keine Schultage. Stehen daneben auch „von“ oder „bis“, müssen sie in denselben Wochen liegen.
  */
-export function schultageAus(roh: { ersterTag?: unknown; letzterTag?: unknown }): Schultage | null {
-  if (leer(roh.ersterTag) && leer(roh.letzterTag)) return null;
+export function schultageAus(roh: { ersterTag?: unknown; letzterTag?: unknown; von?: unknown; bis?: unknown }): Schultage | null {
+  if (ohneSchultage(roh)) return null;
   if (!gueltigesDatum(roh.ersterTag)) throw new Fehler(400, 'Erster Schultag fehlt oder ist kein gültiges Datum');
   if (!leer(roh.letzterTag) && !gueltigesDatum(roh.letzterTag)) throw new Fehler(400, 'Letzter Schultag ist kein gültiges Datum');
   const erster = roh.ersterTag;
@@ -38,5 +45,8 @@ export function schultageAus(roh: { ersterTag?: unknown; letzterTag?: unknown })
   const bis = montagVon(letzter);
   if (tageZwischen(bis, letzter) > 4) throw new Fehler(400, 'Der letzte Schultag liegt am Wochenende – bitte einen Tag von Montag bis Freitag wählen');
   if (letzter < erster) throw new Fehler(400, 'Das Ende liegt vor dem Beginn');
+  for (const [feld, montag] of [[roh.von, von], [roh.bis, bis]] as const) {
+    if (!leer(feld) && (!gueltigesDatum(feld) || montagVon(feld) !== montag)) throw new Fehler(400, 'Die Angaben zum Zeitraum passen nicht zu den Schultagen');
+  }
   return { von, bis, ersterTag: erster === von ? null : erster, letzterTag: letzter === plusTage(bis, 4) ? null : letzter };
 }

@@ -9,7 +9,7 @@ import { feiertageZwischen, istBundesland } from './feiertage';
 import { ferienZwischen, ladeFerien } from './ferien';
 import { firmentermineZwischen } from './firmentermin';
 import { ausbildungsjahrAm, gueltigesDatum, kalenderwoche, montagVon, plusTage } from './kalender';
-import { schultageAus, schultageVon } from './schultage';
+import { ohneSchultage, schultageAus, schultageVon } from './schultage';
 import { klasseDesBlocks, machAusnahme } from './klassen';
 import { protokolliere } from './protokoll';
 import { darfAzubiVerwalten, darfPlanBearbeiten, darfPlanEintragAendern, hatGesamtsicht, sichtbareAzubis } from './rechte';
@@ -502,6 +502,11 @@ export const PLAN_ROUTEN: Route[] = [
       const alt = holeEintrag(c, azubi.id);
       const roh = koerper(c);
       const e = eingabeAus(db, c.b.rolle === 'azubi' ? { ...roh, zustaendigId: null } : roh);
+      // Schule ohne Angabe der Schultage (ältere Oberfläche) in denselben Wochen: Die gespeicherten Tage bleiben
+      if (e.art === 'schule' && alt.art === 'schule' && ohneSchultage(roh) && e.von === alt.von && e.bis === alt.bis) {
+        e.ersterTag = alt.erster_tag;
+        e.letzterTag = alt.letzter_tag;
+      }
       const tag = heute(c.k.jetzt());
       // der vorhandene Eintrag muss änderbar und die neue Art erlaubt sein
       if (!darfPlanEintragAendern(db, c.b, alt, tag) || !darfPlanBearbeiten(db, c.b, azubi.id, e.art, tag)) {

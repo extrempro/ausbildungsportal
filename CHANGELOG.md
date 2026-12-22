@@ -30,6 +30,10 @@
 - Der Begleiter erinnert am letzten Arbeitstag vor dem ersten Schultag an die Berufsschule (bei Beginn am Montag wie bisher ab Freitag davor).
 - Blöcke, die es schon gab, und Blöcke aus dem eingelesenen Plan der Schule gelten weiter für ganze Wochen (Montag bis Freitag), bis jemand die Tage ändert.
 
+### Behoben
+
+- Datumsangaben außerhalb der Jahre 1900 bis 2199 nimmt das Portal nicht mehr an (zum Beispiel ein vertipptes Jahr im Plan oder im Profil).
+
 ## [0.100.1] – 2026-12-19
 
 ### Behoben

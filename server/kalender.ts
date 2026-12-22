@@ -10,8 +10,9 @@ function iso(x: Date): string {
   return x.toISOString().slice(0, 10);
 }
 
+/** Ein Kalendertag als JJJJ-MM-TT, den es gibt – in den Jahren 1900 bis 2199 (davor und danach rechnet das Portal nicht). */
 export function gueltigesDatum(s: unknown): s is string {
-  return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(d(s).getTime()) && iso(d(s)) === s;
+  return typeof s === 'string' && /^(19|2[01])\d{2}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(d(s).getTime()) && iso(d(s)) === s;
 }
 
 export function plusTage(datum: string, n: number): string {

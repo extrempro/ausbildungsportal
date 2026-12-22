@@ -68,6 +68,11 @@ test('Schultage: aus der Eingabe – ganze Wochen bleiben leer, Wochenende und v
   // wie sie gelten: leer heißt Montag bzw. Freitag
   assert.deepEqual(schultageVon({ von: '2026-11-16', bis: '2026-11-30' }), { erster: '2026-11-16', letzter: '2026-12-04' });
   assert.deepEqual(schultageVon({ von: '2026-11-16', bis: '2026-11-30', erster_tag: '2026-11-18', letzter_tag: '2026-12-02' }), { erster: '2026-11-18', letzter: '2026-12-02' });
+  // unstimmige Werte in der Datenbank (Wiederherstellung, Eingriff von Hand) fallen auf Montag bzw. Freitag zurück
+  for (const kaputt of ['kaputt', '', '2026-11-18\r\nATTENDEE:mailto:x@firma.test', '2026-11-22', '2027-01-01']) {
+    assert.deepEqual(schultageVon({ von: '2026-11-16', bis: '2026-11-30', erster_tag: kaputt, letzter_tag: kaputt }), { erster: '2026-11-16', letzter: '2026-12-04' }, kaputt);
+  }
+  assert.deepEqual(schultageVon({ von: '2026-11-16', bis: '2026-11-16', erster_tag: '2026-11-19', letzter_tag: '2026-11-17' }), { erster: '2026-11-16', letzter: '2026-11-20' });
 });
 
 test('Schulblock taggenau: an der Klasse gepflegt, steht mit erstem und letztem Schultag im Plan; Änderung nur eines Tages meldet die Glocke', async () => {
@@ -84,9 +89,12 @@ test('Schulblock taggenau: an der Klasse gepflegt, steht mit erstem und letztem 
   assert.equal((await ruf(w.u, 'PUT', `/api/schulbloecke/${block.id}`, { cookies: c, body: { ersterTag: '2026-11-18', letzterTag: '2026-12-03', titel: 'Block 2' } })).status, 200);
   assert.equal(glocke(w, w.anna, 'schule_geaendert'), 1);
   assert.equal((await plan(w, w.anna))[0].letzterTag, '2026-12-03');
-  // ohne die neuen Felder (ältere Oberfläche): ganze Wochen wie bisher – Montag und Freitag
-  await ruf(w.u, 'PUT', `/api/schulbloecke/${block.id}`, { cookies: c, body: { von: '2026-11-18', bis: '2026-12-02', titel: 'Block 2' } });
-  assert.deepEqual((await plan(w, w.anna)).map((e) => [e.von, e.bis, e.ersterTag, e.letzterTag]), [['2026-11-16', '2026-11-30', '2026-11-16', '2026-12-04']]);
+  // ohne die neuen Felder (ältere Oberfläche) in denselben Wochen: Die Schultage bleiben – auch im Plan, wenn dort nur der Titel geändert wird
+  await ruf(w.u, 'PUT', `/api/schulbloecke/${block.id}`, { cookies: c, body: { von: '2026-11-16', bis: '2026-12-06', titel: 'Block 2a' } });
+  assert.deepEqual((await plan(w, w.anna)).map((e) => [e.titel, e.von, e.bis, e.ersterTag, e.letzterTag]), [['Block 2a', '2026-11-16', '2026-11-30', '2026-11-18', '2026-12-03']]);
+  // … in anderen Wochen gilt der Block wie bisher für ganze Wochen – Montag und Freitag
+  await ruf(w.u, 'PUT', `/api/schulbloecke/${block.id}`, { cookies: c, body: { von: '2026-11-25', bis: '2026-12-02', titel: 'Block 2' } });
+  assert.deepEqual((await plan(w, w.anna)).map((e) => [e.von, e.bis, e.ersterTag, e.letzterTag]), [['2026-11-23', '2026-11-30', '2026-11-23', '2026-12-04']]);
   assert.deepEqual({ ...w.u.db.prepare('SELECT erster_tag, letzter_tag FROM schulblock WHERE id = ?').get(block.id) }, { erster_tag: null, letzter_tag: null });
   // Eingaben werden geprüft – nichts wird halb gespeichert
   for (const body of [
@@ -96,11 +104,19 @@ test('Schulblock taggenau: an der Klasse gepflegt, steht mit erstem und letztem 
     { letzterTag: '2026-11-18' },
     { ersterTag: '2026-11-18', letzterTag: '2028-11-18' },
     { ersterTag: { $ne: '' }, letzterTag: '2026-11-18' },
+    // alte und neue Felder, die nicht zusammenpassen
+    { ersterTag: '2026-11-18', letzterTag: '2026-11-19', von: '2026-11-25' },
+    { ersterTag: '2026-11-18', letzterTag: '2026-11-19', bis: '2026-12-02' },
+    { ersterTag: '2026-11-18', letzterTag: '2026-11-19', von: 'gestern' },
+    // Jahre, mit denen das Portal nicht rechnet
+    { ersterTag: '0999-06-04' },
+    { von: '0000-01-01' },
+    { von: '2026-11-18', bis: '9999-12-31' },
   ]) {
     assert.equal((await ruf(w.u, 'PUT', `/api/schulbloecke/${block.id}`, { cookies: c, body: { ...body, titel: 'Block 2' } })).status, 400, JSON.stringify(body));
     assert.equal((await ruf(w.u, 'POST', `/api/azubis/${w.ben.id}/plan`, { cookies: c, body: { art: 'schule', ...body, titel: 'Block' } })).status, 400, JSON.stringify(body));
   }
-  assert.deepEqual((await plan(w, w.anna)).map((e) => [e.ersterTag, e.letzterTag]), [['2026-11-16', '2026-12-04']]);
+  assert.deepEqual((await plan(w, w.anna)).map((e) => [e.ersterTag, e.letzterTag]), [['2026-11-23', '2026-12-04']]);
   assert.equal((await plan(w, w.ben)).length, 0);
   // nur Ausbilder pflegen Schulblöcke
   assert.equal((await ruf(w.u, 'POST', '/api/schulbloecke', { cookies: als(w, w.anna), body: { klasseId: w.klasse, ersterTag: '2026-11-18', titel: 'x' } })).status, 403);
@@ -114,6 +130,9 @@ test('Schule im Plan eines Azubis taggenau; andere Arten kennen keine Schultage 
   assert.equal(neu.status, 201);
   const [e] = await plan(w, w.ben);
   assert.deepEqual([e.von, e.bis, e.ersterTag, e.letzterTag], ['2026-11-16', '2026-11-23', '2026-11-17', '2026-11-25']);
+  // ältere Oberfläche ändert nur den Titel (Wochen gleich, Ende als Sonntag): Die Schultage bleiben
+  assert.equal((await ruf(w.u, 'PUT', `/api/azubis/${w.ben.id}/plan/${e.id}`, { cookies: c, body: { art: 'schule', von: '2026-11-16', bis: '2026-11-29', titel: 'Blockunterricht 1' } })).status, 200);
+  assert.deepEqual((await plan(w, w.ben)).map((x) => [x.titel, x.ersterTag, x.letzterTag]), [['Blockunterricht 1', '2026-11-17', '2026-11-25']]);
   // ein Einsatz mit denselben Feldern: Sie zählen nicht, der Einsatz gilt für ganze Wochen
   await ruf(w.u, 'POST', `/api/azubis/${w.ben.id}/plan`, { cookies: c, body: { art: 'einsatz', von: '2026-12-09', bis: '2026-12-09', ersterTag: '2026-12-09', letzterTag: '2026-12-10', titel: 'Lager' } });
   const einsatz = (await plan(w, w.ben)).find((x) => x.art === 'einsatz')!;
@@ -153,6 +172,10 @@ test('Schultage wirken: Urlaubshinweis, Jahreskalender, Kalender-Abo und Erinner
   // ein zweiter Block, der am Donnerstag gleich anschließt, ist kein neuer Beginn
   await ruf(w.u, 'POST', `/api/azubis/${w.ben.id}/plan`, { cookies: c, body: { art: 'schule', ersterTag: '2026-11-26', letzterTag: '2026-11-27', titel: 'Projekttage' } });
   assert.equal(schule('2026-11-25'), undefined);
+  // liegt ein Arbeitstag dazwischen, beginnt die Schule neu: Block nur am Dienstag, 01.12. – Erinnerung am Montag davor
+  await ruf(w.u, 'POST', `/api/azubis/${w.ben.id}/plan`, { cookies: c, body: { art: 'schule', ersterTag: '2026-12-01', letzterTag: '2026-12-01', titel: 'Schultag' } });
+  assert.equal(schule('2026-11-27'), undefined, 'am Freitag (Schultag) noch nicht: Montag wird gearbeitet');
+  assert.equal(schule('2026-11-30')!.schluessel, 'schule:2026-12-01');
   // Beginn am Montag: wie bisher ab Freitag davor, auch am Wochenende
   await ruf(w.u, 'POST', `/api/azubis/${w.ben.id}/plan`, { cookies: c, body: { art: 'schule', von: '2026-12-14', bis: '2026-12-14', titel: 'Block 3' } });
   assert.equal(schule('2026-12-10'), undefined);

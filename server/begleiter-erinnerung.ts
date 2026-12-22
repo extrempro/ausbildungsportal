@@ -112,8 +112,8 @@ export function erinnerungenAm(k: Kontext, azubiId: number, tag: string, aus: re
       db.prepare("SELECT von, bis, erster_tag, letzter_tag FROM plan_eintrag WHERE azubi_id = ? AND art = 'schule' AND von <= ? AND bis >= ?").all(azubiId, plusTage(montag, 7), plusTage(montag, -7)) as unknown as { von: string; bis: string; erster_tag: string | null; letzter_tag: string | null }[]
     ).map(schultageVon);
     for (const b of bloecke.filter((x) => x.erster > tag).sort((x, y) => x.erster.localeCompare(y.erster))) {
-      // Schule bis kurz davor (auch über ein Wochenende): Der Block schließt an, es beginnt nichts Neues
-      if (bloecke.some((x) => x.erster < b.erster && x.letzter >= plusTage(b.erster, -3))) continue;
+      // Schule bis unmittelbar davor (kein Arbeitstag dazwischen, auch über ein Wochenende): Der Block schließt an, es beginnt nichts Neues
+      if (bloecke.some((x) => x.erster < b.erster && x.letzter >= plusTage(b.erster, -7) && arbeitstage(db, plusTage(x.letzter, 1), plusTage(b.erster, -1)).length === 0)) continue;
       if (arbeitstage(db, plusTage(tag, 1), plusTage(b.erster, -1)).length > 0) continue;
       const text = b.erster === plusTage(montag, 7) ? 'Nächste Woche ist Berufsschule. Denk an deine Sachen.' : `${gross(wann(tag, b.erster))} beginnt die Berufsschule. Denk an deine Sachen.`;
       dazu({ art: 'schule', schluessel: `schule:${b.erster}`, text, zu: '/', knopf: 'Plan ansehen' });

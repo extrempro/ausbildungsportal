@@ -200,9 +200,10 @@ test('A15: Regeldauer des Berufs unlesbar (sonst RangeError in plusMonate → 50
   assert.doesNotThrow(() => meldeAbgelaufeneAusbildungen(w.u.db, w.u.uhr.jetzt));
 });
 
-test('A16: Beginn im Jahr 9999 (über die API eingebbar, errechnetes Ende im Jahr 10002) gilt nicht als „vor 30 Tagen beendet“', async () => {
+test('A16: Beginn im Jahr 9999 wird nicht mehr angenommen (Daten nur 1900 bis 2199); ein später Beginn (errechnetes Ende nach 2199) gilt nicht als „vor 30 Tagen beendet“', async () => {
   const w = await welt();
-  assert.equal((await ruf(w.u, 'PUT', `/api/azubis/${w.cem.id}/profil`, { cookies: sitzung(w.u, w.petra), body: { ausbildungsbeginn: '9999-06-01', ausbilderId: w.petra.id } })).status, 200);
+  assert.equal((await ruf(w.u, 'PUT', `/api/azubis/${w.cem.id}/profil`, { cookies: sitzung(w.u, w.petra), body: { ausbildungsbeginn: '9999-06-01', ausbilderId: w.petra.id } })).status, 400);
+  assert.equal((await ruf(w.u, 'PUT', `/api/azubis/${w.cem.id}/profil`, { cookies: sitzung(w.u, w.petra), body: { ausbildungsbeginn: '2199-06-01', ausbilderId: w.petra.id } })).status, 200);
   assert.ok(!(await beendet(w.u, w.petra)).ids.includes(w.cem.id));
   meldeAbgelaufeneAusbildungen(w.u.db, w.u.uhr.jetzt);
   assert.ok(!(await glocke(w.u, w.petra)).titel.some((t) => t.startsWith('Cem')));

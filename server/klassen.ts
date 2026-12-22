@@ -5,7 +5,7 @@ import type { DB } from './db';
 import { transaktion } from './db';
 import { heute } from './datum';
 import { gueltigesDatum, montagVon, plusTage } from './kalender';
-import { schultageAus, schultageVon } from './schultage';
+import { ohneSchultage, schultageAus, schultageVon } from './schultage';
 import { protokolliere } from './protokoll';
 import { sichtbareAzubis } from './rechte';
 import type { BenutzerZeile } from './typen';
@@ -274,7 +274,13 @@ export const KLASSEN_ROUTEN: Route[] = [
       const { db } = c.k;
       const alt = holeBlock(db, c.p.id);
       const k = klasseVon(db, alt.klasse_id)!;
-      const b = pruefeBlock(koerper(c));
+      const roh = koerper(c);
+      const b = pruefeBlock(roh);
+      // ohne Angabe der Schultage (ältere Oberfläche) in denselben Wochen: Die gespeicherten Tage bleiben
+      if (ohneSchultage(roh) && b.von === alt.von && b.bis === alt.bis) {
+        b.ersterTag = alt.erster_tag;
+        b.letzterTag = alt.letzter_tag;
+      }
       let azubis = 0;
       transaktion(db, () => {
         db.prepare('UPDATE schulblock SET von = ?, bis = ?, erster_tag = ?, letzter_tag = ?, titel = ?, text = ?, geaendert = ?, geaendert_von = ? WHERE id = ?').run(b.von, b.bis, b.ersterTag, b.letzterTag, b.titel, b.text, c.k.jetzt().toISOString(), c.b.id, alt.id);
