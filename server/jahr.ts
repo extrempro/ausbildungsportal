@@ -6,6 +6,7 @@ import { feiertageZwischen, istBundesland } from './feiertage';
 import { ferienZwischen, ladeFerien } from './ferien';
 import { firmentermineZwischen } from './firmentermin';
 import { plusTage } from './kalender';
+import { schultageVon } from './schultage';
 import { darfAzubiSehen, sichtbareAzubis } from './rechte';
 import { mitPlanerTerminen } from './planer';
 import { dauerVon, leseBetrieb, leseProfil, standAus } from './stammdaten';
@@ -23,10 +24,11 @@ function kalenderVon(c: Ctx, azubiId: number, jahr: number, tag: string) {
   const profil = leseProfil(db, azubiId);
   const dauer = dauerVon(db, profil);
   const { beruf, stand } = standAus(db, profil, tag);
-  // „bis“ ist im Plan der Montag der letzten Woche – hier reicht der Eintrag bis zum Sonntag dieser Woche
+  // „bis“ ist im Plan der Montag der letzten Woche – hier reicht ein Einsatz bis zum Sonntag dieser Woche;
+  // Berufsschule steht taggenau da, vom ersten bis zum letzten Schultag
   const eintraege = (
-    db.prepare("SELECT art, von, bis, titel FROM plan_eintrag WHERE azubi_id = ? AND art IN ('schule', 'einsatz') AND von <= ? AND bis >= ? ORDER BY von, id").all(azubiId, bis, plusTage(von, -6)) as unknown as { art: 'schule' | 'einsatz'; von: string; bis: string; titel: string }[]
-  ).map((e) => ({ art: e.art, von: e.von, bis: plusTage(e.bis, 6), titel: e.titel }));
+    db.prepare("SELECT art, von, bis, erster_tag, letzter_tag, titel FROM plan_eintrag WHERE azubi_id = ? AND art IN ('schule', 'einsatz') AND von <= ? AND bis >= ? ORDER BY von, id").all(azubiId, bis, plusTage(von, -6)) as unknown as { art: 'schule' | 'einsatz'; von: string; bis: string; erster_tag: string | null; letzter_tag: string | null; titel: string }[]
+  ).map((e) => (e.art === 'schule' ? { art: e.art, von: schultageVon(e).erster, bis: schultageVon(e).letzter, titel: e.titel } : { art: e.art, von: e.von, bis: plusTage(e.bis, 6), titel: e.titel }));
   const urlaub = new Set<string>();
   const eigener = c.b.id === azubiId;
   // Urlaub steht in den Berichten. Entwürfe sieht nur der Azubi selbst – andere erfahren den Urlaub erst mit dem Einreichen.

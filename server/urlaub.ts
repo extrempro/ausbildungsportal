@@ -8,6 +8,7 @@ import { transaktion } from './db';
 import { heute } from './datum';
 import { feiertageZwischen, istBundesland } from './feiertage';
 import { gueltigesDatum, montagVon, plusTage } from './kalender';
+import { schultageVon } from './schultage';
 import { darfAzubiSehen, darfAzubiVerwalten, sichtbareAzubis, zustaendiger } from './rechte';
 import { dauerVon, FACH, leseBetrieb, leseProfil, sichtbarerAzubi } from './stammdaten';
 import { informierePersonal, mailHindernis, versende, personalAnrede } from './urlaub-mail';
@@ -119,8 +120,9 @@ function konto(db: DB, azubiId: number, jahr: number, ohneAntrag = 0) {
 function hinweise(k: Kontext, azubiId: number, von: string, bis: string, tage: string[], ohneAntrag = 0): string[] {
   const out: string[] = [];
   const { db } = k;
-  const schule = db.prepare("SELECT von, bis, titel FROM plan_eintrag WHERE azubi_id = ? AND art = 'schule' AND von <= ? AND bis >= ? ORDER BY von").all(azubiId, bis, plusTage(montagVon(von), 0)) as unknown as { von: string; bis: string; titel: string }[];
-  const inSchule = schule.filter((s) => tage.some((t) => t >= s.von && t <= plusTage(s.bis, 4)));
+  const schule = db.prepare("SELECT von, bis, erster_tag, letzter_tag, titel FROM plan_eintrag WHERE azubi_id = ? AND art = 'schule' AND von <= ? AND bis >= ? ORDER BY von").all(azubiId, bis, plusTage(montagVon(von), 0)) as unknown as { von: string; bis: string; erster_tag: string | null; letzter_tag: string | null; titel: string }[];
+  // nur echte Schultage: Ein Block kann mitten in der Woche beginnen oder enden
+  const inSchule = schule.filter((s) => tage.some((t) => t >= schultageVon(s).erster && t <= schultageVon(s).letzter));
   if (inSchule.length) out.push(`In diesem Zeitraum ist Berufsschule (${inSchule.map((s) => s.titel).join(', ')}). Urlaub in der Schulzeit ist in der Regel nicht möglich – bitte vorher klären.`);
   const pruefungen = mitPlanerTerminen(k, azubiId, leseProfil(db, azubiId).pruefungen).filter((p) => p.datum >= von && p.datum <= bis);
   if (pruefungen.length) out.push(`In diesem Zeitraum liegt ein Prüfungstermin: ${pruefungen.map((p) => `${p.bezeichnung} am ${p.datum.slice(8, 10)}.${p.datum.slice(5, 7)}.`).join(', ')}.`);

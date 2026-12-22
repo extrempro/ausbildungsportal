@@ -55,8 +55,8 @@ test('Azubi: Link erstellen, Kalender enthält Schule, Einsatz und Prüfung – 
   assert.ok(text.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0\r\n') && text.endsWith('END:VCALENDAR\r\n'));
   assert.equal(text.split('BEGIN:VEVENT').length - 1, 3);
   assert.ok(text.includes('X-WR-CALNAME:Ausbildungsplan\r\n'));
-  // Schulblock 16.11.–29.11. (Montag bis Sonntag); das Ende zählt in ICS nicht mit
-  assert.ok(text.includes('DTSTART;VALUE=DATE:20261116\r\nDTEND;VALUE=DATE:20261130\r\nSUMMARY:Berufsschule\\; Block 1\\, Teil A\r\n'), text);
+  // Schulblock 16.11.–27.11. (erster bis letzter Schultag, Montag bis Freitag); das Ende zählt in ICS nicht mit
+  assert.ok(text.includes('DTSTART;VALUE=DATE:20261116\r\nDTEND;VALUE=DATE:20261128\r\nSUMMARY:Berufsschule\\; Block 1\\, Teil A\r\n'), text);
   // Einsatz eine Woche: 07.12.–13.12.
   assert.ok(text.includes('DTSTART;VALUE=DATE:20261207\r\nDTEND;VALUE=DATE:20261214\r\nSUMMARY:Lager\r\nDESCRIPTION:Einsatz\\nZuständig: Bea Auft\r\n'));
   assert.ok(text.includes('DTSTART;VALUE=DATE:20270310\r\nDTEND;VALUE=DATE:20270311\r\nSUMMARY:Prüfung: Abschlussprüfung Teil 1\r\n'));

@@ -37,14 +37,50 @@ test(
     await oeffne(s, p.url, '/planung/schulbloecke');
     assert.match(await text(s, 'details.karte summary'), /FI-25a · 0 Schulblöcke · 1 Azubi/);
     await s.locator('details.karte summary').click();
-    const von = montagVon(inTagen(21));
+    // der Block beginnt an einem Mittwoch und endet zwei Wochen später an einem Mittwoch – taggenau
+    const plus = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+    const de = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
+    const erster = plus(montagVon(inTagen(21)), 2);
+    const letzter = plus(montagVon(inTagen(35)), 2);
     await s.getByLabel('Titel').fill('Blockunterricht');
-    await s.getByLabel('Von (Woche mit diesem Tag)').fill(von);
-    await s.getByLabel('Bis (leer = eine Woche)').fill(montagVon(inTagen(35)));
+    // Samstag ist kein Schultag: Hinweis an der Stelle, das Formular geht nicht ab
+    await s.getByLabel('Erster Schultag').fill(plus(erster, 3));
+    await s.locator('form [role=alert]', { hasText: 'Samstag und Sonntag sind keine Schultage' }).waitFor();
+    if (process.env.FOTOS) await s.screenshot({ path: `${process.env.FOTOS}/form-fehler.png` });
+    await s.click('button:has-text("Schulblock eintragen")');
+    assert.equal(await s.locator('text=Schulblock eingetragen').count(), 0);
+    await s.getByLabel('Erster Schultag').fill(erster);
+    await s.getByLabel('Letzter Schultag').fill(letzter);
+    assert.equal(await s.locator('form [role=alert]').count(), 0);
     await s.click('button:has-text("Schulblock eintragen")');
     await s.locator('text=Schulblock eingetragen – er steht jetzt im Plan von einem Azubi.').waitFor();
     assert.match(await text(s, 'details.karte .liste'), /Blockunterricht · KW \d+–\d+/);
+    // die echten Tage, nicht Montag bis Freitag
+    assert.ok((await text(s, 'details.karte .liste')).includes(`${de(erster)} – ${de(letzter)}`), await text(s, 'details.karte .liste'));
     assert.equal(await ueberlauf(s), 0);
+    // beim Ändern stehen dieselben Tage wieder in den Feldern
+    await s.click('button:has-text("Schulblock ändern")');
+    const aendern = s.locator('details.karte .liste form');
+    assert.equal(await aendern.getByLabel('Erster Schultag').inputValue(), erster);
+    assert.equal(await aendern.getByLabel('Letzter Schultag').inputValue(), letzter);
+    if (process.env.FOTOS) await s.screenshot({ path: `${process.env.FOTOS}/form-aendern.png`, fullPage: true });
+    await aendern.locator('button:has-text("Abbrechen")').click();
+
+    // im Plan steht in der ersten und letzten Woche, an welchen Tagen Schule ist
+    await oeffne(s, p.url, `/azubis/${g.anna}/plan`);
+    await s.locator('.eintrag.schule', { hasText: 'ab Mittwoch' }).first().waitFor();
+    await s.locator('.eintrag.schule', { hasText: 'bis Mittwoch' }).first().waitFor({ state: 'attached' });
+    assert.equal(await ueberlauf(s), 0);
+    const dunkel = await p.seite(PETRA, { ...HANDY, dunkel: true });
+    await oeffne(dunkel, p.url, `/azubis/${g.anna}/plan`);
+    await dunkel.locator('.eintrag.schule', { hasText: 'ab Mittwoch' }).first().waitFor({ state: 'attached' });
+    assert.equal(await ueberlauf(dunkel), 0);
+    if (process.env.FOTOS) {
+      await s.locator('.eintrag.schule', { hasText: 'ab Mittwoch' }).first().scrollIntoViewIfNeeded();
+      await s.screenshot({ path: `${process.env.FOTOS}/plan-pc.png` });
+      await dunkel.locator('.eintrag.schule', { hasText: 'ab Mittwoch' }).first().scrollIntoViewIfNeeded();
+      await dunkel.screenshot({ path: `${process.env.FOTOS}/plan-handy-dunkel.png` });
+    }
 
     // im Plan von Anna – mit Hinweis auf die Klasse
     const a = await p.seite(ANNA, HANDY);

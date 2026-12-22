@@ -529,7 +529,7 @@ test('Jahreskalender: ein Jahr mit Schule, Einsatz, Urlaub, Prüfung und Feierta
   assert.deepEqual([eigen.jahr, eigen.heute, eigen.eigenes, eigen.einzeln, eigen.azubis.length], [2026, '2026-11-10', true, true, 1]);
   const a = eigen.azubis[0];
   assert.deepEqual([a.id, a.anzeigename, a.beginn, a.ende, a.ausbildungsjahr], [w.azubi.id, 'Anna Azubi', '2025-08-01', '2028-07-31', 2]);
-  assert.deepEqual(a.eintraege, [{ art: 'einsatz', von: '2026-11-09', bis: '2026-12-06', titel: 'IT-Support' }, { art: 'schule', von: '2026-12-28', bis: '2027-01-10', titel: 'Blockunterricht' }]);
+  assert.deepEqual(a.eintraege, [{ art: 'einsatz', von: '2026-11-09', bis: '2026-12-06', titel: 'IT-Support' }, { art: 'schule', von: '2026-12-28', bis: '2027-01-08', titel: 'Blockunterricht' }]);
   assert.deepEqual(a.urlaub, ['2026-11-05']);
   assert.deepEqual(a.termine, [{ tag: '2026-11-18', zeitVon: '14:00', titel: 'JAV-Sitzung' }]);
   assert.deepEqual(a.pruefungen, []);

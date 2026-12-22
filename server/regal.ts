@@ -4,6 +4,7 @@ import type { Ctx, Kontext, Route } from './api-basis';
 import { heute } from './datum';
 import type { DB } from './db';
 import { montagVon, plusMonate, plusTage } from './kalender';
+import { schultageVon } from './schultage';
 import { protokolliere } from './protokoll';
 import { dauerVon, leseProfil } from './stammdaten';
 import { arbeitstage, genehmigteTage } from './urlaub';
@@ -156,8 +157,10 @@ function trockenTage(db: DB, azubi: number, von: string, bis: string): string[] 
   // höchstens acht Wochen zurück – danach ist die Erde ohnehin trocken
   const ab = start < plusTage(bis, -56) ? plusTage(bis, -56) : start;
   const ruhe = new Set(genehmigteTage(db, azubi, ab, bis));
-  // Berufsschule steht im Plan wochenweise: von und bis sind Montage
-  const schule = db.prepare("SELECT von, bis FROM plan_eintrag WHERE azubi_id = ? AND art = 'schule' AND von <= ? AND bis >= ?").all(azubi, montagVon(bis), montagVon(ab)) as unknown as { von: string; bis: string }[];
+  // Berufsschule: vom ersten bis zum letzten Schultag (im Plan sind von und bis die Montage der Wochen)
+  const schule = (
+    db.prepare("SELECT von, bis, erster_tag, letzter_tag FROM plan_eintrag WHERE azubi_id = ? AND art = 'schule' AND von <= ? AND bis >= ?").all(azubi, montagVon(bis), montagVon(ab)) as unknown as { von: string; bis: string; erster_tag: string | null; letzter_tag: string | null }[]
+  ).map(schultageVon);
   for (const b of db.prepare('SELECT inhalt FROM bericht WHERE azubi_id = ? AND montag >= ? AND montag <= ?').all(azubi, montagVon(ab), bis) as unknown as { inhalt: string }[]) {
     try {
       const i = JSON.parse(b.inhalt) as { abwesenheit?: { tag?: unknown }[] };
@@ -166,7 +169,7 @@ function trockenTage(db: DB, azubi: number, von: string, bis: string): string[] 
       // ein kaputter Bericht hält die Pflanzen nicht auf
     }
   }
-  return arbeitstage(db, ab, bis).filter((t) => !ruhe.has(t) && !schule.some((s) => s.von <= montagVon(t) && s.bis >= montagVon(t)));
+  return arbeitstage(db, ab, bis).filter((t) => !ruhe.has(t) && !schule.some((s) => s.erster <= t && s.letzter >= t));
 }
 
 function feuchteVon(db: DB, azubi: number, p: PflanzenZeile, tag: string, docht: boolean): number {

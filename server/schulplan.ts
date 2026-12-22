@@ -7,6 +7,7 @@ import { transaktion } from './db';
 import { heute } from './datum';
 import { ferienZwischen, ladeFerien } from './ferien';
 import { gueltigesDatum, montagVon, plusTage } from './kalender';
+import { schultageVon } from './schultage';
 import { gleicheSchulbloeckeAb, klasseVon } from './klassen';
 import type { Klasse } from './klassen';
 import { protokolliere } from './protokoll';
@@ -358,10 +359,12 @@ export interface Zeile {
 const tt = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`;
 
 /** Blöcke der Klasse, die sich mit dem Zeitraum überschneiden, aber nicht genau gleich sind (Wochen über ihren Montag) */
-function ueberschneidendeBloecke(db: DB, klasseId: number, von: string, bis: string): { id: number; von: string; bis: string; titel: string }[] {
+function ueberschneidendeBloecke(db: DB, klasseId: number, von: string, bis: string): { id: number; von: string; bis: string; titel: string; erster: string; letzter: string }[] {
   const v = montagVon(von);
   const b = montagVon(bis);
-  return db.prepare('SELECT id, von, bis, titel FROM schulblock WHERE klasse_id = ? AND von <= ? AND bis >= ? AND NOT (von = ? AND bis = ?) ORDER BY von').all(klasseId, b, v, v, b) as unknown as { id: number; von: string; bis: string; titel: string }[];
+  return (
+    db.prepare('SELECT id, von, bis, erster_tag, letzter_tag, titel FROM schulblock WHERE klasse_id = ? AND von <= ? AND bis >= ? AND NOT (von = ? AND bis = ?) ORDER BY von').all(klasseId, b, v, v, b) as unknown as { id: number; von: string; bis: string; erster_tag: string | null; letzter_tag: string | null; titel: string }[]
+  ).map((z) => ({ id: z.id, von: z.von, bis: z.bis, titel: z.titel, erster: schultageVon(z).erster, letzter: schultageVon(z).letzter }));
 }
 
 /** Aktive Azubis der Klasse mit einem eigenen Eintrag „Berufsschule“ (nicht von der Klasse) in diesen Wochen – je Azubi die Einträge */
@@ -412,9 +415,10 @@ export function vorschau(k: Kontext, schuleId: number, roh: Roh[]): Zeile[] {
         hinweise.push('schon vorhanden');
         ok = false;
       } else {
-        ueberschneidung = ueberschneidendeBloecke(db, passend.id, r.von, r.bis);
+        const andere = ueberschneidendeBloecke(db, passend.id, r.von, r.bis);
+        ueberschneidung = andere.map((b) => ({ id: b.id, von: b.von, bis: b.bis, titel: b.titel }));
         if (ueberschneidung.length) {
-          hinweise.push(`überschneidet sich mit ${ueberschneidung.map((b) => `„${b.titel}“ (${tt(b.von)}–${tt(plusTage(b.bis, 4))})`).join(', ')}`);
+          hinweise.push(`überschneidet sich mit ${andere.map((b) => `„${b.titel}“ (${tt(b.erster)}–${tt(b.letzter)})`).join(', ')}`);
           ok = false;
         }
       }
@@ -563,7 +567,7 @@ export const SCHULPLAN_ROUTEN: Route[] = [
         for (const z of neu) {
           if (z.ersetzen.length) {
             // der erste überschneidende Block bekommt den neuen Zeitraum, die übrigen fallen weg – bei allen Azubis der Klasse
-            db.prepare('UPDATE schulblock SET von = ?, bis = ?, titel = ?, geaendert = ?, geaendert_von = ? WHERE id = ?').run(z.von, z.bis, z.titel, jetzt.toISOString(), c.b.id, z.ersetzen[0]);
+            db.prepare('UPDATE schulblock SET von = ?, bis = ?, erster_tag = NULL, letzter_tag = NULL, titel = ?, geaendert = ?, geaendert_von = ? WHERE id = ?').run(z.von, z.bis, z.titel, jetzt.toISOString(), c.b.id, z.ersetzen[0]);
             for (const id of z.ersetzen.slice(1)) db.prepare('DELETE FROM schulblock WHERE id = ?').run(id);
             ersetztAnzahl += z.ersetzen.length;
           } else if (db.prepare('SELECT 1 FROM schulblock WHERE klasse_id = ? AND von = ? AND bis = ?').get(z.klasse.id, z.von, z.bis)) continue;

@@ -4,6 +4,7 @@ import { Fehler } from './api-basis';
 import type { Ctx, Kontext, Route } from './api-basis';
 import type { DB } from './db';
 import { plusTage } from './kalender';
+import { schultageVon } from './schultage';
 import { protokolliere } from './protokoll';
 import { darfAzubiSehen, sichtbareAzubis } from './rechte';
 import { mitPlanerTerminen } from './planer';
@@ -114,15 +115,16 @@ function termineVon(k: Kontext, db: DB, azubi: BenutzerZeile, mitName: boolean, 
   const vorn = mitName ? `${azubi.anzeigename}: ` : '';
   const zeilen = db
     .prepare(
-      `SELECT p.id, p.art, p.von, p.bis, p.titel, p.geaendert, z.anzeigename AS zustaendig
+      `SELECT p.id, p.art, p.von, p.bis, p.erster_tag, p.letzter_tag, p.titel, p.geaendert, z.anzeigename AS zustaendig
          FROM plan_eintrag p LEFT JOIN benutzer z ON z.id = p.zustaendig_id
         WHERE p.azubi_id = ? AND p.art IN ('schule', 'einsatz') ORDER BY p.von, p.id`,
     )
-    .all(azubi.id) as unknown as { id: number; art: 'schule' | 'einsatz'; von: string; bis: string; titel: string; geaendert: string; zustaendig: string | null }[];
+    .all(azubi.id) as unknown as { id: number; art: 'schule' | 'einsatz'; von: string; bis: string; erster_tag: string | null; letzter_tag: string | null; titel: string; geaendert: string; zustaendig: string | null }[];
   const termine: Termin[] = zeilen.map((z) => ({
     uid: `plan-${z.id}@${host}`,
-    von: z.von,
-    bis: plusTage(z.bis, 6), // „bis“ ist der Montag der letzten Woche; angezeigt wird bis Sonntag
+    // Schule: vom ersten bis zum letzten Schultag. Einsatz: „bis“ ist der Montag der letzten Woche; angezeigt wird bis Sonntag
+    von: z.art === 'schule' ? schultageVon(z).erster : z.von,
+    bis: z.art === 'schule' ? schultageVon(z).letzter : plusTage(z.bis, 6),
     titel: vorn + z.titel,
     art: z.art === 'schule' ? 'Berufsschule' : 'Einsatz',
     geaendert: z.geaendert,

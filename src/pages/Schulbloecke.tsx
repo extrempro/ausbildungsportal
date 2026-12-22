@@ -1,8 +1,8 @@
 import { Ladefehler, melde, rueckfrage } from '../dialoge';
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { api, datum, plusTage } from '../api';
-import { EintragFelder } from '../eintragFelder';
+import { api, datum } from '../api';
+import { EintragFelder, schultage } from '../eintragFelder';
 import type { EintragWerte } from '../eintragFelder';
 import { Link, useUngespeichert } from '../router';
 import { HandbuchLink } from '../handbuchLink';
@@ -15,6 +15,9 @@ interface Block {
   id: number;
   von: string;
   bis: string;
+  /** erster und letzter Schultag (bei ganzen Wochen Montag und Freitag) */
+  ersterTag: string;
+  letzterTag: string;
   titel: string;
   text: string;
   ausnahmen: number;
@@ -43,7 +46,7 @@ function kw(montag: string): number {
   return Math.floor((d.getTime() - Date.UTC(d.getUTCFullYear(), 0, 1)) / 86_400_000 / 7) + 1;
 }
 
-const zeitraum = (b: Pick<Block, 'von' | 'bis'>) => `${datum(b.von)} – ${datum(plusTage(b.bis, 4))}`;
+const zeitraum = (b: Pick<Block, 'ersterTag' | 'letzterTag'>) => (b.ersterTag === b.letzterTag ? datum(b.ersterTag) : `${datum(b.ersterTag)} – ${datum(b.letzterTag)}`);
 const wochen = (b: Pick<Block, 'von' | 'bis'>) => (b.von === b.bis ? `KW ${kw(b.von)}` : `KW ${kw(b.von)}–${kw(b.bis)}`);
 const azubiText = (n: number) => (n === 1 ? 'einem Azubi' : `${n} Azubis`);
 
@@ -94,11 +97,11 @@ function KlasseKarte({ k, onNeu }: { k: KlasseDaten; onNeu: (a: Antwort, text: s
   const ohneNamen = k.anzahlAzubis - k.azubis.length;
 
   const neu = async (w: EintragWerte) => {
-    const a = await api<Antwort>('POST', '/api/schulbloecke', { klasseId: k.id, von: w.von, bis: w.bis, titel: w.titel, text: w.text });
+    const a = await api<Antwort>('POST', '/api/schulbloecke', { klasseId: k.id, von: w.von, bis: w.bis, ...schultage(w), titel: w.titel, text: w.text });
     onNeu(a, a.azubis > 0 ? `Schulblock eingetragen – er steht jetzt im Plan von ${azubiText(a.azubis)}.` : 'Schulblock eingetragen. In der Klasse ist noch niemand.');
   };
   const aendere = (b: Block) => async (w: EintragWerte) => {
-    const a = await api<Antwort>('PUT', `/api/schulbloecke/${b.id}`, { von: w.von, bis: w.bis, titel: w.titel, text: w.text });
+    const a = await api<Antwort>('PUT', `/api/schulbloecke/${b.id}`, { von: w.von, bis: w.bis, ...schultage(w), titel: w.titel, text: w.text });
     setBearbeite(null);
     onNeu(a, a.azubis > 0 ? `Schulblock geändert – bei ${azubiText(a.azubis)} im Plan.` : 'Schulblock geändert.');
   };
@@ -133,7 +136,7 @@ function KlasseKarte({ k, onNeu }: { k: KlasseDaten; onNeu: (a: Antwort, text: s
           {k.bloecke.map((b) =>
             bearbeite === b.id ? (
               <li key={b.id}>
-                <BlockFormular start={{ ...LEER, von: b.von, bis: b.bis, titel: b.titel, text: b.text }} knopf="Schulblock speichern" onSpeichern={aendere(b)} onAbbrechen={() => setBearbeite(null)} />
+                <BlockFormular start={{ ...LEER, von: b.ersterTag, bis: b.letzterTag, titel: b.titel, text: b.text }} knopf="Schulblock speichern" onSpeichern={aendere(b)} onAbbrechen={() => setBearbeite(null)} />
               </li>
             ) : (
               <li key={b.id}>

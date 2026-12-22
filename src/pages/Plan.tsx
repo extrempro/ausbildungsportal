@@ -1,6 +1,6 @@
 import { Icon } from '../icons';
 import { Avatar } from '../avatar';
-import { EintragFelder } from '../eintragFelder';
+import { EintragFelder, schultage } from '../eintragFelder';
 import { melde, rueckfrage, useFensterFokus } from '../dialoge';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -64,6 +64,7 @@ function EintragFormular({ daten, start, onFertig, onAbbruch }: { daten: PlanAnt
       titel: e.titel,
       von: e.von,
       bis: e.bis || e.von,
+      ...schultage(e),
       ...(e.art === 'termin' ? { tag: e.tag, zeitVon: e.zeitVon, zeitBis: e.zeitBis } : {}),
       text: e.text,
       // mit Abteilung gibt es keine einzelne zuständige Person und keine Zuweisung von Hand
@@ -215,6 +216,8 @@ interface Aktionen {
 }
 
 const WOCHENTAG = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const TAG_LANG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+const wtVon = (iso: string) => new Date(`${iso}T00:00:00Z`).getUTCDay();
 const tagKurz = (iso: string) => `${WOCHENTAG[new Date(`${iso}T00:00:00Z`).getUTCDay()]} ${tagMonat(iso)}`;
 const montagVon = (iso: string) => plusTage(iso, -((new Date(`${iso}T00:00:00Z`).getUTCDay() + 6) % 7));
 
@@ -226,8 +229,19 @@ function EintragKarte({ e, woche, voll, eigenes, a }: { e: PlanEintrag; woche: W
   const ausfuehrlich = voll || e.von === woche.montag;
   const erledigt = e.unteraufgaben.filter((u) => u.erledigt).length;
   const uhr = e.zeitVon ? ` · ${e.zeitVon}${e.zeitBis ? `–${e.zeitBis}` : ''} Uhr` : '';
+  // Schule ist taggenau: in einer angebrochenen Woche steht dabei, an welchen Tagen
+  const erster = e.art === 'schule' ? (e.ersterTag ?? e.von) : null;
+  const letzter = e.art === 'schule' ? (e.letzterTag ?? plusTage(e.bis, 4)) : null;
+  const abTag = erster && erster !== e.von && woche.montag === e.von ? erster : null;
+  const bisTag = letzter && letzter !== plusTage(e.bis, 4) && woche.montag === e.bis ? letzter : null;
+  const schultageText = abTag && bisTag ? (abTag === bisTag ? `nur ${TAG_LANG[wtVon(abTag)]}` : `${TAG_LANG[wtVon(abTag)]} bis ${TAG_LANG[wtVon(bisTag)]}`) : abTag ? `ab ${TAG_LANG[wtVon(abTag)]}` : bisTag ? `bis ${TAG_LANG[wtVon(bisTag)]}` : '';
   const meta = [
-    wochen > 1 && `Woche ${nr} von ${wochen} (${tagMonat(e.von)}–${tagMonat(plusTage(e.bis, 6))})`,
+    schultageText,
+    erster && letzter
+      ? wochen > 1 || erster !== e.von || letzter !== plusTage(e.bis, 4)
+        ? `${wochen > 1 ? `Woche ${nr} von ${wochen} ` : ''}(${erster === letzter ? tagKurz(erster) : `${tagKurz(erster)} – ${tagKurz(letzter)}`})`
+        : false
+      : wochen > 1 && `Woche ${nr} von ${wochen} (${tagMonat(e.von)}–${tagMonat(plusTage(e.bis, 6))})`,
     e.zustaendig && `Zuständig: ${e.zustaendig}`,
     e.unteraufgaben.length > 0 && `${erledigt} von ${e.unteraufgaben.length} Unteraufgaben erledigt`,
     // Termine sieht nur der Azubi selbst – das steht dabei, damit er es nicht vergisst
@@ -889,7 +903,7 @@ export function PlanSeite({ azubiId }: { azubiId: number }) {
     }
   };
   const a: Aktionen = {
-    bearbeite: (e) => oeffne({ id: e.id, art: e.art, titel: e.titel, von: e.von, bis: e.bis === e.von ? '' : plusTage(e.bis, 6), text: e.text, zustaendigId: e.zustaendigId, abteilungId: e.abteilungId, zuweisen: false, erledigt: e.erledigt, unteraufgaben: e.unteraufgaben, tag: e.tag ?? e.von, zeitVon: e.zeitVon, zeitBis: e.zeitBis, klasse: e.klasse }),
+    bearbeite: (e) => oeffne({ id: e.id, art: e.art, titel: e.titel, von: e.art === 'schule' ? (e.ersterTag ?? e.von) : e.von, bis: e.art === 'schule' ? (e.letzterTag ?? plusTage(e.bis, 4)) : e.bis === e.von ? '' : plusTage(e.bis, 6), text: e.text, zustaendigId: e.zustaendigId, abteilungId: e.abteilungId, zuweisen: false, erledigt: e.erledigt, unteraufgaben: e.unteraufgaben, tag: e.tag ?? e.von, zeitVon: e.zeitVon, zeitBis: e.zeitBis, klasse: e.klasse }),
     hake: (e, body) => void hake(e, body),
   };
   const uebernimm = async () => {

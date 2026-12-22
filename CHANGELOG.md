@@ -16,6 +16,20 @@
 - Neue Ausnahme-Kommentare für Scanner im Code (z. B. `nosemgrep`, `gitleaks:allow`, `@ts-ignore`) brauchen wie sicherheitskritische Pfade eine Nachprüfung; die CI meldet sie.
 - Weitere Pfade gelten als sicherheitskritisch (Änderungen brauchen eine Nachprüfung): die Ausnahmen der Scanner, `.dockerignore`, `.gitignore`, `scripts/`, `import/`, `docker-compose.build.yml` und die Rechte-Tests.
 
+## [0.101.0] – 2026-12-22
+
+### Neu
+
+- **Schulblöcke taggenau:** Ein Schulblock gilt jetzt vom ersten bis zum letzten Schultag und kann mitten in der Woche beginnen oder enden. Bisher wurde das Ende immer auf den Freitag gesetzt. Im Formular heißen die Felder „Erster Schultag“ und „Letzter Schultag“; Samstag und Sonntag nimmt es nicht an.
+- Im Ausbildungsplan steht in einer angebrochenen Woche dabei, ab oder bis zu welchem Tag Schule ist. Für die übrigen Tage lässt sich in derselben Woche ein Einsatz eintragen.
+
+### Geändert
+
+- Jahreskalender, Zeitleiste und der abonnierte Kalender zeigen Schulblöcke mit ihren echten Tagen. Im abonnierten Kalender endet ein Block am letzten Schultag statt am Sonntag.
+- Der Hinweis „In diesem Zeitraum ist Berufsschule“ beim Urlaubsantrag kommt nur noch für echte Schultage.
+- Der Begleiter erinnert am letzten Arbeitstag vor dem ersten Schultag an die Berufsschule (bei Beginn am Montag wie bisher ab Freitag davor).
+- Blöcke, die es schon gab, und Blöcke aus dem eingelesenen Plan der Schule gelten weiter für ganze Wochen (Montag bis Freitag), bis jemand die Tage ändert.
+
 ## [0.100.1] – 2026-12-19
 
 ### Behoben

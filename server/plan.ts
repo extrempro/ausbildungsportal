@@ -9,6 +9,7 @@ import { feiertageZwischen, istBundesland } from './feiertage';
 import { ferienZwischen, ladeFerien } from './ferien';
 import { firmentermineZwischen } from './firmentermin';
 import { ausbildungsjahrAm, gueltigesDatum, kalenderwoche, montagVon, plusTage } from './kalender';
+import { schultageAus, schultageVon } from './schultage';
 import { klasseDesBlocks, machAusnahme } from './klassen';
 import { protokolliere } from './protokoll';
 import { darfAzubiVerwalten, darfPlanBearbeiten, darfPlanEintragAendern, hatGesamtsicht, sichtbareAzubis } from './rechte';
@@ -53,6 +54,8 @@ interface EintragZeile {
   zeit_von: string;
   zeit_bis: string;
   schulblock_id: number | null;
+  erster_tag: string | null;
+  letzter_tag: string | null;
 }
 
 interface VorlageEintrag {
@@ -132,6 +135,9 @@ interface Eingabe {
   tag: string | null;
   zeitVon: string;
   zeitBis: string;
+  /** nur Schule: erster und letzter Schultag, wenn der Block nicht am Montag beginnt bzw. am Freitag endet */
+  ersterTag: string | null;
+  letzterTag: string | null;
 }
 
 function uhrzeit(x: unknown, feld: string): string {
@@ -148,17 +154,19 @@ function terminAus(roh: Record<string, unknown>): Eingabe {
   if (zeitBis && !zeitVon) throw new Fehler(400, 'Ein Ende braucht auch einen Beginn');
   if (zeitBis && zeitBis <= zeitVon) throw new Fehler(400, 'Das Ende liegt nicht nach dem Beginn');
   const montag = montagVon(roh.tag);
-  return { art: 'termin', von: montag, bis: montag, titel: text(roh.titel, 120, 'Titel'), text: freitext(roh.text, 2000, 'Ort oder Anmerkung'), zustaendig: null, abteilung: null, erledigt: false, unteraufgaben: [], tag: roh.tag, zeitVon, zeitBis };
+  return { art: 'termin', von: montag, bis: montag, titel: text(roh.titel, 120, 'Titel'), text: freitext(roh.text, 2000, 'Ort oder Anmerkung'), zustaendig: null, abteilung: null, erledigt: false, unteraufgaben: [], tag: roh.tag, zeitVon, zeitBis, ersterTag: null, letzterTag: null };
 }
 
 export function eingabeAus(db: DB, roh: Record<string, unknown>): Eingabe {
   const art = artAus(roh.art);
   if (art === 'termin') return terminAus(roh);
-  if (!gueltigesDatum(roh.von)) throw new Fehler(400, 'Beginn fehlt oder ist kein gültiges Datum');
-  const von = montagVon(roh.von);
+  // Schule kann taggenau sein (erster und letzter Schultag); alles andere – und Schule ohne diese Angaben – gilt für ganze Wochen
+  const tage = art === 'schule' ? schultageAus(roh) : null;
+  if (!tage && !gueltigesDatum(roh.von)) throw new Fehler(400, 'Beginn fehlt oder ist kein gültiges Datum');
   const bisRoh = roh.bis === undefined || roh.bis === null || roh.bis === '' ? roh.von : roh.bis;
-  if (!gueltigesDatum(bisRoh)) throw new Fehler(400, 'Ende ist kein gültiges Datum');
-  const bis = montagVon(bisRoh);
+  if (!tage && !gueltigesDatum(bisRoh)) throw new Fehler(400, 'Ende ist kein gültiges Datum');
+  const von = tage?.von ?? montagVon(roh.von as string);
+  const bis = tage?.bis ?? montagVon(bisRoh as string);
   if (bis < von) throw new Fehler(400, 'Das Ende liegt vor dem Beginn');
   if (bis > plusTage(von, 7 * (MAX_WOCHEN - 1))) throw new Fehler(400, `Ein Eintrag darf höchstens ${MAX_WOCHEN} Wochen umfassen`);
   const unteraufgaben = unteraufgabenAus(roh.unteraufgaben, art);
@@ -177,6 +185,8 @@ export function eingabeAus(db: DB, roh: Record<string, unknown>): Eingabe {
     tag: null,
     zeitVon: '',
     zeitBis: '',
+    ersterTag: tage?.ersterTag ?? null,
+    letzterTag: tage?.letzterTag ?? null,
   };
 }
 
@@ -229,6 +239,9 @@ function ansicht(c: Ctx, z: EintragZeile) {
     tag: z.tag,
     zeitVon: z.zeit_von,
     zeitBis: z.zeit_bis,
+    // Schule: der erste und der letzte Schultag (bei ganzen Wochen Montag und Freitag); sonst null
+    ersterTag: z.art === 'schule' ? schultageVon(z).erster : null,
+    letzterTag: z.art === 'schule' ? schultageVon(z).letzter : null,
     // vom Azubi selbst angelegt (im Unterschied zu dem, was Ausbilder und Beauftragte geplant haben)
     vomAzubi: z.erstellt_von === z.azubi_id,
     // Schulblock der Klasse (Planung → Schulblöcke) – ändert sich mit der Klasse, solange er hier nicht einzeln geändert wird
@@ -321,10 +334,10 @@ export function legeEintragAn(c: Ctx, azubi: BenutzerZeile, e: Eingabe, zuweisen
   const id = transaktion(db, () => {
     const r = db
       .prepare(
-        `INSERT INTO plan_eintrag (azubi_id, art, von, bis, titel, text, zustaendig_id, erledigt, unteraufgaben, erstellt_von, geaendert_von, geaendert, sammel_id, tag, zeit_von, zeit_bis)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO plan_eintrag (azubi_id, art, von, bis, titel, text, zustaendig_id, erledigt, unteraufgaben, erstellt_von, geaendert_von, geaendert, sammel_id, tag, zeit_von, zeit_bis, erster_tag, letzter_tag)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .run(azubi.id, e.art, e.von, e.bis, e.titel, e.text, e.zustaendig?.id ?? null, e.erledigt ? 1 : 0, JSON.stringify(e.unteraufgaben), c.b.id, c.b.id, jetzt.toISOString(), lauf?.id ?? null, e.tag, e.zeitVon, e.zeitBis);
+      .run(azubi.id, e.art, e.von, e.bis, e.titel, e.text, e.zustaendig?.id ?? null, e.erledigt ? 1 : 0, JSON.stringify(e.unteraufgaben), c.b.id, c.b.id, jetzt.toISOString(), lauf?.id ?? null, e.tag, e.zeitVon, e.zeitBis, e.ersterTag, e.letzterTag);
     // Termine sind privat – sie erscheinen nicht in der Glocke der Betreuenden
     if (e.art !== 'termin') merkeAktivitaet(db, jetzt, 'plan_neu', azubi.id, c.b, e.von, e.titel, 1, lauf?.id ?? null);
     if (zuweisen && darfAzubiVerwalten(db, c.b, azubi.id)) zugewiesen = weiseZu(db, jetzt, c.b, azubi, e);
@@ -499,7 +512,7 @@ export const PLAN_ROUTEN: Route[] = [
       transaktion(db, () => {
         // ein Schulblock der Klasse, hier einzeln geändert: Er folgt der Klasse ab jetzt nicht mehr
         machAusnahme(db, alt);
-        db.prepare('UPDATE plan_eintrag SET art = ?, von = ?, bis = ?, titel = ?, text = ?, zustaendig_id = ?, erledigt = ?, unteraufgaben = ?, tag = ?, zeit_von = ?, zeit_bis = ?, geaendert_von = ?, geaendert = ? WHERE id = ?').run(
+        db.prepare('UPDATE plan_eintrag SET art = ?, von = ?, bis = ?, titel = ?, text = ?, zustaendig_id = ?, erledigt = ?, unteraufgaben = ?, tag = ?, zeit_von = ?, zeit_bis = ?, erster_tag = ?, letzter_tag = ?, geaendert_von = ?, geaendert = ? WHERE id = ?').run(
           e.art,
           e.von,
           e.bis,
@@ -511,6 +524,8 @@ export const PLAN_ROUTEN: Route[] = [
           e.tag,
           e.zeitVon,
           e.zeitBis,
+          e.ersterTag,
+          e.letzterTag,
           c.b.id,
           jetzt.toISOString(),
           alt.id,
