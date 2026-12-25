@@ -63,7 +63,7 @@ export function ostersonntag(jahr: number): string {
 /** Buß- und Bettag: der Mittwoch vor dem 23. November. */
 export function bussUndBettag(jahr: number): string {
   const tag23 = new Date(Date.UTC(jahr, 10, 23)).getUTCDay(); // 0 = Sonntag … 3 = Mittwoch
-  const zurueck = ((tag23 - 3 + 7) % 7) || 7;
+  const zurueck = (tag23 - 3 + 7) % 7 || 7;
   return plusTage(`${jahr}-11-23`, -zurueck);
 }
 
@@ -82,25 +82,44 @@ export function feiertage(land: string, jahr: number): Feiertag[] {
     { datum: `${jahr}-12-26`, name: '2. Weihnachtstag' },
   ];
   if (in_('BW', 'BY', 'ST')) liste.push({ datum: `${jahr}-01-06`, name: 'Heilige Drei Könige' });
-  if ((land === 'BE' && jahr >= 2019) || (land === 'MV' && jahr >= 2023)) liste.push({ datum: `${jahr}-03-08`, name: 'Internationaler Frauentag' });
+  if ((land === 'BE' && jahr >= 2019) || (land === 'MV' && jahr >= 2023))
+    liste.push({ datum: `${jahr}-03-08`, name: 'Internationaler Frauentag' });
   if (land === 'BB') {
-    liste.push({ datum: ostern, name: 'Ostersonntag' }, { datum: plusTage(ostern, 49), name: 'Pfingstsonntag' });
+    liste.push(
+      { datum: ostern, name: 'Ostersonntag' },
+      { datum: plusTage(ostern, 49), name: 'Pfingstsonntag' },
+    );
   }
   // einmalige Feiertage in Berlin: 75. und 80. Jahrestag des Kriegsendes
-  if (land === 'BE' && (jahr === 2020 || jahr === 2025)) liste.push({ datum: `${jahr}-05-08`, name: 'Tag der Befreiung' });
+  if (land === 'BE' && (jahr === 2020 || jahr === 2025))
+    liste.push({ datum: `${jahr}-05-08`, name: 'Tag der Befreiung' });
   // ebenfalls einmalig in Berlin: 75. Jahrestag des Volksaufstands in der DDR
-  if (land === 'BE' && jahr === 2028) liste.push({ datum: '2028-06-17', name: 'Jahrestag des Volksaufstands vom 17. Juni 1953' });
-  if (in_('BW', 'BY', 'HE', 'NW', 'RP', 'SL')) liste.push({ datum: plusTage(ostern, 60), name: 'Fronleichnam' });
-  if (in_('SN', 'TH')) liste.push({ datum: plusTage(ostern, 60), name: 'Fronleichnam', teilweise: true });
-  if (land === 'BY') liste.push({ datum: `${jahr}-08-08`, name: 'Augsburger Friedensfest (nur Stadt Augsburg)', teilweise: true });
+  if (land === 'BE' && jahr === 2028)
+    liste.push({ datum: '2028-06-17', name: 'Jahrestag des Volksaufstands vom 17. Juni 1953' });
+  if (in_('BW', 'BY', 'HE', 'NW', 'RP', 'SL'))
+    liste.push({ datum: plusTage(ostern, 60), name: 'Fronleichnam' });
+  if (in_('SN', 'TH'))
+    liste.push({ datum: plusTage(ostern, 60), name: 'Fronleichnam', teilweise: true });
+  if (land === 'BY')
+    liste.push({
+      datum: `${jahr}-08-08`,
+      name: 'Augsburger Friedensfest (nur Stadt Augsburg)',
+      teilweise: true,
+    });
   if (land === 'SL') liste.push({ datum: `${jahr}-08-15`, name: 'Mariä Himmelfahrt' });
-  if (land === 'BY') liste.push({ datum: `${jahr}-08-15`, name: 'Mariä Himmelfahrt', teilweise: true });
+  if (land === 'BY')
+    liste.push({ datum: `${jahr}-08-15`, name: 'Mariä Himmelfahrt', teilweise: true });
   if (land === 'TH' && jahr >= 2019) liste.push({ datum: `${jahr}-09-20`, name: 'Weltkindertag' });
   // Reformationstag: in den ostdeutschen Ländern (außer Berlin) schon lange, in vier Nordländern seit 2018, 2017 einmalig überall
-  if (in_('BB', 'MV', 'SN', 'ST', 'TH') || (in_('HB', 'HH', 'NI', 'SH') && jahr >= 2018) || jahr === 2017) {
+  if (
+    in_('BB', 'MV', 'SN', 'ST', 'TH') ||
+    (in_('HB', 'HH', 'NI', 'SH') && jahr >= 2018) ||
+    jahr === 2017
+  ) {
     liste.push({ datum: `${jahr}-10-31`, name: 'Reformationstag' });
   }
-  if (in_('BW', 'BY', 'NW', 'RP', 'SL')) liste.push({ datum: `${jahr}-11-01`, name: 'Allerheiligen' });
+  if (in_('BW', 'BY', 'NW', 'RP', 'SL'))
+    liste.push({ datum: `${jahr}-11-01`, name: 'Allerheiligen' });
   if (land === 'SN') liste.push({ datum: bussUndBettag(jahr), name: 'Buß- und Bettag' });
   return liste.sort((x, y) => x.datum.localeCompare(y.datum));
 }

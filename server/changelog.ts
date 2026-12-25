@@ -41,7 +41,9 @@ export function parseChangelog(text: string): ChangelogEintrag[] {
 let cache: ChangelogEintrag[] | null = null;
 
 /** Versionshinweise der laufenden App; die Datei ändert sich nur mit einem Update, also einmal lesen. */
-export function leseChangelog(pfad = fileURLToPath(new URL('../CHANGELOG.md', import.meta.url))): ChangelogEintrag[] {
+export function leseChangelog(
+  pfad = fileURLToPath(new URL('../CHANGELOG.md', import.meta.url)),
+): ChangelogEintrag[] {
   if (!cache) cache = existsSync(pfad) ? parseChangelog(readFileSync(pfad, 'utf8')) : [];
   return cache;
 }

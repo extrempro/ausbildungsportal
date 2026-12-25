@@ -4,7 +4,13 @@ import { unterschriftAusName } from '../../src/unterschriftErzeugen';
 
 /** Die erzeugte Unterschrift muss die Prüfung des Servers bestehen wie eine gezeichnete (berichte.ts: pruefePfad). */
 test('Unterschrift aus dem Namen: gültiger Pfad in der Fläche 600 × 200, auch mit Umlauten, Bindestrich und langen Namen', () => {
-  for (const name of ['Anna Azubi', 'Jörg Müller-Weiß', 'Zoë Quintero', 'Maximilian Hohenzollern-Sigmaringen', 'Ida Yu']) {
+  for (const name of [
+    'Anna Azubi',
+    'Jörg Müller-Weiß',
+    'Zoë Quintero',
+    'Maximilian Hohenzollern-Sigmaringen',
+    'Ida Yu',
+  ]) {
     const pfad = unterschriftAusName(name);
     assert.match(pfad, /^M[ML0-9 .-]+$/, name);
     assert.ok((pfad.match(/L/g) ?? []).length >= 5, `${name}: genug Punkte`);
@@ -16,5 +22,9 @@ test('Unterschrift aus dem Namen: gültiger Pfad in der Fläche 600 × 200, auch
     assert.ok(Math.min(...ys) >= 0 && Math.max(...ys) <= 200, `${name}: y im Feld`);
   }
   assert.equal(unterschriftAusName('1234'), '', 'ohne Buchstaben keine Unterschrift');
-  assert.notEqual(unterschriftAusName('Anna Azubi'), unterschriftAusName('Anna Azubu'), 'jeder Name sieht anders aus');
+  assert.notEqual(
+    unterschriftAusName('Anna Azubi'),
+    unterschriftAusName('Anna Azubu'),
+    'jeder Name sieht anders aus',
+  );
 });

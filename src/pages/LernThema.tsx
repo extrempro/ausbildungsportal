@@ -5,9 +5,24 @@ import { api } from '../api';
 import { Ladefehler, melde, rueckfrage } from '../dialoge';
 import { HandbuchLink } from '../handbuchLink';
 import { Icon } from '../icons';
-import { AMPEL_REGEL, AMPEL_TEXT, ampelVon, prozent, zaehle, zusammenfassung } from '../lernen/ampel';
+import {
+  AMPEL_REGEL,
+  AMPEL_TEXT,
+  ampelVon,
+  prozent,
+  zaehle,
+  zusammenfassung,
+} from '../lernen/ampel';
 import type { LernStatus } from '../lernen/ampel';
-import { AmpelSchalter, Grafik, Inline, Markiert, StapelBalken, StatusPille, TabelleAnsicht } from '../lernen/teile';
+import {
+  AmpelSchalter,
+  Grafik,
+  Inline,
+  Markiert,
+  StapelBalken,
+  StatusPille,
+  TabelleAnsicht,
+} from '../lernen/teile';
 import type { Bild, Markierung, Tabelle } from '../lernen/teile';
 import { ZusatzBereich } from '../lernen/zusatz';
 import type { Verweis, Zusatz } from '../lernen/zusatz';
@@ -77,7 +92,14 @@ export function LernThema({ id }: { id: string }) {
   const [naviOffen, setNaviOffen] = useState(false);
   // nach dem Wechsel in ein anderes Themenfeld ist die Navigation wieder zu
   useEffect(() => setNaviOffen(false), [id]);
-  const ladeFelder = useCallback(() => api<{ themenfelder: NavFeld[] }>('GET', quelle).then((r) => setFelder(r.themenfelder), () => undefined), [quelle]);
+  const ladeFelder = useCallback(
+    () =>
+      api<{ themenfelder: NavFeld[] }>('GET', quelle).then(
+        (r) => setFelder(r.themenfelder),
+        () => undefined,
+      ),
+    [quelle],
+  );
   useEffect(() => void ladeFelder(), [ladeFelder]);
   // neu erreichtes Abzeichen oder neuer Rang – wird einmal groß gezeigt
   const [erfolg, setErfolg] = useState<Erfolg | null>(null);
@@ -98,7 +120,10 @@ export function LernThema({ id }: { id: string }) {
   useEffect(() => {
     let aktuell = true;
     setFehler('');
-    api<{ paket: LernPaket; thema: Thema }>('GET', `${quelle}/thema/${encodeURIComponent(id)}`).then(
+    api<{ paket: LernPaket; thema: Thema }>(
+      'GET',
+      `${quelle}/thema/${encodeURIComponent(id)}`,
+    ).then(
       (d) => aktuell && setDaten(d),
       (e: Error) => aktuell && setFehler(e.message),
     );
@@ -109,11 +134,46 @@ export function LernThema({ id }: { id: string }) {
 
   const aendere = useCallback(
     async (unterthema: string, patch: Aenderung) => {
-      const r = await api<Pick<Unterthema, 'status' | 'luecke' | 'notiz' | 'geaendert' | 'inhaltAktualisiert' | 'aenderungen'> & Erfolg>('PATCH', `/api/lernen/unterthema/${id}.${unterthema}`, patch);
+      const r = await api<
+        Pick<
+          Unterthema,
+          'status' | 'luecke' | 'notiz' | 'geaendert' | 'inhaltAktualisiert' | 'aenderungen'
+        > &
+          Erfolg
+      >('PATCH', `/api/lernen/unterthema/${id}.${unterthema}`, patch);
       // die Antwort nennt die volle Kennung (themenfeld.unterthema) – hier zählt nur der neue Stand
-      const stand = { status: r.status, luecke: r.luecke, notiz: r.notiz, geaendert: r.geaendert, inhaltAktualisiert: r.inhaltAktualisiert, aenderungen: r.aenderungen };
-      setDaten((d) => d && { ...d, thema: { ...d.thema, unterthemen: d.thema.unterthemen.map((u) => (u.id === unterthema ? { ...u, ...stand } : u)) } });
-      setFelder((fs) => fs.map((f) => (f.id === id ? { ...f, unterthemen: f.unterthemen.map((u) => (u.id === unterthema ? { ...u, status: r.status } : u)) } : f)));
+      const stand = {
+        status: r.status,
+        luecke: r.luecke,
+        notiz: r.notiz,
+        geaendert: r.geaendert,
+        inhaltAktualisiert: r.inhaltAktualisiert,
+        aenderungen: r.aenderungen,
+      };
+      setDaten(
+        (d) =>
+          d && {
+            ...d,
+            thema: {
+              ...d.thema,
+              unterthemen: d.thema.unterthemen.map((u) =>
+                u.id === unterthema ? { ...u, ...stand } : u,
+              ),
+            },
+          },
+      );
+      setFelder((fs) =>
+        fs.map((f) =>
+          f.id === id
+            ? {
+                ...f,
+                unterthemen: f.unterthemen.map((u) =>
+                  u.id === unterthema ? { ...u, status: r.status } : u,
+                ),
+              }
+            : f,
+        ),
+      );
       if (patch.status !== undefined) nachSpeichern(r);
     },
     [id, nachSpeichern],
@@ -122,9 +182,26 @@ export function LernThema({ id }: { id: string }) {
   const setzeGelesen = useCallback(
     async (z: Zusatz, gelesen: boolean) => {
       const r = await api<Erfolg>('PATCH', `/api/lernen/zusatz/${id}.${z.id}`, { gelesen });
-      setDaten((d) => d && { ...d, thema: { ...d.thema, zusatz: d.thema.zusatz.map((x) => (x.id === z.id ? { ...x, gelesen } : x)) } });
-      setFelder((fs) => fs.map((f) => (f.id === id ? { ...f, zusatz: f.zusatz.map((x) => (x.id === z.id ? { ...x, gelesen } : x)) } : f)));
-      melde(gelesen ? `„${z.titel}“ ist als gelesen abgehakt.` : `Haken bei „${z.titel}“ entfernt.`);
+      setDaten(
+        (d) =>
+          d && {
+            ...d,
+            thema: {
+              ...d.thema,
+              zusatz: d.thema.zusatz.map((x) => (x.id === z.id ? { ...x, gelesen } : x)),
+            },
+          },
+      );
+      setFelder((fs) =>
+        fs.map((f) =>
+          f.id === id
+            ? { ...f, zusatz: f.zusatz.map((x) => (x.id === z.id ? { ...x, gelesen } : x)) }
+            : f,
+        ),
+      );
+      melde(
+        gelesen ? `„${z.titel}“ ist als gelesen abgehakt.` : `Haken bei „${z.titel}“ entfernt.`,
+      );
       nachSpeichern(r);
     },
     [id, nachSpeichern],
@@ -150,19 +227,32 @@ export function LernThema({ id }: { id: string }) {
   if (!daten) return <p className="leise">Lädt …</p>;
   // Handy und Tablet: Die Navigation steht als Zeile unter der Kopfzeile, bleibt beim Rollen stehen und klappt nach einer Auswahl wieder zu (wie im Handbuch)
   const zu = () => setNaviOffen(false);
-  const navi = felder.length > 0 && <ThemenNavi felder={felder} id={id} aktiv={aktiv} onGewaehlt={zu} />;
-  const hier = geladen ? [...geladen.thema.unterthemen.map((u) => ({ marke: `u-${u.id}`, titel: u.titel })), ...geladen.thema.zusatz.map((x) => ({ marke: `z-${x.id}`, titel: x.titel }))].find((x) => x.marke === aktiv)?.titel : undefined;
+  const navi = felder.length > 0 && (
+    <ThemenNavi felder={felder} id={id} aktiv={aktiv} onGewaehlt={zu} />
+  );
+  const hier = geladen
+    ? [
+        ...geladen.thema.unterthemen.map((u) => ({ marke: `u-${u.id}`, titel: u.titel })),
+        ...geladen.thema.zusatz.map((x) => ({ marke: `z-${x.id}`, titel: x.titel })),
+      ].find((x) => x.marke === aktiv)?.titel
+    : undefined;
 
   return (
     <div className={`lern-layout${navi && naviZu ? ' navi-zu' : ''}`}>
       {navi &&
         (naviZu ? (
-          <aside className="karte lern-navi schmal" aria-label={anleitungen ? 'Anleitungen' : 'Themenfelder'}>
+          <aside
+            className="karte lern-navi schmal"
+            aria-label={anleitungen ? 'Anleitungen' : 'Themenfelder'}
+          >
             <NaviKnopf was="Inhalt" />
             <SchmaleNavi felder={felder} id={id} />
           </aside>
         ) : (
-          <aside className="karte lern-navi" aria-label={anleitungen ? 'Anleitungen' : 'Themenfelder'}>
+          <aside
+            className="karte lern-navi"
+            aria-label={anleitungen ? 'Anleitungen' : 'Themenfelder'}
+          >
             <div className="navi-kopf">
               <h2>Inhalt</h2>
               <NaviKnopf was="Inhalt" />
@@ -173,7 +263,11 @@ export function LernThema({ id }: { id: string }) {
       <div className="lern-haupt">
         <Pfad schritte={[{ zu: basis, text: 'Lernen' }]} />
         {navi && (
-          <details className="karte lern-navi-klapp nicht-drucken" open={naviOffen} onToggle={(e) => setNaviOffen(e.currentTarget.open)}>
+          <details
+            className="karte lern-navi-klapp nicht-drucken"
+            open={naviOffen}
+            onToggle={(e) => setNaviOffen(e.currentTarget.open)}
+          >
             <summary>
               <span className="handbuch-kopf">
                 <span>Inhalt</span>
@@ -189,7 +283,17 @@ export function LernThema({ id }: { id: string }) {
             <nav aria-label={anleitungen ? 'Anleitungen' : 'Themenfelder'}>{navi}</nav>
           </details>
         )}
-        {geladen ? <ThemaInhalt t={geladen.thema} paket={geladen.paket} abzeichen={felder.find((f) => f.id === id)?.abzeichen ?? geladen.thema.abzeichen} aendere={aendere} setzeGelesen={setzeGelesen} /> : <p className="leise">Lädt …</p>}
+        {geladen ? (
+          <ThemaInhalt
+            t={geladen.thema}
+            paket={geladen.paket}
+            abzeichen={felder.find((f) => f.id === id)?.abzeichen ?? geladen.thema.abzeichen}
+            aendere={aendere}
+            setzeGelesen={setzeGelesen}
+          />
+        ) : (
+          <p className="leise">Lädt …</p>
+        )}
         {erfolg && <AbzeichenFeier erfolg={erfolg} onZu={schliesseErfolg} />}
       </div>
     </div>
@@ -213,7 +317,10 @@ function useAktivesUnterthema(t: Thema | null): string | null {
     const miss = () => {
       wartet = 0;
       let treffer: string | null = null;
-      for (const marke of [...t.unterthemen.map((u) => `u-${u.id}`), ...t.zusatz.map((z) => `z-${z.id}`)]) {
+      for (const marke of [
+        ...t.unterthemen.map((u) => `u-${u.id}`),
+        ...t.zusatz.map((z) => `z-${z.id}`),
+      ]) {
         const el = document.getElementById(marke);
         if (el && el.getBoundingClientRect().top <= 160) treffer = marke;
       }
@@ -254,12 +361,27 @@ function SchmaleNavi({ felder, id }: { felder: NavFeld[]; id: string }) {
 }
 
 /** Navigation am Rand: alle Themenfelder mit Stand; beim geöffneten Themenfeld darunter seine Unterthemen. */
-function ThemenNavi({ felder, id, aktiv, onGewaehlt }: { felder: NavFeld[]; id: string; aktiv: string | null; onGewaehlt?: () => void }) {
+function ThemenNavi({
+  felder,
+  id,
+  aktiv,
+  onGewaehlt,
+}: {
+  felder: NavFeld[];
+  id: string;
+  aktiv: string | null;
+  onGewaehlt?: () => void;
+}) {
   const { basis, lesen, anleitungen } = useLern();
   const springe = (ziel: string) => {
     onGewaehlt?.();
     // erst zuklappen lassen, dann rollen – sonst stimmt das Ziel nicht, solange die aufgeklappte Navigation noch Platz einnimmt
-    requestAnimationFrame(() => document.getElementById(ziel)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }));
+    requestAnimationFrame(() =>
+      document.getElementById(ziel)?.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'start',
+      }),
+    );
   };
   return (
     <ul className="lern-navi-liste">
@@ -280,8 +402,14 @@ function ThemenNavi({ felder, id, aktiv, onGewaehlt }: { felder: NavFeld[]; id: 
               <ul className="lern-navi-unter" aria-label={`Unterthemen: ${f.titel}`}>
                 {f.unterthemen.map((u) => (
                   <li key={u.id}>
-                    <button type="button" aria-current={aktiv === `u-${u.id}` ? 'location' : undefined} onClick={() => springe(`u-${u.id}`)}>
-                      {!lesen && <span className={`lern-punkt klein ${u.status}`} aria-hidden="true" />}
+                    <button
+                      type="button"
+                      aria-current={aktiv === `u-${u.id}` ? 'location' : undefined}
+                      onClick={() => springe(`u-${u.id}`)}
+                    >
+                      {!lesen && (
+                        <span className={`lern-punkt klein ${u.status}`} aria-hidden="true" />
+                      )}
                       <span>
                         {u.titel}
                         {!lesen && <span className="nur-vorleser">, {AMPEL_TEXT[u.status]}</span>}
@@ -293,11 +421,17 @@ function ThemenNavi({ felder, id, aktiv, onGewaehlt }: { felder: NavFeld[]; id: 
             )}
             {f.id === id && f.zusatz.length > 0 && (
               <>
-                <p className="lern-navi-zwischen">{anleitungen ? 'Zum Vertiefen' : 'Zusatzwissen'}</p>
+                <p className="lern-navi-zwischen">
+                  {anleitungen ? 'Zum Vertiefen' : 'Zusatzwissen'}
+                </p>
                 <ul className="lern-navi-unter" aria-label={`Zusatzwissen: ${f.titel}`}>
                   {f.zusatz.map((z) => (
                     <li key={z.id}>
-                      <button type="button" aria-current={aktiv === `z-${z.id}` ? 'location' : undefined} onClick={() => springe(`z-${z.id}`)}>
+                      <button
+                        type="button"
+                        aria-current={aktiv === `z-${z.id}` ? 'location' : undefined}
+                        onClick={() => springe(`z-${z.id}`)}
+                      >
                         <Icon name={z.gelesen ? 'haken' : 'stern'} />
                         <span>
                           {z.titel}
@@ -316,7 +450,19 @@ function ThemenNavi({ felder, id, aktiv, onGewaehlt }: { felder: NavFeld[]; id: 
   );
 }
 
-function ThemaInhalt({ t, paket, abzeichen, aendere, setzeGelesen }: { t: Thema; paket: LernPaket; abzeichen: FeldAbzeichen; aendere: (unterthema: string, p: Aenderung) => Promise<void>; setzeGelesen: (z: Zusatz, gelesen: boolean) => Promise<void> }) {
+function ThemaInhalt({
+  t,
+  paket,
+  abzeichen,
+  aendere,
+  setzeGelesen,
+}: {
+  t: Thema;
+  paket: LernPaket;
+  abzeichen: FeldAbzeichen;
+  aendere: (unterthema: string, p: Aenderung) => Promise<void>;
+  setzeGelesen: (z: Zusatz, gelesen: boolean) => Promise<void>;
+}) {
   const z = zaehle(t.unterthemen);
   const { lesen, anleitungen } = useLern();
   return (
@@ -346,13 +492,27 @@ function ThemaInhalt({ t, paket, abzeichen, aendere, setzeGelesen }: { t: Thema;
             <span>{prozent(z)} %</span>
           </span>
         )}
-        <span className="leise klein">{anleitungen ? `${z.n} Abschnitte` : lesen ? `${z.n} Unterthemen` : `${z.n} Unterthemen: ${zusammenfassung(z)}`}</span>
+        <span className="leise klein">
+          {anleitungen
+            ? `${z.n} Abschnitte`
+            : lesen
+              ? `${z.n} Unterthemen`
+              : `${z.n} Unterthemen: ${zusammenfassung(z)}`}
+        </span>
       </div>
-      <section className="karte abz-feld" hidden={lesen} aria-label="Abzeichen in diesem Themenfeld">
+      <section
+        className="karte abz-feld"
+        hidden={lesen}
+        aria-label="Abzeichen in diesem Themenfeld"
+      >
         <Schild stufe={abzeichen.stufe} groesse={64} />
         <div>
           <strong>{abzeichen.name ? `Abzeichen: ${abzeichen.name}` : 'Noch kein Abzeichen'}</strong>
-          <div className="abz-balken" role="img" aria-label={`${abzeichen.fortschritt} Prozent des Wegs zur nächsten Stufe`}>
+          <div
+            className="abz-balken"
+            role="img"
+            aria-label={`${abzeichen.fortschritt} Prozent des Wegs zur nächsten Stufe`}
+          >
             <i style={{ width: `${abzeichen.fortschritt}%` }} />
           </div>
           <span className="leise klein">
@@ -373,19 +533,30 @@ function ThemaInhalt({ t, paket, abzeichen, aendere, setzeGelesen }: { t: Thema;
       <h2 className="abschnitt-titel">{anleitungen ? 'Schritt für Schritt' : 'Unterthemen'}</h2>
       {anleitungen ? (
         <p className="leise">
-          Zum Lesen und Nachschlagen – ohne Ampel und ohne Abzeichen. <HandbuchLink kapitel="anleitungen">Anleitungen lesen</HandbuchLink>
+          Zum Lesen und Nachschlagen – ohne Ampel und ohne Abzeichen.{' '}
+          <HandbuchLink kapitel="anleitungen">Anleitungen lesen</HandbuchLink>
         </p>
       ) : lesen ? (
         <p className="leise">
-          So sehen die Azubis die Inhalte. Bei ihnen steht an jedem Unterthema zusätzlich die Ampel und ein Feld für Notizen. <HandbuchLink kapitel="lernansicht">Lerninhalte ansehen</HandbuchLink>
+          So sehen die Azubis die Inhalte. Bei ihnen steht an jedem Unterthema zusätzlich die Ampel
+          und ein Feld für Notizen.{' '}
+          <HandbuchLink kapitel="lernansicht">Lerninhalte ansehen</HandbuchLink>
         </p>
       ) : (
         <p className="leise">
-          Stell bei jedem Unterthema ein, wie sicher du bist. Bei „In Arbeit“ notierst du, was noch hakt. <HandbuchLink kapitel="lernen">So nutzt du die Ampel</HandbuchLink>
+          Stell bei jedem Unterthema ein, wie sicher du bist. Bei „In Arbeit“ notierst du, was noch
+          hakt. <HandbuchLink kapitel="lernen">So nutzt du die Ampel</HandbuchLink>
         </p>
       )}
       {t.unterthemen.map((u, i) => (
-        <UnterthemaKarte key={`${t.id}.${u.id}`} feld={t.id} u={u} nr={i + 1} von={t.unterthemen.length} aendere={(p) => aendere(u.id, p)} />
+        <UnterthemaKarte
+          key={`${t.id}.${u.id}`}
+          feld={t.id}
+          u={u}
+          nr={i + 1}
+          von={t.unterthemen.length}
+          aendere={(p) => aendere(u.id, p)}
+        />
       ))}
 
       {t.fehler.length > 0 && (
@@ -424,7 +595,19 @@ function ThemaInhalt({ t, paket, abzeichen, aendere, setzeGelesen }: { t: Thema;
   );
 }
 
-function UnterthemaKarte({ feld, u, nr, von, aendere }: { feld: string; u: Unterthema; /** Stelle im Themenfeld, ab 1 */ nr: number; von: number; aendere: (p: Aenderung) => Promise<void> }) {
+function UnterthemaKarte({
+  feld,
+  u,
+  nr,
+  von,
+  aendere,
+}: {
+  feld: string;
+  u: Unterthema;
+  /** Stelle im Themenfeld, ab 1 */ nr: number;
+  von: number;
+  aendere: (p: Aenderung) => Promise<void>;
+}) {
   const [laeuft, setLaeuft] = useState(false);
   const [fehler, setFehler] = useState('');
   const { basis, lesen, anleitungen } = useLern();
@@ -457,11 +640,20 @@ function UnterthemaKarte({ feld, u, nr, von, aendere }: { feld: string; u: Unter
           {!u.hatInhalt && <span className="pille grau">Cheatsheet folgt</span>}
           {u.vertiefung.length > 0 && <span className="pille blau">Vertiefung</span>}
         </h3>
-        {!lesen && <AmpelSchalter titel={u.titel} status={u.status} gesperrt={laeuft} onChange={(s) => {
-            // erst fragen, dann umstellen – ein versehentlicher Klick ändert nichts. Gespeichert wird danach ohne weitere Meldung: Die Ampel zeigt den neuen Stand.
-            void rueckfrage(`Ampel umstellen?\n\n„${u.titel}“ steht auf „${AMPEL_TEXT[u.status]}“ und wechselt auf „${AMPEL_TEXT[s]}“.`, { ja: `Auf „${AMPEL_TEXT[s]}“ stellen` }).then((ja) => ja && tue({ status: s }));
-          }}
-        />}
+        {!lesen && (
+          <AmpelSchalter
+            titel={u.titel}
+            status={u.status}
+            gesperrt={laeuft}
+            onChange={(s) => {
+              // erst fragen, dann umstellen – ein versehentlicher Klick ändert nichts. Gespeichert wird danach ohne weitere Meldung: Die Ampel zeigt den neuen Stand.
+              void rueckfrage(
+                `Ampel umstellen?\n\n„${u.titel}“ steht auf „${AMPEL_TEXT[u.status]}“ und wechselt auf „${AMPEL_TEXT[s]}“.`,
+                { ja: `Auf „${AMPEL_TEXT[s]}“ stellen` },
+              ).then((ja) => ja && tue({ status: s }));
+            }}
+          />
+        )}
       </div>
       {!lesen && <p className="leise klein lern-regel">{AMPEL_REGEL[u.status]}</p>}
       {fehler && (
@@ -473,7 +665,12 @@ function UnterthemaKarte({ feld, u, nr, von, aendere }: { feld: string; u: Unter
       {!lesen && u.inhaltAktualisiert && (
         <p className="hinweis lern-neu">
           <span>{hinweisAktualisiert(u.aenderungen)}</span>
-          <button type="button" className="knopf schlicht" disabled={laeuft} onClick={() => void tue({ bestaetigen: true })}>
+          <button
+            type="button"
+            className="knopf schlicht"
+            disabled={laeuft}
+            onClick={() => void tue({ bestaetigen: true })}
+          >
             Als gesehen merken
           </button>
         </p>
@@ -494,7 +691,8 @@ function UnterthemaKarte({ feld, u, nr, von, aendere }: { feld: string; u: Unter
       {u.vertiefung.length > 0 && (
         <div className="lern-vertiefung">
           <strong>
-            <Icon name="stern" /> {anleitungen ? 'Mehr dazu weiter unten' : 'Vertiefung im Zusatzwissen'}
+            <Icon name="stern" />{' '}
+            {anleitungen ? 'Mehr dazu weiter unten' : 'Vertiefung im Zusatzwissen'}
           </strong>
           <ul>
             {u.vertiefung.map((v) => (
@@ -518,19 +716,44 @@ function UnterthemaKarte({ feld, u, nr, von, aendere }: { feld: string; u: Unter
           <Inhalt u={u} a={lesen ? null : u.aenderungen} />
         </div>
       ) : (
-        <p className="leise">Zu diesem Unterthema gibt es noch kein Cheatsheet.{lesen ? '' : ' Du kannst dir trotzdem eine Notiz machen.'}</p>
+        <p className="leise">
+          Zu diesem Unterthema gibt es noch kein Cheatsheet.
+          {lesen ? '' : ' Du kannst dir trotzdem eine Notiz machen.'}
+        </p>
       )}
 
       <details className="klapp" open={u.notiz !== '' || undefined} hidden={lesen}>
         <summary>Meine Notiz</summary>
-        <TextMitSpeichern label="Notiz (nur für dich)" platzhalter="z. B. in der Berufsschule nachfragen" wert={u.notiz} knopf="Notiz speichern" onSpeichern={(text) => tue({ notiz: text }, 'Notiz gespeichert.')} />
+        <TextMitSpeichern
+          label="Notiz (nur für dich)"
+          platzhalter="z. B. in der Berufsschule nachfragen"
+          wert={u.notiz}
+          knopf="Notiz speichern"
+          onSpeichern={(text) => tue({ notiz: text }, 'Notiz gespeichert.')}
+        />
       </details>
     </section>
   );
 }
 
 /** Textfeld mit eigenem Speichern-Knopf; fragt beim Verlassen nach, solange etwas ungespeichert ist. */
-function TextMitSpeichern({ label, platzhalter, wert, knopf, hinweis, klasse, onSpeichern }: { label: string; platzhalter: string; wert: string; knopf: string; hinweis?: string; klasse?: string; onSpeichern: (text: string) => Promise<boolean> }) {
+function TextMitSpeichern({
+  label,
+  platzhalter,
+  wert,
+  knopf,
+  hinweis,
+  klasse,
+  onSpeichern,
+}: {
+  label: string;
+  platzhalter: string;
+  wert: string;
+  knopf: string;
+  hinweis?: string;
+  klasse?: string;
+  onSpeichern: (text: string) => Promise<boolean>;
+}) {
   const [text, setText] = useState(wert);
   const [laeuft, setLaeuft] = useState(false);
   const offen = text.trim() !== wert.trim();
@@ -546,7 +769,13 @@ function TextMitSpeichern({ label, platzhalter, wert, knopf, hinweis, klasse, on
     >
       <label>
         {label}
-        <textarea rows={2} maxLength={2000} value={text} placeholder={platzhalter} onChange={(e) => setText(e.target.value)} />
+        <textarea
+          rows={2}
+          maxLength={2000}
+          value={text}
+          placeholder={platzhalter}
+          onChange={(e) => setText(e.target.value)}
+        />
       </label>
       {hinweis && <p className="leise klein">{hinweis}</p>}
       <div className="aktionen links">
@@ -561,8 +790,14 @@ function TextMitSpeichern({ label, platzhalter, wert, knopf, hinweis, klasse, on
 /** Text des Hinweises über einem aktualisierten Unterthema – mit den Markierungen, wenn der alte Stand bekannt ist. */
 function hinweisAktualisiert(a: Aenderungen | null): string {
   if (!a) return 'Der Inhalt wurde aktualisiert – ein zweiter Blick lohnt sich.';
-  const weg = a.entfernt === 0 ? '' : a.entfernt === 1 ? ' Eine Stelle ist weggefallen.' : ` ${a.entfernt} Stellen sind weggefallen.`;
-  if (a.markiert === 0) return `Der Inhalt wurde aktualisiert.${weg || ' Es hat sich nur eine Kleinigkeit geändert, z. B. die Reihenfolge.'}`;
+  const weg =
+    a.entfernt === 0
+      ? ''
+      : a.entfernt === 1
+        ? ' Eine Stelle ist weggefallen.'
+        : ` ${a.entfernt} Stellen sind weggefallen.`;
+  if (a.markiert === 0)
+    return `Der Inhalt wurde aktualisiert.${weg || ' Es hat sich nur eine Kleinigkeit geändert, z. B. die Reihenfolge.'}`;
   return `Der Inhalt wurde aktualisiert. Markiert ist, was seit deinem letzten Blick neu ist oder sich geändert hat.${weg}`;
 }
 

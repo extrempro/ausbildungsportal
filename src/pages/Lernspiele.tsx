@@ -25,7 +25,15 @@ interface SprintDaten extends Kopf {
   fragen: { id: string; erklaerung: string; optionen: string[]; richtig: string }[];
 }
 
-function FeldWahl({ feld, felder, onWahl }: { feld: string; felder: Kopf['felder']; onWahl: (f: string) => void }) {
+function FeldWahl({
+  feld,
+  felder,
+  onWahl,
+}: {
+  feld: string;
+  felder: Kopf['felder'];
+  onWahl: (f: string) => void;
+}) {
   return (
     <label className="spiel-feld">
       Themenfeld
@@ -76,7 +84,8 @@ interface MemoryKarte {
 }
 
 /** So lange bleiben zwei Karten ohne Paar offen: genug Zeit zum Lesen – längere Texte länger. Ein Tipp auf die nächste Karte geht schneller. */
-export const lesezeit = (a: string, b: string) => Math.min(8000, Math.max(2500, 1500 + 45 * (a.length + b.length)));
+export const lesezeit = (a: string, b: string) =>
+  Math.min(8000, Math.max(2500, 1500 + 45 * (a.length + b.length)));
 
 function mische<T>(l: T[]): T[] {
   const a = [...l];
@@ -108,7 +117,14 @@ export function BegriffeMemory() {
       api<MemoryDaten>('GET', `/api/lernen/spiele/memory?feld=${encodeURIComponent(f)}`).then(
         (x) => {
           setD(x);
-          setKarten(mische(x.paare.flatMap((p) => [{ paar: p.id, art: 'begriff' as const, text: p.begriff }, { paar: p.id, art: 'erklaerung' as const, text: p.erklaerung }])));
+          setKarten(
+            mische(
+              x.paare.flatMap((p) => [
+                { paar: p.id, art: 'begriff' as const, text: p.begriff },
+                { paar: p.id, art: 'erklaerung' as const, text: p.erklaerung },
+              ]),
+            ),
+          );
           setOffen([]);
           setGefunden([]);
           setZuege(0);
@@ -151,24 +167,34 @@ export function BegriffeMemory() {
       return;
     }
     setOffen(neu);
-    setHinweis('Kein Paar – merk dir, wo die Karten liegen. Tipp auf die nächste Karte, wenn du weiterspielen willst.');
+    setHinweis(
+      'Kein Paar – merk dir, wo die Karten liegen. Tipp auf die nächste Karte, wenn du weiterspielen willst.',
+    );
     uhr.current = window.setTimeout(() => setOffen([]), lesezeit(a.text, b.text));
   };
 
   return (
     <>
-      <Pfad schritte={[{ zu: '/lernen', text: 'Lernen' }, { zu: '/lernen/vault', text: 'Game Vault' }]} />
+      <Pfad
+        schritte={[
+          { zu: '/lernen', text: 'Lernen' },
+          { zu: '/lernen/vault', text: 'Game Vault' },
+        ]}
+      />
       <div className="vault-kopf">
         <div>
           <h1>Begriffe-Memory</h1>
           <p className="leise">
-            Finde zu jedem Begriff die passende Erklärung. Nichts davon wird gespeichert. <HandbuchLink kapitel="lernspiele">Lernspiele</HandbuchLink>
+            Finde zu jedem Begriff die passende Erklärung. Nichts davon wird gespeichert.{' '}
+            <HandbuchLink kapitel="lernspiele">Lernspiele</HandbuchLink>
           </p>
         </div>
         <FeldWahl feld={feld} felder={d.felder} onWahl={setFeld} />
       </div>
       {d.paare.length < 2 ? (
-        <p className="hinweis">Hier gibt es zu wenige Begriffe für ein Memory. Wähl ein anderes Themenfeld.</p>
+        <p className="hinweis">
+          Hier gibt es zu wenige Begriffe für ein Memory. Wähl ein anderes Themenfeld.
+        </p>
       ) : (
         <>
           <p className="vault-marken">
@@ -176,7 +202,9 @@ export function BegriffeMemory() {
               {gefunden.length} von {d.paare.length} Paaren
             </span>
             <span className="pille grau">{zuege} Züge</span>
-            {d.zaehlt && !fertig && <span className="pille blau">Bringt einmal {d.tropfen} Tropfen fürs Regal</span>}
+            {d.zaehlt && !fertig && (
+              <span className="pille blau">Bringt einmal {d.tropfen} Tropfen fürs Regal</span>
+            )}
           </p>
           {fertig ? (
             <section className="hinweis gut spiel-fertig" role="status">
@@ -198,10 +226,23 @@ export function BegriffeMemory() {
               const weg = gefunden.includes(k.paar);
               const auf = weg || offen.includes(i);
               return (
-                <button key={i} type="button" className={`memory-karte${auf ? ' auf' : ''}${weg ? ' weg' : ''}`} onClick={() => dreh(i)} aria-disabled={weg} aria-label={auf ? `${k.art === 'begriff' ? 'Begriff' : 'Erklärung'}: ${k.text}` : `Verdeckte Karte ${i + 1}`}>
+                <button
+                  key={i}
+                  type="button"
+                  className={`memory-karte${auf ? ' auf' : ''}${weg ? ' weg' : ''}`}
+                  onClick={() => dreh(i)}
+                  aria-disabled={weg}
+                  aria-label={
+                    auf
+                      ? `${k.art === 'begriff' ? 'Begriff' : 'Erklärung'}: ${k.text}`
+                      : `Verdeckte Karte ${i + 1}`
+                  }
+                >
                   {auf ? (
                     <>
-                      <span className="memory-art">{k.art === 'begriff' ? 'Begriff' : 'Erklärung'}</span>
+                      <span className="memory-art">
+                        {k.art === 'begriff' ? 'Begriff' : 'Erklärung'}
+                      </span>
                       <span className={k.art === 'begriff' ? 'memory-begriff' : ''}>{k.text}</span>
                     </>
                   ) : (
@@ -257,7 +298,10 @@ export function ZeitSprint() {
     setFehler('');
     setPhase('start');
     setBest(leseBest(feld));
-    api<SprintDaten>('GET', `/api/lernen/spiele/sprint?feld=${encodeURIComponent(feld)}`).then(setD, (e: Error) => setFehler(e.message));
+    api<SprintDaten>('GET', `/api/lernen/spiele/sprint?feld=${encodeURIComponent(feld)}`).then(
+      setD,
+      (e: Error) => setFehler(e.message),
+    );
   }, [feld]);
   useEffect(() => () => window.clearInterval(uhr.current), []);
 
@@ -302,31 +346,50 @@ export function ZeitSprint() {
     if (ok) {
       setRichtig((n) => n + 1);
       stand.current.richtig++;
-    } else setFalsch((l) => (l.some((x) => x.begriff === frage.richtig) ? l : [...l, { begriff: frage.richtig, erklaerung: frage.erklaerung }]));
+    } else
+      setFalsch((l) =>
+        l.some((x) => x.begriff === frage.richtig)
+          ? l
+          : [...l, { begriff: frage.richtig, erklaerung: frage.erklaerung }],
+      );
     setRueck({ ok, text: ok ? 'Richtig!' : `Gesucht war: ${frage.richtig}` });
     setNr((n) => n + 1);
   };
 
   return (
     <>
-      <Pfad schritte={[{ zu: '/lernen', text: 'Lernen' }, { zu: '/lernen/vault', text: 'Game Vault' }]} />
+      <Pfad
+        schritte={[
+          { zu: '/lernen', text: 'Lernen' },
+          { zu: '/lernen/vault', text: 'Game Vault' },
+        ]}
+      />
       <div className="vault-kopf">
         <div>
           <h1>Zeit-Sprint</h1>
           <p className="leise">
-            {SEKUNDEN} Sekunden: Zu jeder Erklärung tippst du den passenden Begriff. Nur gegen dich selbst. <HandbuchLink kapitel="lernspiele">Lernspiele</HandbuchLink>
+            {SEKUNDEN} Sekunden: Zu jeder Erklärung tippst du den passenden Begriff. Nur gegen dich
+            selbst. <HandbuchLink kapitel="lernspiele">Lernspiele</HandbuchLink>
           </p>
         </div>
         {phase !== 'laeuft' && <FeldWahl feld={feld} felder={d.felder} onWahl={setFeld} />}
       </div>
       {zuWenig ? (
-        <p className="hinweis">Hier gibt es zu wenige Begriffe für einen Sprint. Wähl ein anderes Themenfeld.</p>
+        <p className="hinweis">
+          Hier gibt es zu wenige Begriffe für einen Sprint. Wähl ein anderes Themenfeld.
+        </p>
       ) : phase === 'start' ? (
         <section className="karte sprint">
           <p>
-            Deine beste Runde auf diesem Gerät: <strong>{best}</strong> richtig. Gespeichert wird im Portal nichts.
+            Deine beste Runde auf diesem Gerät: <strong>{best}</strong> richtig. Gespeichert wird im
+            Portal nichts.
           </p>
-          {d.zaehlt && <p className="leise klein">Die erste Runde mit mindestens einer richtigen Antwort bringt einmal {d.tropfen} Tropfen fürs Pflanzenregal.</p>}
+          {d.zaehlt && (
+            <p className="leise klein">
+              Die erste Runde mit mindestens einer richtigen Antwort bringt einmal {d.tropfen}{' '}
+              Tropfen fürs Pflanzenregal.
+            </p>
+          )}
           <p className="aktionen links">
             <button type="button" className="knopf" onClick={los}>
               Sprint starten
@@ -347,7 +410,12 @@ export function ZeitSprint() {
           <p className="sprint-frage">{frage.erklaerung}</p>
           <div className="sprint-optionen">
             {frage.optionen.map((o) => (
-              <button key={`${nr}-${o}`} type="button" className="knopf schlicht" onClick={() => waehle(o)}>
+              <button
+                key={`${nr}-${o}`}
+                type="button"
+                className="knopf schlicht"
+                onClick={() => waehle(o)}
+              >
                 {o}
               </button>
             ))}

@@ -28,7 +28,10 @@ function bildZeile(z: Zeile, fehler: (t: string, n?: number) => void): Bild | nu
   const alt = m[1].trim();
   const datei = m[2].trim();
   if (!BILD_DATEI.test(datei)) {
-    fehler(`Bild "${datei}": nur SVG-Dateien aus content/bilder/ (Name a–z, 0–9, -, Endung .svg)`, z.nr);
+    fehler(
+      `Bild "${datei}": nur SVG-Dateien aus content/bilder/ (Name a–z, 0–9, -, Endung .svg)`,
+      z.nr,
+    );
     return null;
   }
   if (!alt) {
@@ -151,10 +154,15 @@ export function frontmatter(raw: string): { data: Record<string, unknown>; conte
   return { data, content: text.slice(m[0].length) };
 }
 
-export function parseThemaMarkdown(raw: string, datei: string): { thema: ParsedThema; meldungen: Meldung[] } {
+export function parseThemaMarkdown(
+  raw: string,
+  datei: string,
+): { thema: ParsedThema; meldungen: Meldung[] } {
   const meldungen: Meldung[] = [];
-  const fehler = (text: string, zeile?: number) => meldungen.push({ level: 'fehler', datei, zeile, text });
-  const warnung = (text: string, zeile?: number) => meldungen.push({ level: 'warnung', datei, zeile, text });
+  const fehler = (text: string, zeile?: number) =>
+    meldungen.push({ level: 'fehler', datei, zeile, text });
+  const warnung = (text: string, zeile?: number) =>
+    meldungen.push({ level: 'warnung', datei, zeile, text });
 
   let fm: { data: Record<string, unknown>; content: string };
   try {
@@ -163,8 +171,13 @@ export function parseThemaMarkdown(raw: string, datei: string): { thema: ParsedT
     fehler(`Frontmatter nicht lesbar: ${(e as Error).message}`, 1);
     fm = { data: {}, content: raw };
   }
-  const offset = raw.length >= fm.content.length ? raw.slice(0, raw.length - fm.content.length).split('\n').length - 1 : 0;
-  const zeilen: Zeile[] = fm.content.split(/\r?\n/).map((text, i) => ({ text, nr: i + 1 + offset }));
+  const offset =
+    raw.length >= fm.content.length
+      ? raw.slice(0, raw.length - fm.content.length).split('\n').length - 1
+      : 0;
+  const zeilen: Zeile[] = fm.content
+    .split(/\r?\n/)
+    .map((text, i) => ({ text, nr: i + 1 + offset }));
 
   const titel = typeof fm.data.titel === 'string' ? fm.data.titel.trim() : '';
   if (!titel) fehler('Im Frontmatter fehlt "titel"', 1);
@@ -213,7 +226,8 @@ export function parseThemaMarkdown(raw: string, datei: string): { thema: ParsedT
           fehler(`Link "${m[1]}": nur Adressen mit https:// sind erlaubt`, p.nr);
           continue;
         }
-        if (!m[2].startsWith('https://')) warnung(`Link "${m[1]}" beginnt nicht mit https://`, p.nr);
+        if (!m[2].startsWith('https://'))
+          warnung(`Link "${m[1]}" beginnt nicht mit https://`, p.nr);
         thema.links.push({ titel: m[1], url: m[2], info: (m[3] || '').trim() });
       }
       continue;
@@ -261,7 +275,10 @@ function parseUnterthema(
 
   const { vorher, abschnitte } = zerlege(a.zeilen, '### ');
   if (absaetze(vorher).length) {
-    warnung(`Text vor dem ersten Unterabschnitt von "${titel}" wird nicht angezeigt`, vorher.find((z) => z.text.trim())?.nr);
+    warnung(
+      `Text vor dem ersten Unterabschnitt von "${titel}" wird nicht angezeigt`,
+      vorher.find((z) => z.text.trim())?.nr,
+    );
   }
 
   for (const s of abschnitte) {
@@ -291,7 +308,8 @@ function parseUnterthema(
       const text = absaetze(s.zeilen).join(' ');
       if (!text) fehler('Merksatz ist leer', s.nr);
       else {
-        if (text.length > MERKSATZ_MAX) warnung(`Merksatz ist sehr lang (${text.length} Zeichen)`, s.nr);
+        if (text.length > MERKSATZ_MAX)
+          warnung(`Merksatz ist sehr lang (${text.length} Zeichen)`, s.nr);
         u.merksatz = text;
       }
     } else if (name === 'Prüfungsfrage') {
@@ -313,7 +331,11 @@ function parseUnterthema(
       for (const z of s.zeilen) {
         if (!z.text.trim() || z.text.trim().startsWith('<!--')) continue;
         const b = bildZeile(z, fehler);
-        if (b === false) fehler('In einer Abbildung sind nur Bildzeilen erlaubt: "![Beschreibung](datei.svg)"', z.nr);
+        if (b === false)
+          fehler(
+            'In einer Abbildung sind nur Bildzeilen erlaubt: "![Beschreibung](datei.svg)"',
+            z.nr,
+          );
         else if (b) abb.bilder.push(b);
       }
       if (!abb.bilder.length) fehler(`Abbildung "${abb.titel}" enthält kein Bild`, s.nr);
@@ -337,7 +359,11 @@ function parseUnterthema(
   return u;
 }
 
-function parseTabelle(titel: string, s: Abschnitt, fehler: (t: string, z?: number) => void): Tabelle | null {
+function parseTabelle(
+  titel: string,
+  s: Abschnitt,
+  fehler: (t: string, z?: number) => void,
+): Tabelle | null {
   const zeilen = s.zeilen.filter((z) => z.text.trim().startsWith('|'));
   if (zeilen.length < 2) {
     fehler(`Tabelle "${titel}" hat keine Kopf- und Trennzeile`, s.nr);
@@ -346,14 +372,20 @@ function parseTabelle(titel: string, s: Abschnitt, fehler: (t: string, z?: numbe
   const kopf = tabellenZellen(zeilen[0].text);
   const trenner = tabellenZellen(zeilen[1].text);
   if (!trenner.every((c) => /^:?-{3,}:?$/.test(c))) {
-    fehler(`Tabelle "${titel}": zweite Zeile muss die Trennzeile (| --- | --- |) sein`, zeilen[1].nr);
+    fehler(
+      `Tabelle "${titel}": zweite Zeile muss die Trennzeile (| --- | --- |) sein`,
+      zeilen[1].nr,
+    );
     return null;
   }
   const out: string[][] = [];
   zeilen.slice(2).forEach((z, i) => {
     const zellen = tabellenZellen(z.text);
     if (zellen.length !== kopf.length) {
-      fehler(`Tabelle "${titel}": Zeile ${i + 1} hat ${zellen.length} statt ${kopf.length} Spalten`, z.nr);
+      fehler(
+        `Tabelle "${titel}": Zeile ${i + 1} hat ${zellen.length} statt ${kopf.length} Spalten`,
+        z.nr,
+      );
       return;
     }
     out.push(zellen);
@@ -369,7 +401,16 @@ function parseZusatz(
   fehler: (t: string, z?: number) => void,
   warnung: (t: string, z?: number) => void,
 ): Zusatz {
-  const z: Zusatz = { id, titel, typ: 'text', zu: [], intro: '', szenarien: [], absaetze: [], abschnitte: [] };
+  const z: Zusatz = {
+    id,
+    titel,
+    typ: 'text',
+    zu: [],
+    intro: '',
+    szenarien: [],
+    absaetze: [],
+    abschnitte: [],
+  };
   const { vorher, abschnitte } = zerlege(a.zeilen, '### ');
 
   let alt: 'vergleich' | 'checkliste' | null = null;
@@ -388,13 +429,23 @@ function parseZusatz(
         alt = typ[1];
         warnung(
           `Zusatz "${titel}": "typ: ${typ[1]}" ist veraltet – besser "typ: text" mit ` +
-            (typ[1] === 'vergleich' ? '"### Vergleich: …" und Karten als "#### …"' : '"### Checkliste: …"-Abschnitten'),
+            (typ[1] === 'vergleich'
+              ? '"### Vergleich: …" und Karten als "#### …"'
+              : '"### Checkliste: …"-Abschnitten'),
           l.nr,
         );
-      } else fehler(`Unbekannter Zusatz-Typ "${typ[1]}" (erlaubt: text, oder "ablauf: datei.json")`, l.nr);
+      } else
+        fehler(
+          `Unbekannter Zusatz-Typ "${typ[1]}" (erlaubt: text, oder "ablauf: datei.json")`,
+          l.nr,
+        );
     } else if (zu) {
-      for (const ref of zu[1].split(',').map((x) => x.trim()).filter(Boolean)) {
-        if (!/^([a-z0-9-]+\.)?[a-z0-9-]+$/.test(ref)) fehler(`"zu: ${ref}" ist keine gültige Unterthema-ID`, l.nr);
+      for (const ref of zu[1]
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean)) {
+        if (!/^([a-z0-9-]+\.)?[a-z0-9-]+$/.test(ref))
+          fehler(`"zu: ${ref}" ist keine gültige Unterthema-ID`, l.nr);
         else z.zu.push(ref);
       }
     } else {
@@ -406,26 +457,41 @@ function parseZusatz(
   z.absaetze = texte.slice(1);
 
   if (z.typ === 'ablauf') {
-    if (abschnitte.length) fehler(`Zusatz "${titel}": Unterabschnitte (###) sind beim Ablauf nicht erlaubt`, abschnitte[0].nr);
+    if (abschnitte.length)
+      fehler(
+        `Zusatz "${titel}": Unterabschnitte (###) sind beim Ablauf nicht erlaubt`,
+        abschnitte[0].nr,
+      );
     return z;
   }
 
   if (alt === 'vergleich') {
     // altes Format: jede ###-Überschrift ist eine Karte
     if (!abschnitte.length) fehler(`Zusatz "${titel}": Vergleich ohne Karten`, a.nr);
-    z.abschnitte.push({ ...leererAbschnitt('vergleich', ''), karten: abschnitte.map((k) => parseKarte(k, fehler)) });
+    z.abschnitte.push({
+      ...leererAbschnitt('vergleich', ''),
+      karten: abschnitte.map((k) => parseKarte(k, fehler)),
+    });
   } else if (alt === 'checkliste') {
     // altes Format: jede ###-Überschrift ist ein Bereich
-    for (const b of abschnitte) z.abschnitte.push(parseTextAbschnitt(b, fehler, 'checkliste', b.ueberschrift));
+    for (const b of abschnitte)
+      z.abschnitte.push(parseTextAbschnitt(b, fehler, 'checkliste', b.ueberschrift));
   } else {
     for (const b of abschnitte) {
       const vgl = /^Vergleich:\s*(.*)$/.exec(b.ueberschrift);
       const chk = /^Checkliste:\s*(.*)$/.exec(b.ueberschrift);
       if (vgl) {
         const teil = zerlege(b.zeilen, '#### ');
-        const abs = parseTextAbschnitt({ ...b, zeilen: teil.vorher }, fehler, 'vergleich', vgl[1].trim(), true);
+        const abs = parseTextAbschnitt(
+          { ...b, zeilen: teil.vorher },
+          fehler,
+          'vergleich',
+          vgl[1].trim(),
+          true,
+        );
         abs.karten = teil.abschnitte.map((k) => parseKarte(k, fehler));
-        if (!abs.karten.length) fehler(`Vergleich "${abs.titel}": keine Karten (#### Kartentitel)`, b.nr);
+        if (!abs.karten.length)
+          fehler(`Vergleich "${abs.titel}": keine Karten (#### Kartentitel)`, b.nr);
         z.abschnitte.push(abs);
       } else if (chk) {
         z.abschnitte.push(parseTextAbschnitt(b, fehler, 'checkliste', chk[1].trim()));
@@ -438,7 +504,16 @@ function parseZusatz(
 }
 
 function leererAbschnitt(art: TextAbschnitt['art'], titel: string): TextAbschnitt {
-  return { art, titel, absaetze: [], bilder: [], tabelle: null, punkte: [], schritte: [], karten: [] };
+  return {
+    art,
+    titel,
+    absaetze: [],
+    bilder: [],
+    tabelle: null,
+    punkte: [],
+    schritte: [],
+    karten: [],
+  };
 }
 
 /**
@@ -481,15 +556,31 @@ function parseTextAbschnitt(
     }
   }
   a.absaetze = absaetze(text);
-  if (tabelle.length) a.tabelle = parseTabelle(a.titel, { ueberschrift: a.titel, nr: b.nr, zeilen: tabelle }, fehler);
-  if (!leerErlaubt && !a.absaetze.length && !a.bilder.length && !a.tabelle && !a.punkte.length && !a.schritte.length) {
+  if (tabelle.length)
+    a.tabelle = parseTabelle(a.titel, { ueberschrift: a.titel, nr: b.nr, zeilen: tabelle }, fehler);
+  if (
+    !leerErlaubt &&
+    !a.absaetze.length &&
+    !a.bilder.length &&
+    !a.tabelle &&
+    !a.punkte.length &&
+    !a.schritte.length
+  ) {
     fehler(`Abschnitt "${a.titel}" ist leer`, b.nr);
   }
   return a;
 }
 
 function parseKarte(k: Abschnitt, fehler: (t: string, z?: number) => void): VergleichKarte {
-  const karte: VergleichKarte = { titel: k.ueberschrift, schema: '', bild: null, kurz: '', plus: '', minus: '', beispiel: '' };
+  const karte: VergleichKarte = {
+    titel: k.ueberschrift,
+    schema: '',
+    bild: null,
+    kurz: '',
+    plus: '',
+    minus: '',
+    beispiel: '',
+  };
   let imCode = false;
   const code: string[] = [];
   const rest: Zeile[] = [];
@@ -510,11 +601,19 @@ function parseKarte(k: Abschnitt, fehler: (t: string, z?: number) => void): Verg
     }
   }
   karte.schema = code.join('\n');
-  const felder: Record<string, 'kurz' | 'plus' | 'minus' | 'beispiel'> = { Kurz: 'kurz', Plus: 'plus', Minus: 'minus', Beispiel: 'beispiel' };
+  const felder: Record<string, 'kurz' | 'plus' | 'minus' | 'beispiel'> = {
+    Kurz: 'kurz',
+    Plus: 'plus',
+    Minus: 'minus',
+    Beispiel: 'beispiel',
+  };
   for (const p of listenpunkte(rest)) {
     const m = /^\*\*(Kurz|Plus|Minus|Beispiel):\*\*\s*(.*)$/.exec(p.text);
     if (!m) {
-      fehler(`Karte "${karte.titel}": Zeile nicht im Format "- **Kurz|Plus|Minus|Beispiel:** Text"`, p.nr);
+      fehler(
+        `Karte "${karte.titel}": Zeile nicht im Format "- **Kurz|Plus|Minus|Beispiel:** Text"`,
+        p.nr,
+      );
       continue;
     }
     karte[felder[m[1]]] = m[2].trim();

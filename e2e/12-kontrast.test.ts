@@ -15,12 +15,37 @@ before(async () => {
   g = await p.grunddaten();
   // getönte Karten, auf denen es am knappsten wird: Firmentermin, Prüfung, Einsatz, Lernpunkt („In Arbeit“ mit Notiz)
   const petra = await p.api().als(PETRA);
-  await petra.ruf('PUT', `/api/azubis/${g.anna}/profil`, { ausbildungsbeginn: inTagen(-400), berufId: g.beruf, ausbilderId: g.petra, urlaubstage: 30, planerFrei: true, pruefungen: [{ bezeichnung: 'Abschlussprüfung Teil 1', datum: inTagen(10) }] });
-  await petra.ruf('POST', '/api/stammdaten/firmentermine', { titel: 'Betriebsversammlung', von: inTagen(2) });
-  await petra.ruf('POST', `/api/azubis/${g.anna}/plan`, { art: 'einsatz', von: montagVon(inTagen(0)), bis: montagVon(inTagen(7)), titel: 'Lager und Versand', text: 'Wareneingang' });
-  await petra.ruf('POST', `/api/azubis/${g.anna}/plan`, { art: 'aufgabe', von: montagVon(inTagen(0)), bis: montagVon(inTagen(0)), titel: 'Inventurliste prüfen', text: '' });
+  await petra.ruf('PUT', `/api/azubis/${g.anna}/profil`, {
+    ausbildungsbeginn: inTagen(-400),
+    berufId: g.beruf,
+    ausbilderId: g.petra,
+    urlaubstage: 30,
+    planerFrei: true,
+    pruefungen: [{ bezeichnung: 'Abschlussprüfung Teil 1', datum: inTagen(10) }],
+  });
+  await petra.ruf('POST', '/api/stammdaten/firmentermine', {
+    titel: 'Betriebsversammlung',
+    von: inTagen(2),
+  });
+  await petra.ruf('POST', `/api/azubis/${g.anna}/plan`, {
+    art: 'einsatz',
+    von: montagVon(inTagen(0)),
+    bis: montagVon(inTagen(7)),
+    titel: 'Lager und Versand',
+    text: 'Wareneingang',
+  });
+  await petra.ruf('POST', `/api/azubis/${g.anna}/plan`, {
+    art: 'aufgabe',
+    von: montagVon(inTagen(0)),
+    bis: montagVon(inTagen(0)),
+    titel: 'Inventurliste prüfen',
+    text: '',
+  });
   const anna = await p.api().als(ANNA);
-  await anna.ruf('PATCH', '/api/lernen/unterthema/grundlagen.ablauf', { status: 'gelb', luecke: 'noch einmal üben' });
+  await anna.ruf('PATCH', '/api/lernen/unterthema/grundlagen.ablauf', {
+    status: 'gelb',
+    luecke: 'noch einmal üben',
+  });
 });
 after(() => p.stop());
 
@@ -43,25 +68,63 @@ const PRUEFE = `(() => {
 })()`;
 
 const seiten: Record<string, (x: Grunddaten) => string[]> = {
-  [ANNA]: () => ['/', '/berichtsheft', `/berichtsheft/${montagVon(inTagen(0))}`, '/urlaub', '/jahreskalender', '/lernen', '/lernen/grundlagen', '/planer', '/konto', '/handbuch'],
-  [PETRA]: (x) => ['/', '/azubis', `/azubis/${x.anna}`, `/azubis/${x.anna}/plan`, '/abzeichnen', '/urlaub', '/jahreskalender', '/verwaltung/stammdaten', '/verwaltung/stammdaten/abteilungen', '/verwaltung/stammdaten/berufe', '/verwaltung/stammdaten/schulen', '/verwaltung/stammdaten/firmentermine', '/verwaltung/stammdaten/lerninhalte', '/verwaltung/konten'],
-  [ADMIN.name]: () => ['/verwaltung/konten', '/verwaltung/meldungen', '/verwaltung/einrichtung', '/verwaltung/einrichtung/personalstelle', '/verwaltung/einrichtung/logo', '/verwaltung/einrichtung/azubis', '/verwaltung/einrichtung/teams'],
+  [ANNA]: () => [
+    '/',
+    '/berichtsheft',
+    `/berichtsheft/${montagVon(inTagen(0))}`,
+    '/urlaub',
+    '/jahreskalender',
+    '/lernen',
+    '/lernen/grundlagen',
+    '/planer',
+    '/konto',
+    '/handbuch',
+  ],
+  [PETRA]: (x) => [
+    '/',
+    '/azubis',
+    `/azubis/${x.anna}`,
+    `/azubis/${x.anna}/plan`,
+    '/abzeichnen',
+    '/urlaub',
+    '/jahreskalender',
+    '/verwaltung/stammdaten',
+    '/verwaltung/stammdaten/abteilungen',
+    '/verwaltung/stammdaten/berufe',
+    '/verwaltung/stammdaten/schulen',
+    '/verwaltung/stammdaten/firmentermine',
+    '/verwaltung/stammdaten/lerninhalte',
+    '/verwaltung/konten',
+  ],
+  [ADMIN.name]: () => [
+    '/verwaltung/konten',
+    '/verwaltung/meldungen',
+    '/verwaltung/einrichtung',
+    '/verwaltung/einrichtung/personalstelle',
+    '/verwaltung/einrichtung/logo',
+    '/verwaltung/einrichtung/azubis',
+    '/verwaltung/einrichtung/teams',
+  ],
 };
 
 for (const dunkel of [false, true]) {
   test(
     `Kontrast (${dunkel ? 'dunkel' : 'hell'}): Text erreicht 4,5 : 1 (große Schrift 3 : 1) auf allen Seiten`,
-    mitFoto(() => p, `kontrast-${dunkel ? 'dunkel' : 'hell'}`, async () => {
-      const maengel = new Set<string>();
-      for (const [wer, liste] of Object.entries(seiten)) {
-        const s = await p.seite(wer, { breite: 1280, hoehe: 900, dunkel });
-        for (const pfad of liste(g)) {
-          await oeffne(s, p.url, pfad);
-          for (const m of (await s.evaluate(PRUEFE)) as string[]) maengel.add(`${pfad}: ${m}`);
+    mitFoto(
+      () => p,
+      `kontrast-${dunkel ? 'dunkel' : 'hell'}`,
+      async () => {
+        const maengel = new Set<string>();
+        for (const [wer, liste] of Object.entries(seiten)) {
+          const s = await p.seite(wer, { breite: 1280, hoehe: 900, dunkel });
+          for (const pfad of liste(g)) {
+            await oeffne(s, p.url, pfad);
+            for (const m of (await s.evaluate(PRUEFE)) as string[]) maengel.add(`${pfad}: ${m}`);
+          }
+          await s.context().close();
         }
-        await s.context().close();
-      }
-      assert.deepEqual([...maengel], []);
-    }),
+        assert.deepEqual([...maengel], []);
+      },
+    ),
   );
 }

@@ -46,7 +46,9 @@ export function KalenderAbo({ konto }: { konto: Konto }) {
       await navigator.clipboard.writeText(url);
       melde('Link kopiert.');
     } catch {
-      setFehler('Kopieren hat nicht geklappt. Bitte den Link im Feld markieren und von Hand kopieren.');
+      setFehler(
+        'Kopieren hat nicht geklappt. Bitte den Link im Feld markieren und von Hand kopieren.',
+      );
     }
   };
 
@@ -67,7 +69,12 @@ export function KalenderAbo({ konto }: { konto: Konto }) {
 
       {abo && !abo.aktiv && (
         <div className="aktionen links">
-          <button type="button" className="knopf" disabled={laeuft} onClick={() => void tue('POST', 'Kalender-Link erstellt.')}>
+          <button
+            type="button"
+            className="knopf"
+            disabled={laeuft}
+            onClick={() => void tue('POST', 'Kalender-Link erstellt.')}
+          >
             Kalender-Link erstellen
           </button>
         </div>
@@ -103,14 +110,19 @@ export function KalenderAbo({ konto }: { konto: Konto }) {
             )}
           </div>
           <p className="hinweis">
-            <strong>Der Link ist wie ein Passwort.</strong> Wer ihn kennt, kann diese Termine lesen – ohne Anmeldung. Gib ihn nicht weiter. Ist er in falsche Hände geraten, erneuere ihn.
+            <strong>Der Link ist wie ein Passwort.</strong> Wer ihn kennt, kann diese Termine lesen
+            – ohne Anmeldung. Gib ihn nicht weiter. Ist er in falsche Hände geraten, erneuere ihn.
           </p>
           <p className="leise klein">
-            Erstellt am {zeit(abo.erstellt ?? null)} · {abo.letzterAbruf ? `zuletzt von einem Kalenderprogramm abgerufen am ${zeit(abo.letzterAbruf)}` : 'noch von keinem Kalenderprogramm abgerufen'}
+            Erstellt am {zeit(abo.erstellt ?? null)} ·{' '}
+            {abo.letzterAbruf
+              ? `zuletzt von einem Kalenderprogramm abgerufen am ${zeit(abo.letzterAbruf)}`
+              : 'noch von keinem Kalenderprogramm abgerufen'}
           </p>
 
           <p className="hilfe-zeile">
-            Änderungen am Plan kommen im Kalender mit Verzögerung an. <HandbuchLink kapitel="kalender">So trägst du den Link ein</HandbuchLink>
+            Änderungen am Plan kommen im Kalender mit Verzögerung an.{' '}
+            <HandbuchLink kapitel="kalender">So trägst du den Link ein</HandbuchLink>
           </p>
 
           <div className="aktionen links">
@@ -119,11 +131,13 @@ export function KalenderAbo({ konto }: { konto: Konto }) {
               className="knopf schlicht"
               disabled={laeuft}
               onClick={() =>
-                void rueckfrage('Kalender-Link erneuern?\n\nDer bisherige Link gilt dann sofort nicht mehr. Du musst den neuen Link in jedem Kalenderprogramm neu eintragen.', { ja: 'Link erneuern' }).then(
-                  (ja) => {
-                    if (ja) void tue('POST', 'Neuer Kalender-Link erstellt. Der alte gilt nicht mehr.');
-                  },
-                )
+                void rueckfrage(
+                  'Kalender-Link erneuern?\n\nDer bisherige Link gilt dann sofort nicht mehr. Du musst den neuen Link in jedem Kalenderprogramm neu eintragen.',
+                  { ja: 'Link erneuern' },
+                ).then((ja) => {
+                  if (ja)
+                    void tue('POST', 'Neuer Kalender-Link erstellt. Der alte gilt nicht mehr.');
+                })
               }
             >
               Link erneuern
@@ -133,11 +147,12 @@ export function KalenderAbo({ konto }: { konto: Konto }) {
               className="knopf schlicht gefahr"
               disabled={laeuft}
               onClick={() =>
-                void rueckfrage('Kalender-Abo beenden?\n\nDer Link gilt dann nicht mehr; abonnierte Kalender bekommen keine Termine mehr. Du kannst jederzeit einen neuen Link erstellen.', { ja: 'Abo beenden', gefahr: true }).then(
-                  (ja) => {
-                    if (ja) void tue('DELETE', 'Kalender-Abo beendet. Der Link gilt nicht mehr.');
-                  },
-                )
+                void rueckfrage(
+                  'Kalender-Abo beenden?\n\nDer Link gilt dann nicht mehr; abonnierte Kalender bekommen keine Termine mehr. Du kannst jederzeit einen neuen Link erstellen.',
+                  { ja: 'Abo beenden', gefahr: true },
+                ).then((ja) => {
+                  if (ja) void tue('DELETE', 'Kalender-Abo beendet. Der Link gilt nicht mehr.');
+                })
               }
             >
               Abo beenden

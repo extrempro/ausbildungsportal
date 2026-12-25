@@ -46,7 +46,14 @@ import { Fuehrung } from './fuehrung';
 import { Dialoge, melde, useFensterFokus } from './dialoge';
 import { halteFokusFrei, halteRueckmeldungSichtbar, halteTastaturFrei } from './fokusFrei';
 import { RueckmeldungFenster } from './fehler';
-import { LESESEITE, LesemodusEnde, setzeBreit, setzeLesemodus, useAnsicht, useBreitesFenster } from './ansicht';
+import {
+  LESESEITE,
+  LesemodusEnde,
+  setzeBreit,
+  setzeLesemodus,
+  useAnsicht,
+  useBreitesFenster,
+} from './ansicht';
 import { Rueckmeldungen } from './pages/Rueckmeldungen';
 import { Glocke } from './glocke';
 import { Meldungen } from './pages/Meldungen';
@@ -74,7 +81,9 @@ interface Punkt {
 type Menue = 'verwaltung' | 'planung' | 'ich' | 'mehr' | 'glocke' | null;
 
 function wendeThemeAn(theme: Theme): boolean {
-  const dunkel = theme === 'dark' || (theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const dunkel =
+    theme === 'dark' ||
+    (theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.classList.toggle('dark', dunkel);
   // Farbe der Browser- und Statusleiste (Android) passend zur Kopfzeile – die ist hell und dunkel Indigo (--c-kopf)
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#1e1b4b');
@@ -92,7 +101,13 @@ function wendeThemeAn(theme: Theme): boolean {
  * Wird etwas freigeschaltet, während das Portal offen ist (die Glocke meldet es und führt hierher), fragt die Seite
  * einmal nach, bevor sie „nicht gefunden“ sagt. Gibt es die Seite jetzt, zeigt die App sie von selbst.
  */
-function NichtGefunden({ start, nachfragen }: { start: string; nachfragen: (() => Promise<void>) | null }) {
+function NichtGefunden({
+  start,
+  nachfragen,
+}: {
+  start: string;
+  nachfragen: (() => Promise<void>) | null;
+}) {
   const [fertig, setFertig] = useState(nachfragen === null);
   useEffect(() => {
     if (!nachfragen) return;
@@ -146,7 +161,10 @@ export function App() {
   // Ausbilder und Beauftragte: Urlaubsanträge, bei denen sie selbst etwas tun müssen
   const [urlaubZuTun, setUrlaubZuTun] = useState(0);
   const ladeUrlaubZuTun = useCallback(() => {
-    api<{ zuTun: number }>('GET', '/api/urlaub').then((r) => setUrlaubZuTun(r.zuTun), () => {});
+    api<{ zuTun: number }>('GET', '/api/urlaub').then(
+      (r) => setUrlaubZuTun(r.zuTun),
+      () => {},
+    );
   }, []);
   // Ausbilder: offene Einsatzwünsche; Ausbilder und Beauftragte: fällige eigene Erinnerungen
   const [offeneEinsatzwuensche, setOffeneEinsatzwuensche] = useState(0);
@@ -184,7 +202,15 @@ export function App() {
   const kontoDa = useRef(false);
   const hole = useCallback(async (still: boolean) => {
     try {
-      const r = await api<{ konto: Konto; version: string; lernen?: boolean; vault?: boolean; anleitungen?: string | null; planer?: string | null; profilbild?: boolean }>('GET', '/api/ich');
+      const r = await api<{
+        konto: Konto;
+        version: string;
+        lernen?: boolean;
+        vault?: boolean;
+        anleitungen?: string | null;
+        planer?: string | null;
+        profilbild?: boolean;
+      }>('GET', '/api/ich');
       setKonto(r.konto);
       kontoDa.current = true;
       setAbgelaufen(false);
@@ -240,18 +266,39 @@ export function App() {
 
   useEffect(() => {
     if (konto?.rolle !== 'admin' || konto.passwortWechsel) return;
-    api<{ offen: number }>('GET', '/api/fehlermeldungen').then((r) => setOffeneMeldungen(r.offen), () => {});
-    api<{ offen: number }>('GET', '/api/lernpakete/einreichungen').then((r) => setOffeneEinreichungen(r.offen), () => {});
+    api<{ offen: number }>('GET', '/api/fehlermeldungen').then(
+      (r) => setOffeneMeldungen(r.offen),
+      () => {},
+    );
+    api<{ offen: number }>('GET', '/api/lernpakete/einreichungen').then(
+      (r) => setOffeneEinreichungen(r.offen),
+      () => {},
+    );
   }, [konto?.rolle, konto?.passwortWechsel, pfad]);
   useEffect(() => {
     if (!konto || konto.passwortWechsel || melden) return;
-    api<{ meldungen: unknown[]; neu: number }>('GET', '/api/meine-meldungen').then((r) => setMeine({ da: r.meldungen.length > 0, neu: r.neu }), () => {});
+    api<{ meldungen: unknown[]; neu: number }>('GET', '/api/meine-meldungen').then(
+      (r) => setMeine({ da: r.meldungen.length > 0, neu: r.neu }),
+      () => {},
+    );
   }, [konto, pfad, melden]);
   useEffect(() => {
     if (konto?.rolle === 'ausbilder' || konto?.rolle === 'beauftragter') ladeUrlaubZuTun();
-    if (konto?.rolle === 'ausbilder') api<{ offen: number }>('GET', '/api/rueckmeldungen').then((r) => setOffeneWuensche(r.offen), () => {});
-    if (konto?.rolle === 'ausbilder') api<{ offen: number }>('GET', '/api/wuensche').then((r) => setOffeneEinsatzwuensche(r.offen), () => {});
-    if (konto?.rolle === 'ausbilder' || konto?.rolle === 'beauftragter') api<{ faellig: number }>('GET', '/api/erinnerungen').then((r) => setFaelligeErinnerungen(r.faellig), () => {});
+    if (konto?.rolle === 'ausbilder')
+      api<{ offen: number }>('GET', '/api/rueckmeldungen').then(
+        (r) => setOffeneWuensche(r.offen),
+        () => {},
+      );
+    if (konto?.rolle === 'ausbilder')
+      api<{ offen: number }>('GET', '/api/wuensche').then(
+        (r) => setOffeneEinsatzwuensche(r.offen),
+        () => {},
+      );
+    if (konto?.rolle === 'ausbilder' || konto?.rolle === 'beauftragter')
+      api<{ faellig: number }>('GET', '/api/erinnerungen').then(
+        (r) => setFaelligeErinnerungen(r.faellig),
+        () => {},
+      );
   }, [konto?.rolle, pfad, ladeUrlaubZuTun]);
 
   // neue Version gleich bemerken, wenn man in die App zurückkehrt – am Handy liegt sie oft lange im Hintergrund
@@ -302,7 +349,11 @@ export function App() {
     if (!inhalt) return;
     const setze = () => {
       const h1 = inhalt.querySelector('h1');
-      const text = [...(h1?.childNodes ?? [])].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join('').trim();
+      const text = [...(h1?.childNodes ?? [])]
+        .filter((n) => n.nodeType === Node.TEXT_NODE)
+        .map((n) => n.textContent)
+        .join('')
+        .trim();
       document.title = text ? `${text} – Ausbildungsportal` : 'Ausbildungsportal';
     };
     setze();
@@ -323,7 +374,11 @@ export function App() {
   useEffect(() => {
     const leiste = document.querySelector('.leiste');
     if (!leiste) return;
-    const setze = () => document.documentElement.style.setProperty('--kopf', `${Math.round(leiste.getBoundingClientRect().height)}px`);
+    const setze = () =>
+      document.documentElement.style.setProperty(
+        '--kopf',
+        `${Math.round(leiste.getBoundingClientRect().height)}px`,
+      );
     setze();
     const beobachter = new ResizeObserver(setze);
     beobachter.observe(leiste);
@@ -331,7 +386,10 @@ export function App() {
   }, [konto?.id, konto?.passwortWechsel]);
 
   // Begleiter der Azubis: wartet, solange die Führung läuft oder angeboten wird (steht vor den frühen Rückgaben – Hooks brauchen eine feste Reihenfolge)
-  const begleiter = useBegleiter(konto?.rolle === 'azubi' && !konto.passwortWechsel, !fuehrung && !angebot);
+  const begleiter = useBegleiter(
+    konto?.rolle === 'azubi' && !konto.passwortWechsel,
+    !fuehrung && !angebot,
+  );
 
   if (konto === undefined) return <p className="mitte leise">Lädt …</p>;
   if (konto === null) {
@@ -367,7 +425,10 @@ export function App() {
     return (
       <main className="schmal">
         <h1>Passwort ändern</h1>
-        <p className="leise">Das Startpasswort gilt nur für die erste Anmeldung. Bitte jetzt ein eigenes Passwort vergeben.</p>
+        <p className="leise">
+          Das Startpasswort gilt nur für die erste Anmeldung. Bitte jetzt ein eigenes Passwort
+          vergeben.
+        </p>
         <div className="karte">
           <PasswortFormular onFertig={lade} />
         </div>
@@ -389,14 +450,28 @@ export function App() {
   const betreut = konto.rolle === 'ausbilder' || konto.rolle === 'beauftragter';
   const azubiId = /^\/azubis\/(\d{1,12})$/.exec(pfad)?.[1];
   // Berichtsheft: das eigene (/berichtsheft…) oder das eines betreuten Azubis (/azubis/12/berichtsheft…)
-  const heft = /^(?:\/azubis\/(\d{1,12}))?\/berichtsheft(?:\/(druck|\d{4}-\d{2}-\d{2}))?$/.exec(pfad);
-  const heftAzubi = heft ? (heft[1] ? (betreut ? Number(heft[1]) : null) : konto.rolle === 'azubi' ? konto.id : null) : null;
+  const heft = /^(?:\/azubis\/(\d{1,12}))?\/berichtsheft(?:\/(druck|\d{4}-\d{2}-\d{2}))?$/.exec(
+    pfad,
+  );
+  const heftAzubi = heft
+    ? heft[1]
+      ? betreut
+        ? Number(heft[1])
+        : null
+      : konto.rolle === 'azubi'
+        ? konto.id
+        : null
+    : null;
 
   // Plan eines betreuten Azubis; der eigene Plan des Azubis ist seine Startseite
   const plan = /^\/azubis\/(\d{1,12})\/plan$/.exec(pfad);
   const planAzubi = plan && betreut ? Number(plan[1]) : null;
   // alte Adressen
-  const ALT: Record<string, string> = { '/hilfe': '/handbuch', '/sammelplanung': '/planung/sammelplanung', '/verwaltung/vorlagen': '/planung/bausteine' };
+  const ALT: Record<string, string> = {
+    '/hilfe': '/handbuch',
+    '/sammelplanung': '/planung/sammelplanung',
+    '/verwaltung/vorlagen': '/planung/bausteine',
+  };
   if ((pfad === '/plan' && konto.rolle === 'azubi') || ALT[pfad]) {
     queueMicrotask(() => geheZu(ALT[pfad] ?? '/'));
     return null;
@@ -416,45 +491,102 @@ export function App() {
   const lernQuiz = /^\/lernen\/ueben\/quiz\/([a-z0-9-]{1,40}\.[a-z0-9-]{1,60})$/.exec(pfad)?.[1];
 
   let seite;
-  if (pfad === '/' && konto.rolle === 'azubi') seite = <PlanSeite key={konto.id} azubiId={konto.id} />;
+  if (pfad === '/' && konto.rolle === 'azubi')
+    seite = <PlanSeite key={konto.id} azubiId={konto.id} />;
   else if (pfad === '/' && konto.rolle !== 'admin') seite = <Start konto={konto} />;
-  else if (pfad === '/berichtsheft/einlesen' && konto.rolle === 'azubi') seite = <BerichteEinlesen key={konto.id} azubiId={konto.id} />;
-  else if (heft && heftAzubi !== null && heft[2] === 'druck') seite = <BerichteDruck key={heftAzubi} azubiId={heftAzubi} />;
-  else if (heft && heftAzubi !== null && heft[2]) seite = <BerichtSeite key={`${heftAzubi}-${heft[2]}`} azubiId={heftAzubi} montag={heft[2]} eigenes={!heft[1]} />;
+  else if (pfad === '/berichtsheft/einlesen' && konto.rolle === 'azubi')
+    seite = <BerichteEinlesen key={konto.id} azubiId={konto.id} />;
+  else if (heft && heftAzubi !== null && heft[2] === 'druck')
+    seite = <BerichteDruck key={heftAzubi} azubiId={heftAzubi} />;
+  else if (heft && heftAzubi !== null && heft[2])
+    seite = (
+      <BerichtSeite
+        key={`${heftAzubi}-${heft[2]}`}
+        azubiId={heftAzubi}
+        montag={heft[2]}
+        eigenes={!heft[1]}
+      />
+    );
   else if (heft && heftAzubi !== null) seite = <Berichtsheft key={heftAzubi} azubiId={heftAzubi} />;
   else if (plan && planAzubi !== null) seite = <PlanSeite key={planAzubi} azubiId={planAzubi} />;
-  else if (pfad === '/jahreskalender' && (betreut || konto.rolle === 'azubi')) seite = <Jahreskalender />;
-  else if (jahrAzubi && betreut) seite = <Jahreskalender key={jahrAzubi} azubiId={Number(jahrAzubi)} />;
-  else if (pfad === '/urlaub' && konto.rolle === 'azubi') seite = <UrlaubAzubi key={konto.id} azubiId={konto.id} />;
-  else if (pfad === '/urlaub' && betreut) seite = <UrlaubListe konto={konto} onGeaendert={ladeUrlaubZuTun} />;
-  else if (urlaubAzubi && betreut) seite = <UrlaubAzubi key={urlaubAzubi} azubiId={Number(urlaubAzubi)} />;
-  else if (zeitleisteAzubi && konto.rolle === 'ausbilder') seite = <Zeitleiste key={zeitleisteAzubi} azubiId={Number(zeitleisteAzubi)} />;
-  else if (pfad === '/einsatzwuensche' && konto.rolle === 'azubi') seite = <WuenscheAzubi key={konto.id} azubiId={konto.id} />;
-  else if (pfad === '/planung/einsatzwuensche' && konto.rolle === 'ausbilder') seite = <WuenscheListe onGeaendert={setOffeneEinsatzwuensche} />;
-  else if (pfad === '/erinnerungen' && betreut) seite = <Erinnerungen rolle={konto.rolle} onGeaendert={setFaelligeErinnerungen} />;
-  else if (pfad === '/planung/sammelplanung' && konto.rolle === 'ausbilder') seite = <Sammelplanung />;
-  else if (pfad === '/planung/schulbloecke' && konto.rolle === 'ausbilder') seite = <Schulbloecke />;
-  else if (pfad === '/planung/schulbloecke/einlesen' && konto.rolle === 'ausbilder') seite = <SchulplanEinlesen />;
+  else if (pfad === '/jahreskalender' && (betreut || konto.rolle === 'azubi'))
+    seite = <Jahreskalender />;
+  else if (jahrAzubi && betreut)
+    seite = <Jahreskalender key={jahrAzubi} azubiId={Number(jahrAzubi)} />;
+  else if (pfad === '/urlaub' && konto.rolle === 'azubi')
+    seite = <UrlaubAzubi key={konto.id} azubiId={konto.id} />;
+  else if (pfad === '/urlaub' && betreut)
+    seite = <UrlaubListe konto={konto} onGeaendert={ladeUrlaubZuTun} />;
+  else if (urlaubAzubi && betreut)
+    seite = <UrlaubAzubi key={urlaubAzubi} azubiId={Number(urlaubAzubi)} />;
+  else if (zeitleisteAzubi && konto.rolle === 'ausbilder')
+    seite = <Zeitleiste key={zeitleisteAzubi} azubiId={Number(zeitleisteAzubi)} />;
+  else if (pfad === '/einsatzwuensche' && konto.rolle === 'azubi')
+    seite = <WuenscheAzubi key={konto.id} azubiId={konto.id} />;
+  else if (pfad === '/planung/einsatzwuensche' && konto.rolle === 'ausbilder')
+    seite = <WuenscheListe onGeaendert={setOffeneEinsatzwuensche} />;
+  else if (pfad === '/erinnerungen' && betreut)
+    seite = <Erinnerungen rolle={konto.rolle} onGeaendert={setFaelligeErinnerungen} />;
+  else if (pfad === '/planung/sammelplanung' && konto.rolle === 'ausbilder')
+    seite = <Sammelplanung />;
+  else if (pfad === '/planung/schulbloecke' && konto.rolle === 'ausbilder')
+    seite = <Schulbloecke />;
+  else if (pfad === '/planung/schulbloecke/einlesen' && konto.rolle === 'ausbilder')
+    seite = <SchulplanEinlesen />;
   else if (pfad === '/planung/bausteine' && konto.rolle === 'ausbilder') seite = <Vorlagen />;
   else if (pfad === '/versionen') seite = <Versionen />;
-  else if (pfad === '/handbuch') seite = <Handbuch rolle={konto.rolle} onFuehrung={starteFuehrung} />;
-  else if (pfad === '/verwaltung/einrichtung' && konto.rolle === 'admin') seite = <Einrichtung logos={logos} onGeaendert={setLogos} />;
-  else if (konto.rolle === 'admin' && pfad.startsWith('/verwaltung/einrichtung/') && (EINRICHTUNG_ABSCHNITTE as readonly string[]).includes(pfad.slice(24))) seite = <Einrichtung abschnitt={pfad.slice(24) as EinrichtungAbschnitt} logos={logos} onGeaendert={setLogos} />;
+  else if (pfad === '/handbuch')
+    seite = <Handbuch rolle={konto.rolle} onFuehrung={starteFuehrung} />;
+  else if (pfad === '/verwaltung/einrichtung' && konto.rolle === 'admin')
+    seite = <Einrichtung logos={logos} onGeaendert={setLogos} />;
+  else if (
+    konto.rolle === 'admin' &&
+    pfad.startsWith('/verwaltung/einrichtung/') &&
+    (EINRICHTUNG_ABSCHNITTE as readonly string[]).includes(pfad.slice(24))
+  )
+    seite = (
+      <Einrichtung
+        abschnitt={pfad.slice(24) as EinrichtungAbschnitt}
+        logos={logos}
+        onGeaendert={setLogos}
+      />
+    );
   // alte Adresse (bis 0.99): Lesezeichen und Verweise landen beim Logo
-  else if (pfad === '/verwaltung/erscheinungsbild' && konto.rolle === 'admin') seite = <Einrichtung abschnitt="logo" logos={logos} onGeaendert={setLogos} />;
+  else if (pfad === '/verwaltung/erscheinungsbild' && konto.rolle === 'admin')
+    seite = <Einrichtung abschnitt="logo" logos={logos} onGeaendert={setLogos} />;
   else if (pfad === '/abzeichnen' && betreut) seite = <Abzeichnen />;
   else if (pfad === '/azubis' && betreut) seite = <Azubis ich={konto} />;
-  else if (azubiId && betreut) seite = <AzubiDetail key={azubiId} id={Number(azubiId)} ich={konto} />;
+  else if (azubiId && betreut)
+    seite = <AzubiDetail key={azubiId} id={Number(azubiId)} ich={konto} />;
   else if (pfad === '/verwaltung/stammdaten' && konto.rolle === 'ausbilder') seite = <Stammdaten />;
-  else if (konto.rolle === 'ausbilder' && pfad.startsWith('/verwaltung/stammdaten/') && (STAMMDATEN_ABSCHNITTE as readonly string[]).includes(pfad.slice(23))) seite = <Stammdaten abschnitt={pfad.slice(23) as StammdatenAbschnitt} />;
+  else if (
+    konto.rolle === 'ausbilder' &&
+    pfad.startsWith('/verwaltung/stammdaten/') &&
+    (STAMMDATEN_ABSCHNITTE as readonly string[]).includes(pfad.slice(23))
+  )
+    seite = <Stammdaten abschnitt={pfad.slice(23) as StammdatenAbschnitt} />;
   else if (pfad === '/verwaltung/konten' && verwaltet) seite = <Konten ich={konto} />;
   else if (pfad === '/verwaltung/protokoll' && konto.rolle === 'admin') seite = <Protokoll />;
-  else if (pfad === '/verwaltung/lerninhalte' && konto.rolle === 'admin') seite = <LernEinreichungen onGeaendert={setOffeneEinreichungen} />;
-  else if (pfad === '/verwaltung/meldungen' && konto.rolle === 'admin') seite = <Meldungen onGeaendert={setOffeneMeldungen} />;
-  else if (pfad === '/rueckmeldungen' && konto.rolle === 'ausbilder') seite = <Rueckmeldungen onGeaendert={setOffeneWuensche} />;
-  else if (pfad === '/lerninhalte' && betreut) seite = <LerninhalteListe ausbilder={konto.rolle === 'ausbilder'} />;
+  else if (pfad === '/verwaltung/lerninhalte' && konto.rolle === 'admin')
+    seite = <LernEinreichungen onGeaendert={setOffeneEinreichungen} />;
+  else if (pfad === '/verwaltung/meldungen' && konto.rolle === 'admin')
+    seite = <Meldungen onGeaendert={setOffeneMeldungen} />;
+  else if (pfad === '/rueckmeldungen' && konto.rolle === 'ausbilder')
+    seite = <Rueckmeldungen onGeaendert={setOffeneWuensche} />;
+  else if (pfad === '/lerninhalte' && betreut)
+    seite = <LerninhalteListe ausbilder={konto.rolle === 'ausbilder'} />;
   else if (lesePfad && betreut)
-    seite = <Leseansicht paket={lesePfad[1]}>{!lesePfad[2] ? <LerninhalteUebersicht /> : lesePfad[2] === 'kompendium' ? <LernKompendium /> : <LernThema key={lesePfad[2]} id={lesePfad[2]} />}</Leseansicht>;
+    seite = (
+      <Leseansicht paket={lesePfad[1]}>
+        {!lesePfad[2] ? (
+          <LerninhalteUebersicht />
+        ) : lesePfad[2] === 'kompendium' ? (
+          <LernKompendium />
+        ) : (
+          <LernThema key={lesePfad[2]} id={lesePfad[2]} />
+        )}
+      </Leseansicht>
+    );
   else if (pfad === '/planer' && planer) seite = <Planer />;
   // Paket für alle Berufe: jeder Azubi liest es – auch ohne eigenes Lernmodul
   else if (pfad === '/anleitungen' && anleitungen)
@@ -483,9 +615,22 @@ export function App() {
   else if (lernKarten && lernen) seite = <LernKarten key={lernKarten} feld={lernKarten} />;
   else if (lernQuiz && lernen) seite = <LernQuiz key={lernQuiz} id={lernQuiz} />;
   else if (lernThema && lernen) seite = <LernThema id={lernThema} />;
-  else if (pfad === '/meine-meldungen') seite = <MeineMeldungen onGeaendert={(neu) => setMeine({ da: true, neu })} />;
-  else if (pfad === '/konto') seite = <KontoSeite konto={konto} profilbild={profilbild} onGeaendert={lade} />;
-  else seite = <NichtGefunden key={pfad} start={start} nachfragen={konto.rolle === 'azubi' && /^\/(planer|lernen|anleitungen)(\/|$)/.test(pfad) ? () => hole(true) : null} />;
+  else if (pfad === '/meine-meldungen')
+    seite = <MeineMeldungen onGeaendert={(neu) => setMeine({ da: true, neu })} />;
+  else if (pfad === '/konto')
+    seite = <KontoSeite konto={konto} profilbild={profilbild} onGeaendert={lade} />;
+  else
+    seite = (
+      <NichtGefunden
+        key={pfad}
+        start={start}
+        nachfragen={
+          konto.rolle === 'azubi' && /^\/(planer|lernen|anleitungen)(\/|$)/.test(pfad)
+            ? () => hole(true)
+            : null
+        }
+      />
+    );
 
   // ---------- Navigation je Rolle ----------
   const haupt: Punkt[] =
@@ -493,44 +638,121 @@ export function App() {
       ? [
           { zu: '/verwaltung/konten', text: 'Konten', icon: 'konten' },
           { zu: '/verwaltung/protokoll', text: 'Protokoll', icon: 'protokoll' },
-          { zu: '/verwaltung/meldungen', text: 'Rückmeldungen', kurz: 'Meldungen', icon: 'ruf', zahl: offeneMeldungen },
-          { zu: '/verwaltung/lerninhalte', text: 'Lerninhalte', icon: 'lernen', zahl: offeneEinreichungen },
+          {
+            zu: '/verwaltung/meldungen',
+            text: 'Rückmeldungen',
+            kurz: 'Meldungen',
+            icon: 'ruf',
+            zahl: offeneMeldungen,
+          },
+          {
+            zu: '/verwaltung/lerninhalte',
+            text: 'Lerninhalte',
+            icon: 'lernen',
+            zahl: offeneEinreichungen,
+          },
           // selten gebraucht – am Handy unter „Mehr“
-          { zu: '/verwaltung/einrichtung', text: 'Einrichtung', icon: 'bild', mehr: true, aktivAb: '/verwaltung/einrichtung' },
+          {
+            zu: '/verwaltung/einrichtung',
+            text: 'Einrichtung',
+            icon: 'bild',
+            mehr: true,
+            aktivAb: '/verwaltung/einrichtung',
+          },
         ]
       : konto.rolle === 'azubi'
         ? [
             // die Startseite des Azubis ist sein Ausbildungsplan
-            { zu: '/', text: 'Ausbildungsplan', kurz: 'Plan', icon: 'plan', auch: '/einsatzwuensche' },
+            {
+              zu: '/',
+              text: 'Ausbildungsplan',
+              kurz: 'Plan',
+              icon: 'plan',
+              auch: '/einsatzwuensche',
+            },
             { zu: '/berichtsheft', text: 'Berichtsheft', icon: 'heft', aktivAb: '/berichtsheft' },
             // ohne eigenes Lernmodul führt „Lernen“ zu den Anleitungen für alle Berufe
-            ...(lernen ? [{ zu: '/lernen', text: 'Lernen', icon: 'lernen', aktivAb: '/lernen', auch: '/anleitungen' } as Punkt] : anleitungen ? [{ zu: '/anleitungen', text: 'Lernen', icon: 'lernen', aktivAb: '/anleitungen' } as Punkt] : []),
-            ...(planer ? [{ zu: '/planer', text: planer, icon: 'haken', mehr: true } as Punkt] : []),
+            ...(lernen
+              ? [
+                  {
+                    zu: '/lernen',
+                    text: 'Lernen',
+                    icon: 'lernen',
+                    aktivAb: '/lernen',
+                    auch: '/anleitungen',
+                  } as Punkt,
+                ]
+              : anleitungen
+                ? [
+                    {
+                      zu: '/anleitungen',
+                      text: 'Lernen',
+                      icon: 'lernen',
+                      aktivAb: '/anleitungen',
+                    } as Punkt,
+                  ]
+                : []),
+            ...(planer
+              ? [{ zu: '/planer', text: planer, icon: 'haken', mehr: true } as Punkt]
+              : []),
             { zu: '/urlaub', text: 'Urlaub', icon: 'urlaub' },
           ]
         : [
             { zu: '/', text: 'Start', icon: 'start' },
             { zu: '/azubis', text: 'Azubis', icon: 'azubis', aktivAb: '/azubis' },
             { zu: '/abzeichnen', text: 'Abzeichnen', icon: 'abzeichnen' },
-            { zu: '/jahreskalender', text: 'Jahreskalender', kurz: 'Jahr', icon: 'uebersicht', aktivAb: '/jahreskalender' },
+            {
+              zu: '/jahreskalender',
+              text: 'Jahreskalender',
+              kurz: 'Jahr',
+              icon: 'uebersicht',
+              aktivAb: '/jahreskalender',
+            },
             { zu: '/urlaub', text: 'Urlaub', icon: 'urlaub', mehr: true, zahl: urlaubZuTun },
             // Ausbilder finden die Erinnerungen unter „Planung“
-            ...(konto.rolle === 'beauftragter' ? [{ zu: '/erinnerungen', text: 'Erinnerungen', icon: 'glocke', mehr: true, zahl: faelligeErinnerungen } as Punkt] : []),
+            ...(konto.rolle === 'beauftragter'
+              ? [
+                  {
+                    zu: '/erinnerungen',
+                    text: 'Erinnerungen',
+                    icon: 'glocke',
+                    mehr: true,
+                    zahl: faelligeErinnerungen,
+                  } as Punkt,
+                ]
+              : []),
             // Ausbilder finden die Lerninhalte unter „Planung“ – ihre Hauptleiste ist sonst zu voll
-            ...(konto.rolle === 'beauftragter' ? [{ zu: '/lerninhalte', text: 'Lerninhalte', icon: 'lernen', aktivAb: '/lerninhalte', mehr: true } as Punkt] : []),
+            ...(konto.rolle === 'beauftragter'
+              ? [
+                  {
+                    zu: '/lerninhalte',
+                    text: 'Lerninhalte',
+                    icon: 'lernen',
+                    aktivAb: '/lerninhalte',
+                    mehr: true,
+                  } as Punkt,
+                ]
+              : []),
           ];
   const verwaltung: Punkt[] =
     konto.rolle === 'ausbilder'
       ? [
           { zu: '/verwaltung/konten', text: 'Konten', icon: 'konten' },
-          { zu: '/verwaltung/stammdaten', text: 'Stammdaten', icon: 'stammdaten', aktivAb: '/verwaltung/stammdaten' },
+          {
+            zu: '/verwaltung/stammdaten',
+            text: 'Stammdaten',
+            icon: 'stammdaten',
+            aktivAb: '/verwaltung/stammdaten',
+          },
           { zu: '/rueckmeldungen', text: 'Rückmeldungen', icon: 'ruf', zahl: offeneWuensche },
         ]
       : [];
   const persoenlich: Punkt[] = [
     { zu: '/konto', text: 'Konto', icon: 'konto' },
     // erst, wenn man selbst etwas gemeldet hat – die Zahl sind neue Antworten darauf
-    ...(meine.da || pfad === '/meine-meldungen' ? [{ zu: '/meine-meldungen', text: 'Meine Meldungen', icon: 'ruf', zahl: meine.neu } as Punkt] : []),
+    ...(meine.da || pfad === '/meine-meldungen'
+      ? [{ zu: '/meine-meldungen', text: 'Meine Meldungen', icon: 'ruf', zahl: meine.neu } as Punkt]
+      : []),
     { zu: '/handbuch', text: 'Handbuch', icon: 'hilfe' },
     { zu: '/versionen', text: 'Versionshinweise', icon: 'versionen' },
   ];
@@ -538,10 +760,20 @@ export function App() {
   const planung: Punkt[] =
     konto.rolle === 'ausbilder'
       ? [
-          { zu: '/planung/einsatzwuensche', text: 'Einsatzwünsche', icon: 'plan', zahl: offeneEinsatzwuensche },
+          {
+            zu: '/planung/einsatzwuensche',
+            text: 'Einsatzwünsche',
+            icon: 'plan',
+            zahl: offeneEinsatzwuensche,
+          },
           { zu: '/erinnerungen', text: 'Erinnerungen', icon: 'glocke', zahl: faelligeErinnerungen },
           { zu: '/planung/sammelplanung', text: 'Sammelplanung', icon: 'sammel' },
-          { zu: '/planung/schulbloecke', text: 'Schulblöcke', icon: 'schule', aktivAb: '/planung/schulbloecke' },
+          {
+            zu: '/planung/schulbloecke',
+            text: 'Schulblöcke',
+            icon: 'schule',
+            aktivAb: '/planung/schulbloecke',
+          },
           { zu: '/planung/bausteine', text: 'Planbausteine', icon: 'baustein' },
           { zu: '/lerninhalte', text: 'Lerninhalte', icon: 'lernen', aktivAb: '/lerninhalte' },
         ]
@@ -550,9 +782,13 @@ export function App() {
     { id: 'planung' as const, text: 'Planung', punkte: planung },
     { id: 'verwaltung' as const, text: 'Verwaltung', punkte: verwaltung },
   ].filter((g) => g.punkte.length > 0);
-  const inGruppe = (g: { punkte: Punkt[] }) => g.punkte.some((p) => p.zu === pfad || (!!p.aktivAb && pfad.startsWith(`${p.aktivAb}/`)));
+  const inGruppe = (g: { punkte: Punkt[] }) =>
+    g.punkte.some((p) => p.zu === pfad || (!!p.aktivAb && pfad.startsWith(`${p.aktivAb}/`)));
   const hauptMehr = haupt.filter((p) => p.mehr);
-  const inMehr = gruppen.some(inGruppe) || persoenlich.some((p) => p.zu === pfad) || hauptMehr.some((p) => p.zu === pfad || (!!p.aktivAb && pfad.startsWith(`${p.aktivAb}/`)));
+  const inMehr =
+    gruppen.some(inGruppe) ||
+    persoenlich.some((p) => p.zu === pfad) ||
+    hauptMehr.some((p) => p.zu === pfad || (!!p.aktivAb && pfad.startsWith(`${p.aktivAb}/`)));
   // die Kopfzeile ist immer dunkel: das Logo für dunklen Grund – gibt es nur das helle, steht es auf einem weißen Schild
   const logo = logos.logoDunkel ?? logos.logo;
   const logoAufHell = !logos.logoDunkel;
@@ -565,7 +801,8 @@ export function App() {
         {n}
       </span>
     );
-  const mehrZahl = summe(hauptMehr) + gruppen.reduce((n, g) => n + summe(g.punkte), 0) + summe(persoenlich);
+  const mehrZahl =
+    summe(hauptMehr) + gruppen.reduce((n, g) => n + summe(g.punkte), 0) + summe(persoenlich);
 
   const liste = (punkte: Punkt[]) =>
     punkte.map((p) => (
@@ -606,7 +843,11 @@ export function App() {
       )}
       {grossesFenster && (
         <li>
-          <button type="button" aria-pressed={ansicht.breit} onClick={() => setzeBreit(!ansicht.breit)}>
+          <button
+            type="button"
+            aria-pressed={ansicht.breit}
+            onClick={() => setzeBreit(!ansicht.breit)}
+          >
             <Icon name="breit" />
             {ansicht.breit ? 'Normale Breite' : 'Volle Breite'}
           </button>
@@ -637,7 +878,11 @@ export function App() {
           <Link zu={start} className="marke" aria-label="Ausbildungsportal – zur Startseite">
             {logo ? (
               <>
-                <img src={logo} alt="Logo des Betriebs" className={`logo${logoAufHell ? ' auf-hell' : ''}`} />
+                <img
+                  src={logo}
+                  alt="Logo des Betriebs"
+                  className={`logo${logoAufHell ? ' auf-hell' : ''}`}
+                />
                 <span className="marke-klein">Ausbildungsportal</span>
               </>
             ) : (
@@ -664,7 +909,13 @@ export function App() {
             ))}
             {gruppen.map((g) => (
               <div className="menue" key={g.id}>
-                <button type="button" className={`menue-knopf${inGruppe(g) ? ' aktiv' : ''}`} aria-expanded={menue === g.id} aria-controls={`menue-${g.id}`} onClick={() => schalte(g.id)}>
+                <button
+                  type="button"
+                  className={`menue-knopf${inGruppe(g) ? ' aktiv' : ''}`}
+                  aria-expanded={menue === g.id}
+                  aria-controls={`menue-${g.id}`}
+                  onClick={() => schalte(g.id)}
+                >
                   <span className="nav-symbol" aria-hidden="true">
                     <Icon name={g.id} groesse={20} />
                   </span>
@@ -684,42 +935,63 @@ export function App() {
           </nav>
           {/* rechts beieinander: Begleiter (am Handy), Rückmeldung, Glocke */}
           <div className="leiste-rechts">
-          {begleiter.kopf}
-          {/* Volle Breite auf jeder Seite an derselben Stelle – erst ab 1300 px, darunter gibt es nichts zu gewinnen */}
-          {grossesFenster && (
+            {begleiter.kopf}
+            {/* Volle Breite auf jeder Seite an derselben Stelle – erst ab 1300 px, darunter gibt es nichts zu gewinnen */}
+            {grossesFenster && (
+              <button
+                type="button"
+                className="menue-knopf rueck-knopf breite-knopf"
+                aria-pressed={ansicht.breit}
+                aria-label="Volle Breite"
+                title={
+                  ansicht.breit
+                    ? 'Volle Breite ist an – zurück zur normalen Breite'
+                    : 'Volle Breite: Inhalt über die ganze Fensterbreite'
+                }
+                onClick={() => setzeBreit(!ansicht.breit)}
+              >
+                <Icon name="breit" groesse={26} />
+              </button>
+            )}
             <button
               type="button"
-              className="menue-knopf rueck-knopf breite-knopf"
-              aria-pressed={ansicht.breit}
-              aria-label="Volle Breite"
-              title={ansicht.breit ? 'Volle Breite ist an – zurück zur normalen Breite' : 'Volle Breite: Inhalt über die ganze Fensterbreite'}
-              onClick={() => setzeBreit(!ansicht.breit)}
+              className="menue-knopf rueck-knopf"
+              aria-label="Rückmeldung geben"
+              title="Rückmeldung geben: Fehler, Idee oder Wunsch zu den Lerninhalten"
+              aria-haspopup="dialog"
+              onClick={() => {
+                setMenue(null);
+                setMelden(true);
+              }}
             >
-              <Icon name="breit" groesse={26} />
+              <Icon name="ruf" groesse={30} />
             </button>
-          )}
-          <button
-            type="button"
-            className="menue-knopf rueck-knopf"
-            aria-label="Rückmeldung geben"
-            title="Rückmeldung geben: Fehler, Idee oder Wunsch zu den Lerninhalten"
-            aria-haspopup="dialog"
-            onClick={() => {
-              setMenue(null);
-              setMelden(true);
-            }}
-          >
-            <Icon name="ruf" groesse={30} />
-          </button>
-          {konto.rolle !== 'admin' && <Glocke konto={konto} pfad={pfad} offen={menue === 'glocke'} onSchalte={() => schalte('glocke')} />}
+            {konto.rolle !== 'admin' && (
+              <Glocke
+                konto={konto}
+                pfad={pfad}
+                offen={menue === 'glocke'}
+                onSchalte={() => schalte('glocke')}
+              />
+            )}
           </div>
           <div className="menue ich">
-            <button type="button" className="menue-knopf" aria-expanded={menue === 'ich'} aria-controls="menue-ich" onClick={() => schalte('ich')}>
+            <button
+              type="button"
+              className="menue-knopf"
+              aria-expanded={menue === 'ich'}
+              aria-controls="menue-ich"
+              onClick={() => schalte('ich')}
+            >
               <Avatar name={konto.anzeigename} bild={konto.bild} />
               <span className="ich-name">
                 {konto.anzeigename}
                 {/* weiches Trennzeichen: in der Kopfzeile darf das lange Wort umbrechen (siehe .leiste .ich-name small) */}
-                <small>{konto.rolle === 'beauftragter' ? 'Ausbildungs\u00ADbeauftragte' : ROLLE_TEXT[konto.rolle]}</small>
+                <small>
+                  {konto.rolle === 'beauftragter'
+                    ? 'Ausbildungs\u00ADbeauftragte'
+                    : ROLLE_TEXT[konto.rolle]}
+                </small>
               </span>
               <span className="nur-vorleser">, Menü</span>
               {zahlKnopf(summe(persoenlich))}
@@ -738,9 +1010,13 @@ export function App() {
 
       <main id="inhalt" tabIndex={-1}>
         {angebot && !fuehrung && (
-          <aside className="hinweis fuehrung-angebot nicht-drucken" aria-label="Führung durch das Portal">
+          <aside
+            className="hinweis fuehrung-angebot nicht-drucken"
+            aria-label="Führung durch das Portal"
+          >
             <span>
-              <strong>Neu hier?</strong> Eine kurze Führung zeigt dir in einer Minute das Wichtigste.
+              <strong>Neu hier?</strong> Eine kurze Führung zeigt dir in einer Minute das
+              Wichtigste.
             </span>
             <span className="fuehrung-rechts">
               <button type="button" className="knopf klein" onClick={starteFuehrung}>
@@ -769,15 +1045,31 @@ export function App() {
           aria-label="Nach oben"
           title="Nach oben"
           onClick={() => {
-            window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+            window.scrollTo({
+              top: 0,
+              behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                ? 'auto'
+                : 'smooth',
+            });
             document.getElementById('inhalt')?.focus({ preventScroll: true });
           }}
         >
           <Icon name="oben" groesse={22} />
         </button>
       )}
-      {fuehrung && <Fuehrung rolle={konto.rolle} bereiche={[...(lernen ? ['lernen' as const] : anleitungen ? ['anleitungen' as const] : []), ...(planer ? ['planer' as const] : [])]} onEnde={beendeFuehrung} />}
-      {melden && <RueckmeldungFenster version={version} rolle={konto.rolle} onZu={schliesseMelden} />}
+      {fuehrung && (
+        <Fuehrung
+          rolle={konto.rolle}
+          bereiche={[
+            ...(lernen ? ['lernen' as const] : anleitungen ? ['anleitungen' as const] : []),
+            ...(planer ? ['planer' as const] : []),
+          ]}
+          onEnde={beendeFuehrung}
+        />
+      )}
+      {melden && (
+        <RueckmeldungFenster version={version} rolle={konto.rolle} onZu={schliesseMelden} />
+      )}
       <LesemodusEnde />
       <SitzungsWarnung />
       {abgemeldet && (
@@ -810,17 +1102,23 @@ export function App() {
         {haupt
           .filter((p) => !p.mehr)
           .map((p) => (
-          <Link key={p.zu} zu={p.zu} aktivAb={p.aktivAb} auch={p.auch}>
-            <Icon name={p.icon} groesse={22} />
-            <span>{p.kurz ?? p.text}</span>
-            {!!p.zahl && (
-              <span className="nav-zahl" aria-label={`${p.zahl} offen`}>
-                {p.zahl}
-              </span>
-            )}
-          </Link>
-        ))}
-        <button type="button" className={inMehr ? 'aktiv' : undefined} aria-expanded={menue === 'mehr'} aria-controls="menue-mehr" onClick={() => schalte('mehr')}>
+            <Link key={p.zu} zu={p.zu} aktivAb={p.aktivAb} auch={p.auch}>
+              <Icon name={p.icon} groesse={22} />
+              <span>{p.kurz ?? p.text}</span>
+              {!!p.zahl && (
+                <span className="nav-zahl" aria-label={`${p.zahl} offen`}>
+                  {p.zahl}
+                </span>
+              )}
+            </Link>
+          ))}
+        <button
+          type="button"
+          className={inMehr ? 'aktiv' : undefined}
+          aria-expanded={menue === 'mehr'}
+          aria-controls="menue-mehr"
+          onClick={() => schalte('mehr')}
+        >
           <Icon name="mehr" groesse={22} />
           <span>Mehr</span>
           {zahlKnopf(mehrZahl)}
@@ -828,33 +1126,38 @@ export function App() {
       </nav>
       {menue === 'mehr' && (
         <Bogen onZu={() => setMenue(null)}>
-            <div className="bogen-kopf">
-              <Avatar name={konto.anzeigename} bild={konto.bild} />
-              <span className="ich-name">
-                {konto.anzeigename}
-                <small>{ROLLE_TEXT[konto.rolle]}</small>
-              </span>
-              <button type="button" className="knopf schlicht symbol" aria-label="Menü schließen" onClick={() => setMenue(null)}>
-                <Icon name="zu" />
-              </button>
+          <div className="bogen-kopf">
+            <Avatar name={konto.anzeigename} bild={konto.bild} />
+            <span className="ich-name">
+              {konto.anzeigename}
+              <small>{ROLLE_TEXT[konto.rolle]}</small>
+            </span>
+            <button
+              type="button"
+              className="knopf schlicht symbol"
+              aria-label="Menü schließen"
+              onClick={() => setMenue(null)}
+            >
+              <Icon name="zu" />
+            </button>
+          </div>
+          {hauptMehr.length > 0 && (
+            <div>
+              <span className="ueberschrift-klein">Weitere Bereiche</span>
+              <ul className="bogen-liste">{liste(hauptMehr)}</ul>
             </div>
-            {hauptMehr.length > 0 && (
-              <div>
-                <span className="ueberschrift-klein">Weitere Bereiche</span>
-                <ul className="bogen-liste">{liste(hauptMehr)}</ul>
-              </div>
-            )}
-            {gruppen.map((g) => (
-              <div key={g.id}>
-                <span className="ueberschrift-klein">{g.text}</span>
-                <ul className="bogen-liste">{liste(g.punkte)}</ul>
-              </div>
-            ))}
-            <span className="ueberschrift-klein">Persönlich</span>
-            <ul className="bogen-liste">
-              {liste(persoenlich)}
-              {schalter}
-            </ul>
+          )}
+          {gruppen.map((g) => (
+            <div key={g.id}>
+              <span className="ueberschrift-klein">{g.text}</span>
+              <ul className="bogen-liste">{liste(g.punkte)}</ul>
+            </div>
+          ))}
+          <span className="ueberschrift-klein">Persönlich</span>
+          <ul className="bogen-liste">
+            {liste(persoenlich)}
+            {schalter}
+          </ul>
         </Bogen>
       )}
     </>
@@ -867,7 +1170,15 @@ function Bogen({ onZu, children }: { onZu: () => void; children: ReactNode }) {
   useFensterFokus(flaeche, onZu);
   return (
     <div className="bogen-hintergrund" onClick={onZu}>
-      <div ref={flaeche} id="menue-mehr" className="bogen" role="dialog" aria-modal="true" aria-label="Weitere Bereiche" onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={flaeche}
+        id="menue-mehr"
+        className="bogen"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Weitere Bereiche"
+        onClick={(e) => e.stopPropagation()}
+      >
         {children}
       </div>
     </div>

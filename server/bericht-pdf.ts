@@ -32,7 +32,11 @@ export interface HeftAngaben {
 const RAND = 48;
 const BREITE = A4.breite - 2 * RAND;
 const UNTEN = A4.hoehe - 56;
-const GRUND_TEXT: Record<string, string> = { urlaub: 'Urlaub', feiertag: 'Feiertag', abwesend: 'Abwesend' };
+const GRUND_TEXT: Record<string, string> = {
+  urlaub: 'Urlaub',
+  feiertag: 'Feiertag',
+  abwesend: 'Abwesend',
+};
 const ABSCHNITTE = [
   { schluessel: 'betrieb', titel: 'Betriebliche Tätigkeiten' },
   { schluessel: 'unterweisung', titel: 'Unterweisungen und Schulungen' },
@@ -41,9 +45,13 @@ const ABSCHNITTE = [
 /** Zeichenfläche, in der Unterschriften gespeichert sind (src/unterschrift.tsx) */
 const UNTERSCHRIFT = { breite: 600, hoehe: 200 };
 
-const datum = (iso: string) => (/^\d{4}-\d{2}-\d{2}/.test(iso) ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : '–');
+const datum = (iso: string) =>
+  /^\d{4}-\d{2}-\d{2}/.test(iso)
+    ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`
+    : '–';
 const stunden = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',');
-const woche = (b: BerichtFuerPdf) => `Woche ${b.kw}/${b.jahr} · ${b.montag.slice(8, 10)}.${b.montag.slice(5, 7)}.–${datum(b.sonntag)}`;
+const woche = (b: BerichtFuerPdf) =>
+  `Woche ${b.kw}/${b.jahr} · ${b.montag.slice(8, 10)}.${b.montag.slice(5, 7)}.–${datum(b.sonntag)}`;
 
 /** Das Berichtsheft als PDF: wahlweise ein Deckblatt, dann jeder Bericht auf einer eigenen Seite (lange Berichte laufen auf die nächste). */
 export function berichtsheftPdf(a: HeftAngaben): Buffer {
@@ -72,7 +80,14 @@ function* heftInSchritten(a: HeftAngaben): Generator<void, Buffer, void> {
   const erster = a.berichte[0];
   const letzter = a.berichte[a.berichte.length - 1];
   const zeitraum = erster ? `${datum(erster.montag)} bis ${datum(letzter.sonntag)}` : '';
-  const dok = new PdfDokument({ titel: a.berichte.length === 1 && !a.deckblatt ? `Ausbildungsnachweis ${a.azubi}, ${woche(erster)}` : `Berichtsheft ${a.azubi}${zeitraum ? `, ${zeitraum}` : ''}`, verfasser: a.azubi, erstellt: a.jetzt });
+  const dok = new PdfDokument({
+    titel:
+      a.berichte.length === 1 && !a.deckblatt
+        ? `Ausbildungsnachweis ${a.azubi}, ${woche(erster)}`
+        : `Berichtsheft ${a.azubi}${zeitraum ? `, ${zeitraum}` : ''}`,
+    verfasser: a.azubi,
+    erstellt: a.jetzt,
+  });
   const logo = a.logo ? dok.bild(a.logo) : null;
   const abgezeichnet = a.berichte.filter((b) => b.status === 'abgezeichnet').length;
 
@@ -92,10 +107,19 @@ function* heftInSchritten(a: HeftAngaben): Generator<void, Buffer, void> {
     if (erster.kopf.beruf) zeilen.push(['Ausbildungsberuf', erster.kopf.beruf]);
     if (erster.kopf.betrieb) zeilen.push(['Ausbildungsbetrieb', erster.kopf.betrieb]);
     if (letzter.kopf.ausbilder) zeilen.push(['Ausbilder/in', letzter.kopf.ausbilder]);
-    zeilen.push(['Zeitraum', `${zeitraum}${a.ausbildungsjahr ? ` (${a.ausbildungsjahr}. Ausbildungsjahr)` : ''}`]);
+    zeilen.push([
+      'Zeitraum',
+      `${zeitraum}${a.ausbildungsjahr ? ` (${a.ausbildungsjahr}. Ausbildungsjahr)` : ''}`,
+    ]);
     const offen = a.berichte.length - abgezeichnet;
-    const anzahl = a.berichte.length === 1 ? '1 Wochenbericht' : `${a.berichte.length} Wochenberichte`;
-    zeilen.push(['Inhalt', offen === 0 ? `${anzahl}, ${a.berichte.length === 1 ? 'abgezeichnet' : 'alle abgezeichnet'}` : `${anzahl}: ${abgezeichnet} abgezeichnet, ${offen} nicht abgezeichnet (als solche gekennzeichnet)`]);
+    const anzahl =
+      a.berichte.length === 1 ? '1 Wochenbericht' : `${a.berichte.length} Wochenberichte`;
+    zeilen.push([
+      'Inhalt',
+      offen === 0
+        ? `${anzahl}, ${a.berichte.length === 1 ? 'abgezeichnet' : 'alle abgezeichnet'}`
+        : `${anzahl}: ${abgezeichnet} abgezeichnet, ${offen} nicht abgezeichnet (als solche gekennzeichnet)`,
+    ]);
     const links = 110;
     const spalte = 135;
     for (const [name, wert] of zeilen) {
@@ -106,7 +130,11 @@ function* heftInSchritten(a: HeftAngaben): Generator<void, Buffer, void> {
       s.linie(links, y - 12, A4.breite - links, y - 12, { dicke: 0.4, farbe: [0.7, 0.72, 0.76] });
       y += 10;
     }
-    s.text(mitte, y + 20, `Erstellt am ${datum(a.jetzt.toISOString())} im Ausbildungsportal`, { groesse: 9, farbe: GRAU, mitte: true });
+    s.text(mitte, y + 20, `Erstellt am ${datum(a.jetzt.toISOString())} im Ausbildungsportal`, {
+      groesse: 9,
+      farbe: GRAU,
+      mitte: true,
+    });
   }
 
   for (const b of a.berichte) {
@@ -118,26 +146,59 @@ function* heftInSchritten(a: HeftAngaben): Generator<void, Buffer, void> {
   dok.seiten.forEach((s, i) => {
     if (a.deckblatt && i === 0) return;
     s.text(RAND, A4.hoehe - 30, `Berichtsheft ${a.azubi}`, { groesse: 8, farbe: GRAU });
-    s.text(A4.breite - RAND, A4.hoehe - 30, `Seite ${i + 1} von ${dok.seiten.length}`, { groesse: 8, farbe: GRAU, rechts: true });
+    s.text(A4.breite - RAND, A4.hoehe - 30, `Seite ${i + 1} von ${dok.seiten.length}`, {
+      groesse: 8,
+      farbe: GRAU,
+      rechts: true,
+    });
   });
   return dok.ausgabe();
 }
 
-const WOCHENTAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
-const ART_KURZ: Record<(typeof ABSCHNITTE)[number]['schluessel'], string> = { betrieb: 'Betrieb', unterweisung: 'Unterweisung', schule: 'Berufsschule' };
+const WOCHENTAGE = [
+  'Montag',
+  'Dienstag',
+  'Mittwoch',
+  'Donnerstag',
+  'Freitag',
+  'Samstag',
+  'Sonntag',
+];
+const ART_KURZ: Record<(typeof ABSCHNITTE)[number]['schluessel'], string> = {
+  betrieb: 'Betrieb',
+  unterweisung: 'Unterweisung',
+  schule: 'Berufsschule',
+};
 
 /** Tagesform: Montag bis Freitag immer, Samstag und Sonntag nur, wenn dort etwas steht. */
-function tageVon(b: BerichtFuerPdf): { tag: string; name: string; summe: number; zeilen: { text: string; stunden: number }[] }[] {
+function tageVon(
+  b: BerichtFuerPdf,
+): { tag: string; name: string; summe: number; zeilen: { text: string; stunden: number }[] }[] {
   const tage: ReturnType<typeof tageVon> = [];
   for (let i = 0; i < 7; i++) {
     const d = new Date(`${b.montag}T00:00:00Z`);
     d.setUTCDate(d.getUTCDate() + i);
     const tag = d.toISOString().slice(0, 10);
     const zeilen = [
-      ...ABSCHNITTE.flatMap((a) => b.inhalt[a.schluessel].filter((e) => e.tag === tag).map((e) => ({ text: `${ART_KURZ[a.schluessel]}: ${e.text}`, stunden: e.stunden }))),
-      ...b.inhalt.abwesenheit.filter((e) => e.tag === tag).map((e) => ({ text: `Abwesenheit: ${GRUND_TEXT[e.grund] ?? e.grund}${e.text ? ` (${e.text})` : ''}`, stunden: e.stunden })),
+      ...ABSCHNITTE.flatMap((a) =>
+        b.inhalt[a.schluessel]
+          .filter((e) => e.tag === tag)
+          .map((e) => ({ text: `${ART_KURZ[a.schluessel]}: ${e.text}`, stunden: e.stunden })),
+      ),
+      ...b.inhalt.abwesenheit
+        .filter((e) => e.tag === tag)
+        .map((e) => ({
+          text: `Abwesenheit: ${GRUND_TEXT[e.grund] ?? e.grund}${e.text ? ` (${e.text})` : ''}`,
+          stunden: e.stunden,
+        })),
     ];
-    if (i < 5 || zeilen.length > 0) tage.push({ tag, name: WOCHENTAGE[i], summe: zeilen.reduce((n, z) => n + z.stunden, 0), zeilen });
+    if (i < 5 || zeilen.length > 0)
+      tage.push({
+        tag,
+        name: WOCHENTAGE[i],
+        summe: zeilen.reduce((n, z) => n + z.stunden, 0),
+        zeilen,
+      });
   }
   return tage;
 }
@@ -147,7 +208,12 @@ function zeichneBericht(dok: PdfDokument, b: BerichtFuerPdf, logo: number | null
   let y = 0;
 
   /** Kopf einer Seite; auf Folgeseiten kürzer */
-  const vermerk = b.status === 'abgezeichnet' ? '' : b.status === 'eingereicht' ? 'NICHT ABGEZEICHNET' : 'ENTWURF';
+  const vermerk =
+    b.status === 'abgezeichnet'
+      ? ''
+      : b.status === 'eingereicht'
+        ? 'NICHT ABGEZEICHNET'
+        : 'ENTWURF';
   const kopf = (fortsetzung: boolean) => {
     // nicht abgezeichnete Berichte sind auf jeder Seite unübersehbar gekennzeichnet
     if (vermerk) s.wasserzeichen(vermerk, vermerk.length > 10 ? 50 : 84);
@@ -162,9 +228,15 @@ function zeichneBericht(dok: PdfDokument, b: BerichtFuerPdf, logo: number | null
       y += 12;
     }
     // ein Ausdruck vor dem Einreichen ist als solcher zu erkennen
-    if (!fortsetzung && (b.status === 'fehlt' || b.status === 'entwurf' || b.status === 'zurueck')) {
+    if (
+      !fortsetzung &&
+      (b.status === 'fehlt' || b.status === 'entwurf' || b.status === 'zurueck')
+    ) {
       y += 3;
-      s.text(RAND, y, 'Entwurf – noch nicht eingereicht und nicht unterschrieben', { groesse: 9, fett: true });
+      s.text(RAND, y, 'Entwurf – noch nicht eingereicht und nicht unterschrieben', {
+        groesse: 9,
+        fett: true,
+      });
       y += 12;
     } else if (!fortsetzung && b.status === 'eingereicht') {
       y += 3;
@@ -222,14 +294,21 @@ function zeichneBericht(dok: PdfDokument, b: BerichtFuerPdf, logo: number | null
     }
     titel('Abwesenheit');
     if (b.inhalt.abwesenheit.length === 0) leer();
-    for (const e of b.inhalt.abwesenheit) zeile(`${datum(e.tag)} · ${GRUND_TEXT[e.grund] ?? e.grund}${e.text ? ` (${e.text})` : ''}`, e.stunden);
+    for (const e of b.inhalt.abwesenheit)
+      zeile(
+        `${datum(e.tag)} · ${GRUND_TEXT[e.grund] ?? e.grund}${e.text ? ` (${e.text})` : ''}`,
+        e.stunden,
+      );
     y += 10;
   }
 
   platz(24);
   const summe = `Summe: ${stunden(b.summe.gesamt)} Stunden`;
   s.text(RAND, y, summe, { groesse: 11, fett: true });
-  s.text(RAND + textBreite(`${summe} `, 11, true), y, `(Soll ${stunden(b.soll)})`, { groesse: 11, farbe: GRAU });
+  s.text(RAND + textBreite(`${summe} `, 11, true), y, `(Soll ${stunden(b.soll)})`, {
+    groesse: 11,
+    farbe: GRAU,
+  });
   y += 26;
 
   // Unterschriften: zwei Felder nebeneinander, bleiben zusammen auf einer Seite
@@ -237,13 +316,17 @@ function zeichneBericht(dok: PdfDokument, b: BerichtFuerPdf, logo: number | null
   const feldBreite = (BREITE - 30) / 2;
   const felder = [
     { titel: 'Auszubildende/r', sig: b.signaturen.find((x) => x.art === 'azubi') },
-    { titel: 'Ausbilder/in bzw. Ausbildungsbeauftragte/r', sig: b.signaturen.find((x) => x.art === 'abzeichnung') },
+    {
+      titel: 'Ausbilder/in bzw. Ausbildungsbeauftragte/r',
+      sig: b.signaturen.find((x) => x.art === 'abzeichnung'),
+    },
   ];
   felder.forEach((f, i) => {
     const x = RAND + i * (feldBreite + 30);
     const feld = { x, y, breite: feldBreite, hoehe: 62 };
     // das Logo des Betriebs blass dahinter, wie ein Stempel
-    if (logo !== null) s.bild(logo, { x: x + 20, y: y + 4, breite: feldBreite - 40, hoehe: 54 }, 0.14);
+    if (logo !== null)
+      s.bild(logo, { x: x + 20, y: y + 4, breite: feldBreite - 40, hoehe: 54 }, 0.14);
     if (f.sig) s.strichzug(f.sig.pfad, UNTERSCHRIFT, feld, 1.1);
     s.linie(x, y + 64, x + feldBreite, y + 64, { dicke: 0.7 });
     if (f.sig) s.text(x, y + 77, `${f.sig.name}, ${datum(f.sig.zeit)}`, { groesse: 9 });

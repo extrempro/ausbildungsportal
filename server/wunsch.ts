@@ -48,24 +48,47 @@ export function wochenText(von: string, bis: string): string {
   const a = kalenderwoche(von);
   const b = kalenderwoche(bis);
   if (von === bis) return `KW ${a.kw}/${a.jahr}`;
-  return a.jahr === b.jahr ? `KW ${a.kw}–${b.kw}/${a.jahr}` : `KW ${a.kw}/${a.jahr}–KW ${b.kw}/${b.jahr}`;
+  return a.jahr === b.jahr
+    ? `KW ${a.kw}–${b.kw}/${a.jahr}`
+    : `KW ${a.kw}/${a.jahr}–KW ${b.kw}/${b.jahr}`;
 }
 
 function hole(db: DB, id: number): WunschZeile | undefined {
-  return Number.isInteger(id) ? (db.prepare('SELECT * FROM planungswunsch WHERE id = ?').get(id) as WunschZeile | undefined) : undefined;
+  return Number.isInteger(id)
+    ? (db.prepare('SELECT * FROM planungswunsch WHERE id = ?').get(id) as WunschZeile | undefined)
+    : undefined;
 }
 
 /** Was beim Entscheiden auffallen sollte: Überschneidungen mit Schulblöcken, Einsätzen und Urlaub. */
 function hinweise(db: DB, azubiId: number, von: string, bis: string): string[] {
   const liste: string[] = [];
   const eintraege = db
-    .prepare("SELECT art, titel, von, bis FROM plan_eintrag WHERE azubi_id = ? AND art IN ('schule', 'einsatz') AND von <= ? AND bis >= ? ORDER BY von")
-    .all(azubiId, bis, von) as unknown as { art: string; titel: string; von: string; bis: string }[];
-  for (const e of eintraege) liste.push(`Überschneidet sich mit ${e.art === 'schule' ? 'dem Schulblock' : 'dem Einsatz'} „${e.titel}“ (${wochenText(e.von, e.bis)}).`);
+    .prepare(
+      "SELECT art, titel, von, bis FROM plan_eintrag WHERE azubi_id = ? AND art IN ('schule', 'einsatz') AND von <= ? AND bis >= ? ORDER BY von",
+    )
+    .all(azubiId, bis, von) as unknown as {
+    art: string;
+    titel: string;
+    von: string;
+    bis: string;
+  }[];
+  for (const e of eintraege)
+    liste.push(
+      `Überschneidet sich mit ${e.art === 'schule' ? 'dem Schulblock' : 'dem Einsatz'} „${e.titel}“ (${wochenText(e.von, e.bis)}).`,
+    );
   const urlaub = db
-    .prepare("SELECT von, bis, status FROM urlaub_antrag WHERE azubi_id = ? AND status IN ('offen', 'genehmigt') AND von <= ? AND bis >= ? ORDER BY von")
-    .all(azubiId, plusTage(bis, 6), von) as unknown as { von: string; bis: string; status: string }[];
-  for (const u of urlaub) liste.push(`${u.status === 'genehmigt' ? 'Genehmigter' : 'Beantragter'} Urlaub vom ${datumText(u.von)} bis ${datumText(u.bis)}.`);
+    .prepare(
+      "SELECT von, bis, status FROM urlaub_antrag WHERE azubi_id = ? AND status IN ('offen', 'genehmigt') AND von <= ? AND bis >= ? ORDER BY von",
+    )
+    .all(azubiId, plusTage(bis, 6), von) as unknown as {
+    von: string;
+    bis: string;
+    status: string;
+  }[];
+  for (const u of urlaub)
+    liste.push(
+      `${u.status === 'genehmigt' ? 'Genehmigter' : 'Beantragter'} Urlaub vom ${datumText(u.von)} bis ${datumText(u.bis)}.`,
+    );
   return liste;
 }
 
@@ -105,35 +128,71 @@ function zeitraumAus(von: unknown, bis: unknown): { von: string; bis: string } {
   const a = montagVon(von);
   const b = montagVon(bisRoh);
   if (b < a) throw new Fehler(400, 'Das Ende liegt vor dem Beginn');
-  if (b > plusTage(a, 7 * (MAX_WOCHEN - 1))) throw new Fehler(400, `Ein Wunsch darf höchstens ${MAX_WOCHEN} Wochen umfassen`);
+  if (b > plusTage(a, 7 * (MAX_WOCHEN - 1)))
+    throw new Fehler(400, `Ein Wunsch darf höchstens ${MAX_WOCHEN} Wochen umfassen`);
   return { von: a, bis: b };
 }
 
 /** Der Zeitraum muss in der Ausbildungszeit liegen. */
-function pruefeAusbildungszeit(db: DB, azubiId: number, von: string, bis: string, du: boolean): void {
+function pruefeAusbildungszeit(
+  db: DB,
+  azubiId: number,
+  von: string,
+  bis: string,
+  du: boolean,
+): void {
   const dauer = dauerVon(db, leseProfil(db, azubiId));
-  if (!dauer) throw new Fehler(409, du ? 'In deinem Profil fehlt der Ausbildungsbeginn – bitte an deinen Ausbilder wenden' : 'Für diesen Azubi ist noch kein Ausbildungsbeginn eingetragen');
-  if (von < montagVon(dauer.beginn) || bis > montagVon(dauer.ende)) throw new Fehler(409, du ? 'Der Zeitraum liegt außerhalb deiner Ausbildungszeit' : 'Der Zeitraum liegt außerhalb der Ausbildungszeit');
+  if (!dauer)
+    throw new Fehler(
+      409,
+      du
+        ? 'In deinem Profil fehlt der Ausbildungsbeginn – bitte an deinen Ausbilder wenden'
+        : 'Für diesen Azubi ist noch kein Ausbildungsbeginn eingetragen',
+    );
+  if (von < montagVon(dauer.beginn) || bis > montagVon(dauer.ende))
+    throw new Fehler(
+      409,
+      du
+        ? 'Der Zeitraum liegt außerhalb deiner Ausbildungszeit'
+        : 'Der Zeitraum liegt außerhalb der Ausbildungszeit',
+    );
 }
 
 /** Wunsch für eine Aktion: Es gibt ihn nur für den Azubi selbst und für Ausbilder, die ihn sehen. */
 function wunschFuer(c: Ctx): WunschZeile {
   const z = hole(c.k.db, idAus(c.p.id));
-  const sieht = z && (c.b.id === z.azubi_id || (c.b.rolle === 'ausbilder' && darfAzubiSehen(c.k.db, c.b, z.azubi_id, heute(c.k.jetzt()))));
+  const sieht =
+    z &&
+    (c.b.id === z.azubi_id ||
+      (c.b.rolle === 'ausbilder' && darfAzubiSehen(c.k.db, c.b, z.azubi_id, heute(c.k.jetzt()))));
   if (!z || !sieht) throw new Fehler(404, 'Nicht gefunden');
   return z;
 }
 
 function melde(c: Ctx, z: WunschZeile, art: AktivitaetArt): void {
-  merkeAktivitaet(c.k.db, c.k.jetzt(), art, z.azubi_id, c.b, z.von, `${z.abteilung_name} (${wochenText(z.von, z.bis)})`);
+  merkeAktivitaet(
+    c.k.db,
+    c.k.jetzt(),
+    art,
+    z.azubi_id,
+    c.b,
+    z.von,
+    `${z.abteilung_name} (${wochenText(z.von, z.bis)})`,
+  );
 }
 
 /** Zahl der offenen Wünsche, über die dieses Ausbilder-Konto entscheiden kann – für die Zahl im Menü. */
 function offeneFuer(c: Ctx): WunschZeile[] {
   const { db } = c.k;
-  const ids = sichtbareAzubis(db, c.b, heute(c.k.jetzt())).filter((id) => darfAzubiVerwalten(db, c.b, id));
+  const ids = sichtbareAzubis(db, c.b, heute(c.k.jetzt())).filter((id) =>
+    darfAzubiVerwalten(db, c.b, id),
+  );
   if (ids.length === 0) return [];
-  return db.prepare(`SELECT * FROM planungswunsch WHERE status = 'offen' AND azubi_id IN (${ids.map(() => '?').join(',')}) ORDER BY von, id`).all(...ids) as unknown as WunschZeile[];
+  return db
+    .prepare(
+      `SELECT * FROM planungswunsch WHERE status = 'offen' AND azubi_id IN (${ids.map(() => '?').join(',')}) ORDER BY von, id`,
+    )
+    .all(...ids) as unknown as WunschZeile[];
 }
 
 export const WUNSCH_ROUTEN: Route[] = [
@@ -146,7 +205,11 @@ export const WUNSCH_ROUTEN: Route[] = [
       const { db } = c.k;
       const azubi = sichtbarerAzubi(c);
       const dauer = dauerVon(db, leseProfil(db, azubi.id));
-      const zeilen = db.prepare('SELECT * FROM planungswunsch WHERE azubi_id = ? ORDER BY erstellt DESC, id DESC LIMIT 200').all(azubi.id) as unknown as WunschZeile[];
+      const zeilen = db
+        .prepare(
+          'SELECT * FROM planungswunsch WHERE azubi_id = ? ORDER BY erstellt DESC, id DESC LIMIT 200',
+        )
+        .all(azubi.id) as unknown as WunschZeile[];
       return {
         status: 200,
         body: {
@@ -154,7 +217,9 @@ export const WUNSCH_ROUTEN: Route[] = [
           heute: heute(c.k.jetzt()),
           beginn: dauer?.beginn ?? null,
           ende: dauer?.ende ?? null,
-          abteilungen: db.prepare('SELECT id, name FROM abteilung ORDER BY name COLLATE NOCASE').all() as unknown as { id: number; name: string }[],
+          abteilungen: db
+            .prepare('SELECT id, name FROM abteilung ORDER BY name COLLATE NOCASE')
+            .all() as unknown as { id: number; name: string }[],
           wuensche: zeilen.map((z) => ansicht(c, z)),
         },
       };
@@ -172,13 +237,26 @@ export const WUNSCH_ROUTEN: Route[] = [
       const abteilung = abteilungAus(db, body.abteilungId);
       if (!abteilung) throw new Fehler(400, 'Bitte eine Abteilung wählen');
       const { von, bis } = zeitraumAus(body.von, body.bis);
-      if (plusTage(bis, 6) < heute(c.k.jetzt())) throw new Fehler(400, 'Der Zeitraum liegt in der Vergangenheit');
+      if (plusTage(bis, 6) < heute(c.k.jetzt()))
+        throw new Fehler(400, 'Der Zeitraum liegt in der Vergangenheit');
       pruefeAusbildungszeit(db, azubi.id, von, bis, true);
-      const offen = (db.prepare("SELECT COUNT(*) AS n FROM planungswunsch WHERE azubi_id = ? AND status = 'offen'").get(azubi.id) as { n: number }).n;
-      if (offen >= MAX_OFFEN) throw new Fehler(409, `Du hast schon ${MAX_OFFEN} offene Wünsche – warte bitte erst eine Entscheidung ab`);
+      const offen = (
+        db
+          .prepare(
+            "SELECT COUNT(*) AS n FROM planungswunsch WHERE azubi_id = ? AND status = 'offen'",
+          )
+          .get(azubi.id) as { n: number }
+      ).n;
+      if (offen >= MAX_OFFEN)
+        throw new Fehler(
+          409,
+          `Du hast schon ${MAX_OFFEN} offene Wünsche – warte bitte erst eine Entscheidung ab`,
+        );
       const grund = text(body.grund, 500, 'Der Grund', false);
       const r = db
-        .prepare('INSERT INTO planungswunsch (azubi_id, abteilung_id, abteilung_name, von, bis, grund, erstellt) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        .prepare(
+          'INSERT INTO planungswunsch (azubi_id, abteilung_id, abteilung_name, von, bis, grund, erstellt) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        )
         .run(azubi.id, abteilung.id, abteilung.name, von, bis, grund, c.k.jetzt().toISOString());
       const z = hole(db, Number(r.lastInsertRowid))!;
       melde(c, z, 'wunsch_neu');
@@ -195,7 +273,9 @@ export const WUNSCH_ROUTEN: Route[] = [
       const z = wunschFuer(c);
       if (z.azubi_id !== c.b.id) throw new Fehler(404, 'Nicht gefunden');
       if (z.status !== 'offen') throw new Fehler(409, 'Der Wunsch ist nicht mehr offen');
-      db.prepare("UPDATE planungswunsch SET status = 'zurueckgezogen', entschieden = ? WHERE id = ?").run(c.k.jetzt().toISOString(), z.id);
+      db.prepare(
+        "UPDATE planungswunsch SET status = 'zurueckgezogen', entschieden = ? WHERE id = ?",
+      ).run(c.k.jetzt().toISOString(), z.id);
       return { status: 200, body: { wunsch: ansicht(c, hole(db, z.id)!) } };
     },
   },
@@ -212,10 +292,19 @@ export const WUNSCH_ROUTEN: Route[] = [
       const offen = offeneFuer(c);
       const entschieden = ids.length
         ? (db
-            .prepare(`SELECT * FROM planungswunsch WHERE status != 'offen' AND entschieden >= ? AND azubi_id IN (${ids.map(() => '?').join(',')}) ORDER BY entschieden DESC LIMIT 100`)
+            .prepare(
+              `SELECT * FROM planungswunsch WHERE status != 'offen' AND entschieden >= ? AND azubi_id IN (${ids.map(() => '?').join(',')}) ORDER BY entschieden DESC LIMIT 100`,
+            )
             .all(plusTage(tag, -90), ...ids) as unknown as WunschZeile[])
         : [];
-      return { status: 200, body: { offen: offen.length, wuensche: offen.map((z) => ansicht(c, z)), entschieden: entschieden.map((z) => ansicht(c, z)) } };
+      return {
+        status: 200,
+        body: {
+          offen: offen.length,
+          wuensche: offen.map((z) => ansicht(c, z)),
+          entschieden: entschieden.map((z) => ansicht(c, z)),
+        },
+      };
     },
   },
 
@@ -227,26 +316,25 @@ export const WUNSCH_ROUTEN: Route[] = [
     h: (c) => {
       const { db } = c.k;
       const z = wunschFuer(c);
-      if (!darfAzubiVerwalten(db, c.b, z.azubi_id)) throw new Fehler(403, 'Entscheiden kann nur der zuständige Ausbilder');
+      if (!darfAzubiVerwalten(db, c.b, z.azubi_id))
+        throw new Fehler(403, 'Entscheiden kann nur der zuständige Ausbilder');
       if (z.status !== 'offen') throw new Fehler(409, 'Der Wunsch ist nicht mehr offen');
       const body = (c.a.body ?? {}) as Record<string, unknown>;
-      const { von, bis } = body.von === undefined && body.bis === undefined ? { von: z.von, bis: z.bis } : zeitraumAus(body.von, body.bis);
+      const { von, bis } =
+        body.von === undefined && body.bis === undefined
+          ? { von: z.von, bis: z.bis }
+          : zeitraumAus(body.von, body.bis);
       pruefeAusbildungszeit(db, z.azubi_id, von, bis, false);
-      if (z.abteilung_id === null) throw new Fehler(409, 'Die Abteilung gibt es nicht mehr – bitte den Wunsch ablehnen');
+      if (z.abteilung_id === null)
+        throw new Fehler(409, 'Die Abteilung gibt es nicht mehr – bitte den Wunsch ablehnen');
       const azubi = holeBenutzer(db, z.azubi_id)!;
       // der Grund bleibt beim Wunsch – den sehen nur Azubi und Ausbilder, den Plan auch die Beauftragten
       const e = eingabeAus(db, { art: 'einsatz', von, bis, abteilungId: z.abteilung_id });
       // legeEintragAn hat eine eigene Transaktion (Einsatz und automatische Zuweisungen)
       const { id } = legeEintragAn(c, azubi, e, false);
-      db.prepare("UPDATE planungswunsch SET status = 'genehmigt', von = ?, bis = ?, entschieden = ?, entschieden_von = ?, entschieden_name = ?, einsatz_id = ? WHERE id = ?").run(
-        von,
-        bis,
-        c.k.jetzt().toISOString(),
-        c.b.id,
-        c.b.anzeigename,
-        id,
-        z.id,
-      );
+      db.prepare(
+        "UPDATE planungswunsch SET status = 'genehmigt', von = ?, bis = ?, entschieden = ?, entschieden_von = ?, entschieden_name = ?, einsatz_id = ? WHERE id = ?",
+      ).run(von, bis, c.k.jetzt().toISOString(), c.b.id, c.b.anzeigename, id, z.id);
       const neu = hole(db, z.id)!;
       melde(c, neu, 'wunsch_genehmigt');
       return { status: 200, body: { wunsch: ansicht(c, neu) } };
@@ -260,16 +348,13 @@ export const WUNSCH_ROUTEN: Route[] = [
     h: (c) => {
       const { db } = c.k;
       const z = wunschFuer(c);
-      if (!darfAzubiVerwalten(db, c.b, z.azubi_id)) throw new Fehler(403, 'Entscheiden kann nur der zuständige Ausbilder');
+      if (!darfAzubiVerwalten(db, c.b, z.azubi_id))
+        throw new Fehler(403, 'Entscheiden kann nur der zuständige Ausbilder');
       if (z.status !== 'offen') throw new Fehler(409, 'Der Wunsch ist nicht mehr offen');
       const begruendung = text(koerper(c).begruendung, 500, 'Die Begründung');
-      db.prepare("UPDATE planungswunsch SET status = 'abgelehnt', entschieden = ?, entschieden_von = ?, entschieden_name = ?, begruendung = ? WHERE id = ?").run(
-        c.k.jetzt().toISOString(),
-        c.b.id,
-        c.b.anzeigename,
-        begruendung,
-        z.id,
-      );
+      db.prepare(
+        "UPDATE planungswunsch SET status = 'abgelehnt', entschieden = ?, entschieden_von = ?, entschieden_name = ?, begruendung = ? WHERE id = ?",
+      ).run(c.k.jetzt().toISOString(), c.b.id, c.b.anzeigename, begruendung, z.id);
       const neu = hole(db, z.id)!;
       melde(c, neu, 'wunsch_abgelehnt');
       return { status: 200, body: { wunsch: ansicht(c, neu) } };

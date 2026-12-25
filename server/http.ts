@@ -75,19 +75,34 @@ function cookiesAus(header: string | undefined): Record<string, string> {
 function clientIp(k: Kontext, req: IncomingMessage): string {
   if (k.cfg.trustProxy) {
     // der letzte Eintrag stammt vom eigenen Reverse Proxy; frühere kann der Client frei erfinden
-    const xff = String(req.headers['x-forwarded-for'] ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+    const xff = String(req.headers['x-forwarded-for'] ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
     if (xff.length) return xff[xff.length - 1];
   }
   return req.socket.remoteAddress ?? '';
 }
 
 /** Welche Art Körper die Anfrage hat und wie groß er sein darf – Dateien nur auf ihren Routen, sonst JSON bis 256 KB. */
-function koerperArt(req: IncomingMessage, pfad: string): { typ: string; upload: boolean; grenze: number } {
-  const typ = String(req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
-  const anhang = req.method === 'POST' && ANHANG_PFAD.test(pfad) && typ === 'application/octet-stream';
+function koerperArt(
+  req: IncomingMessage,
+  pfad: string,
+): { typ: string; upload: boolean; grenze: number } {
+  const typ = String(req.headers['content-type'] ?? '')
+    .split(';')[0]
+    .trim()
+    .toLowerCase();
+  const anhang =
+    req.method === 'POST' && ANHANG_PFAD.test(pfad) && typ === 'application/octet-stream';
   const pdf = req.method === 'POST' && PDF_PFAD.test(pfad) && typ === 'application/pdf';
-  const upload = anhang || pdf || (req.method === 'POST' && pfad === UPLOAD_PFAD && typ === 'application/zip');
-  return { typ, upload, grenze: anhang ? MAX_ANHANG_UPLOAD : pdf ? MAX_PDF_UPLOAD : upload ? MAX_UPLOAD : MAX_BODY };
+  const upload =
+    anhang || pdf || (req.method === 'POST' && pfad === UPLOAD_PFAD && typ === 'application/zip');
+  return {
+    typ,
+    upload,
+    grenze: anhang ? MAX_ANHANG_UPLOAD : pdf ? MAX_PDF_UPLOAD : upload ? MAX_UPLOAD : MAX_BODY,
+  };
 }
 
 async function leseBody(req: IncomingMessage, pfad: string): Promise<unknown> {
@@ -106,18 +121,40 @@ async function leseBody(req: IncomingMessage, pfad: string): Promise<unknown> {
   return JSON.parse(Buffer.concat(teile).toString('utf8'));
 }
 
-function sende(res: ServerResponse, status: number, header: Record<string, string | string[]>, body?: string | Buffer): void {
+function sende(
+  res: ServerResponse,
+  status: number,
+  header: Record<string, string | string[]>,
+  body?: string | Buffer,
+): void {
   // jede Antwort mit Inhalt nennt ihren Typ samt Zeichensatz (ASVS 5.0, 4.1.1) – auch kurze Fehlertexte außerhalb der API
   if (body !== undefined && !Object.keys(header).some((n) => n.toLowerCase() === 'content-type')) {
-    header = { ...header, 'Content-Type': typeof body === 'string' && body.startsWith('{') ? 'application/json; charset=utf-8' : 'text/plain; charset=utf-8' };
+    header = {
+      ...header,
+      'Content-Type':
+        typeof body === 'string' && body.startsWith('{')
+          ? 'application/json; charset=utf-8'
+          : 'text/plain; charset=utf-8',
+    };
   }
   res.writeHead(status, header);
   res.end(body);
 }
 
-async function api(k: Kontext, req: IncomingMessage, res: ServerResponse, url: URL, basis: Record<string, string>): Promise<void> {
+async function api(
+  k: Kontext,
+  req: IncomingMessage,
+  res: ServerResponse,
+  url: URL,
+  basis: Record<string, string>,
+): Promise<void> {
   // X-App-Version: Daran merkt eine noch geöffnete, ältere Oberfläche, dass der Server aktualisiert wurde
-  const kopf = { ...basis, 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8', 'X-App-Version': k.version };
+  const kopf = {
+    ...basis,
+    'Cache-Control': 'no-store',
+    'Content-Type': 'application/json; charset=utf-8',
+    'X-App-Version': k.version,
+  };
   // Große Körper (Dateien) nimmt der Server nur von angemeldeten Konten an und nie über die angekündigte Grenze hinaus –
   // sonst könnte jeder ohne Konto viele Megabyte in den Speicher legen, bevor die Anmeldung geprüft wird.
   const art = koerperArt(req, url.pathname);
@@ -125,20 +162,34 @@ async function api(k: Kontext, req: IncomingMessage, res: ServerResponse, url: U
     res.once('finish', () => req.destroy());
     sende(res, status, { ...kopf, Connection: 'close' }, JSON.stringify(fehler));
   };
-  if (Number(req.headers['content-length'] ?? 0) > art.grenze) return ablehnen(413, { fehler: 'Anfrage zu groß' });
+  if (Number(req.headers['content-length'] ?? 0) > art.grenze)
+    return ablehnen(413, { fehler: 'Anfrage zu groß' });
   if (art.upload) {
     const cookies = cookiesAus(req.headers.cookie);
-    if (!pruefeSitzung(k.db, cookies[cookieName(k.cfg, 'sitzung')] ?? cookies[cookieName(k.cfg, 'teams')], k.jetzt())) return ablehnen(401, { fehler: 'Nicht angemeldet', code: 'anmeldung' });
+    if (
+      !pruefeSitzung(
+        k.db,
+        cookies[cookieName(k.cfg, 'sitzung')] ?? cookies[cookieName(k.cfg, 'teams')],
+        k.jetzt(),
+      )
+    )
+      return ablehnen(401, { fehler: 'Nicht angemeldet', code: 'anmeldung' });
   }
   let body: unknown;
   try {
     body = await leseBody(req, url.pathname);
   } catch (e) {
     const zuGross = e instanceof Error && e.message === 'zu_gross';
-    return sende(res, zuGross ? 413 : 400, kopf, JSON.stringify({ fehler: zuGross ? 'Anfrage zu groß' : 'Anfrage muss gültiges JSON sein' }));
+    return sende(
+      res,
+      zuGross ? 413 : 400,
+      kopf,
+      JSON.stringify({ fehler: zuGross ? 'Anfrage zu groß' : 'Anfrage muss gültiges JSON sein' }),
+    );
   }
   const headers: Record<string, string | undefined> = {};
-  for (const [name, wert] of Object.entries(req.headers)) headers[name] = Array.isArray(wert) ? wert.join(', ') : wert;
+  for (const [name, wert] of Object.entries(req.headers))
+    headers[name] = Array.isArray(wert) ? wert.join(', ') : wert;
   const anfrage: Anfrage = {
     methode: req.method ?? 'GET',
     pfad: url.pathname,
@@ -152,28 +203,73 @@ async function api(k: Kontext, req: IncomingMessage, res: ServerResponse, url: U
   const extra: Record<string, string | string[]> = {};
   if (a.cookies?.length) extra['Set-Cookie'] = a.cookies;
   if (a.sitzungEnde) extra['X-Sitzung-Ende'] = a.sitzungEnde;
-  if (a.redirect) return sende(res, a.status, { ...basis, 'Cache-Control': 'no-store', Location: a.redirect, ...extra });
+  if (a.redirect)
+    return sende(res, a.status, {
+      ...basis,
+      'Cache-Control': 'no-store',
+      Location: a.redirect,
+      ...extra,
+    });
   if (a.text) {
-    return sende(res, a.status, { ...basis, 'Cache-Control': 'private, no-store', 'Content-Type': a.text.typ, ...(a.text.dateiname ? { 'Content-Disposition': `inline; filename="${a.text.dateiname}"` } : {}) }, a.text.inhalt);
-  }
-  if (a.bild) {
-    // Profilbilder dürfen kurz im Browser bleiben; Anhänge an Berichten nicht (ASVS 14.3.2)
-    return sende(res, a.status, { ...basis, 'Cache-Control': a.bild.vertraulich ? 'private, no-store' : 'private, max-age=3600', 'Content-Type': a.bild.typ, 'Content-Length': String(a.bild.inhalt.length), 'X-Content-Type-Options': 'nosniff' }, a.bild.inhalt);
-  }
-  if (a.datei) {
-    // Dateiname: einmal nur mit einfachen Zeichen (für alte Browser), einmal vollständig nach RFC 5987
-    const einfach = a.datei.dateiname.normalize('NFD').replace(/[^\x20-\x7e]/g, '').replace(/["\\]/g, '');
     return sende(
       res,
       a.status,
-      { ...basis, 'Cache-Control': 'private, no-store', 'Content-Type': a.datei.typ, 'Content-Length': String(a.datei.inhalt.length), 'Content-Disposition': `attachment; filename="${einfach}"; filename*=UTF-8''${encodeURIComponent(a.datei.dateiname)}`, ...extra },
+      {
+        ...basis,
+        'Cache-Control': 'private, no-store',
+        'Content-Type': a.text.typ,
+        ...(a.text.dateiname
+          ? { 'Content-Disposition': `inline; filename="${a.text.dateiname}"` }
+          : {}),
+      },
+      a.text.inhalt,
+    );
+  }
+  if (a.bild) {
+    // Profilbilder dürfen kurz im Browser bleiben; Anhänge an Berichten nicht (ASVS 14.3.2)
+    return sende(
+      res,
+      a.status,
+      {
+        ...basis,
+        'Cache-Control': a.bild.vertraulich ? 'private, no-store' : 'private, max-age=3600',
+        'Content-Type': a.bild.typ,
+        'Content-Length': String(a.bild.inhalt.length),
+        'X-Content-Type-Options': 'nosniff',
+      },
+      a.bild.inhalt,
+    );
+  }
+  if (a.datei) {
+    // Dateiname: einmal nur mit einfachen Zeichen (für alte Browser), einmal vollständig nach RFC 5987
+    const einfach = a.datei.dateiname
+      .normalize('NFD')
+      .replace(/[^\x20-\x7e]/g, '')
+      .replace(/["\\]/g, '');
+    return sende(
+      res,
+      a.status,
+      {
+        ...basis,
+        'Cache-Control': 'private, no-store',
+        'Content-Type': a.datei.typ,
+        'Content-Length': String(a.datei.inhalt.length),
+        'Content-Disposition': `attachment; filename="${einfach}"; filename*=UTF-8''${encodeURIComponent(a.datei.dateiname)}`,
+        ...extra,
+      },
       a.datei.inhalt,
     );
   }
   sende(res, a.status, { ...kopf, ...extra }, JSON.stringify(a.body ?? {}));
 }
 
-function datei(res: ServerResponse, methode: string, pfad: string, basis: Record<string, string>, cache: string): void {
+function datei(
+  res: ServerResponse,
+  methode: string,
+  pfad: string,
+  basis: Record<string, string>,
+  cache: string,
+): void {
   res.writeHead(200, {
     ...basis,
     'Content-Type': TYPEN[extname(pfad).toLowerCase()] ?? 'application/octet-stream',
@@ -197,9 +293,24 @@ export function erzeugeServer(k: Kontext, distDir: string): Server {
     // Reiter der Teams-App: eine eigene kleine Seite, die als einzige in Teams eingebettet werden darf
     if (url.pathname === '/teams/app' && (req.method === 'GET' || req.method === 'HEAD')) {
       // mit Anmeldung über Teams nur, wenn die Bibliothek von Microsoft mitgebaut ist (dist/teams/teams.js)
-      const r = teamsReiter(k, url.searchParams.get('ziel'), Boolean(teamsAktiv(k)) && existsSync(join(wurzel, 'teams', 'teams.js')), url.searchParams.has('abgemeldet'));
+      const r = teamsReiter(
+        k,
+        url.searchParams.get('ziel'),
+        Boolean(teamsAktiv(k)) && existsSync(join(wurzel, 'teams', 'teams.js')),
+        url.searchParams.has('abgemeldet'),
+      );
       const { 'X-Frame-Options': _ohne, ...ohneRahmenverbot } = basis;
-      return sende(res, 200, { ...ohneRahmenverbot, 'Content-Security-Policy': r.csp, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }, req.method === 'HEAD' ? undefined : r.html);
+      return sende(
+        res,
+        200,
+        {
+          ...ohneRahmenverbot,
+          'Content-Security-Policy': r.csp,
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-store',
+        },
+        req.method === 'HEAD' ? undefined : r.html,
+      );
     }
     // Messwerte für Zabbix/Prometheus – nur mit METRIKEN_TOKEN, sonst gibt es den Pfad nicht
     if (url.pathname === '/metrics') {
@@ -207,8 +318,18 @@ export function erzeugeServer(k: Kontext, distDir: string): Server {
       if (!token || req.method !== 'GET') return sende(res, 404, basis, 'Nicht gefunden');
       const gesendet = Buffer.from(String(req.headers.authorization ?? ''));
       const erwartet = Buffer.from(`Bearer ${token}`);
-      if (gesendet.length !== erwartet.length || !timingSafeEqual(gesendet, erwartet)) return sende(res, 401, { ...basis, 'WWW-Authenticate': 'Bearer' }, 'Nicht angemeldet');
-      return sende(res, 200, { ...basis, 'Content-Type': 'text/plain; version=0.0.4; charset=utf-8', 'Cache-Control': 'no-store' }, metriken(k));
+      if (gesendet.length !== erwartet.length || !timingSafeEqual(gesendet, erwartet))
+        return sende(res, 401, { ...basis, 'WWW-Authenticate': 'Bearer' }, 'Nicht angemeldet');
+      return sende(
+        res,
+        200,
+        {
+          ...basis,
+          'Content-Type': 'text/plain; version=0.0.4; charset=utf-8',
+          'Cache-Control': 'no-store',
+        },
+        metriken(k),
+      );
     }
     if (url.pathname.startsWith('/api/')) {
       api(k, req, res, url, basis).catch((e) => {
@@ -218,7 +339,8 @@ export function erzeugeServer(k: Kontext, distDir: string): Server {
       });
       return;
     }
-    if (req.method !== 'GET' && req.method !== 'HEAD') return sende(res, 405, basis, 'Methode nicht erlaubt');
+    if (req.method !== 'GET' && req.method !== 'HEAD')
+      return sende(res, 405, basis, 'Methode nicht erlaubt');
 
     let pfad: string;
     try {
@@ -228,16 +350,33 @@ export function erzeugeServer(k: Kontext, distDir: string): Server {
     }
     // nie aus dem dist-Ordner heraus
     const innerhalb = pfad === wurzel || pfad.startsWith(wurzel + sep);
-    if (innerhalb && pfad !== wurzel && existsSync(pfad) && statSync(pfad).isFile() && !pfad.endsWith('index.html')) {
+    if (
+      innerhalb &&
+      pfad !== wurzel &&
+      existsSync(pfad) &&
+      statSync(pfad).isFile() &&
+      !pfad.endsWith('index.html')
+    ) {
       // Dateien unter /assets tragen einen Hash im Namen und dürfen lange im Cache bleiben
-      return datei(res, req.method, pfad, basis, url.pathname.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache');
+      return datei(
+        res,
+        req.method,
+        pfad,
+        basis,
+        url.pathname.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache',
+      );
     }
     if (url.pathname.startsWith('/assets/')) return sende(res, 404, basis, 'Nicht gefunden');
     // Browser fragen von sich aus nach /favicon.ico – dafür gibt es nur das SVG
     if (url.pathname === '/favicon.ico') return sende(res, 404, basis, 'Nicht gefunden');
     const index = join(wurzel, 'index.html');
     if (!existsSync(index)) {
-      return sende(res, 503, { ...basis, 'Content-Type': 'text/plain; charset=utf-8' }, 'Die Oberfläche ist noch nicht gebaut: npm run build');
+      return sende(
+        res,
+        503,
+        { ...basis, 'Content-Type': 'text/plain; charset=utf-8' },
+        'Die Oberfläche ist noch nicht gebaut: npm run build',
+      );
     }
     // index.html nie cachen – sonst sieht der Browser nach einem Update die alte Version
     datei(res, req.method, index, basis, 'no-store');

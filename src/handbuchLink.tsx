@@ -8,7 +8,12 @@ import { Icon } from './icons';
  */
 export function HandbuchLink({ kapitel, children }: { kapitel: string; children: string }) {
   return (
-    <a className="handbuch-link" href={`/handbuch#kapitel-${kapitel}`} target="_blank" rel="noopener">
+    <a
+      className="handbuch-link"
+      href={`/handbuch#kapitel-${kapitel}`}
+      target="_blank"
+      rel="noopener"
+    >
       <Icon name="hilfe" groesse={18} />
       <span>
         Im Handbuch: {children}

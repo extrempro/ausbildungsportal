@@ -190,7 +190,9 @@ export async function ladeDatei(pfad: string): Promise<void> {
   }
   const angabe = r.headers.get('Content-Disposition') ?? '';
   const voll = /filename\*=UTF-8''([^;]+)/i.exec(angabe)?.[1];
-  const name = voll ? decodeURIComponent(voll) : (/filename="([^"]+)"/i.exec(angabe)?.[1] ?? 'download');
+  const name = voll
+    ? decodeURIComponent(voll)
+    : (/filename="([^"]+)"/i.exec(angabe)?.[1] ?? 'download');
   const url = URL.createObjectURL(await r.blob());
   const a = document.createElement('a');
   a.href = url;
@@ -207,9 +209,19 @@ export async function ladeDatei(pfad: string): Promise<void> {
  * Mit `fortschritt` geht der Upload über XMLHttpRequest – nur so meldet der Browser, wie viel schon gesendet ist
  * (`fetch` kann das beim Hochladen nicht). `abbruch` bricht den Upload ab; dann kommt ein ApiFehler mit dem Code „abgebrochen“.
  */
-export async function ladeHoch<T>(pfad: string, datei: Blob, typ: string, mehr: { fortschritt?: (anteil: number) => void; abbruch?: AbortSignal } = {}): Promise<T> {
+export async function ladeHoch<T>(
+  pfad: string,
+  datei: Blob,
+  typ: string,
+  mehr: { fortschritt?: (anteil: number) => void; abbruch?: AbortSignal } = {},
+): Promise<T> {
   const { fortschritt, abbruch } = mehr;
-  let r: { status: number; ok: boolean; headers: { get(name: string): string | null }; text: string };
+  let r: {
+    status: number;
+    ok: boolean;
+    headers: { get(name: string): string | null };
+    text: string;
+  };
   if (fortschritt) {
     r = await new Promise((fertig, fehlschlag) => {
       const x = new XMLHttpRequest();
@@ -219,7 +231,13 @@ export async function ladeHoch<T>(pfad: string, datei: Blob, typ: string, mehr: 
       x.upload.onprogress = (e) => {
         if (e.lengthComputable && e.total > 0) fortschritt(Math.min(1, e.loaded / e.total));
       };
-      x.onload = () => fertig({ status: x.status, ok: x.status >= 200 && x.status < 300, headers: { get: (n) => x.getResponseHeader(n) }, text: x.responseText });
+      x.onload = () =>
+        fertig({
+          status: x.status,
+          ok: x.status >= 200 && x.status < 300,
+          headers: { get: (n) => x.getResponseHeader(n) },
+          text: x.responseText,
+        });
       x.onerror = () => fehlschlag(new ApiFehler(0, 'Der Server ist nicht erreichbar'));
       x.onabort = () => fehlschlag(new ApiFehler(0, 'Hochladen abgebrochen', 'abgebrochen'));
       if (abbruch?.aborted) return x.abort();
@@ -229,11 +247,24 @@ export async function ladeHoch<T>(pfad: string, datei: Blob, typ: string, mehr: 
   } else {
     let antwort: Response;
     try {
-      antwort = await fetch(pfad, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': typ }, body: datei, signal: abbruch });
+      antwort = await fetch(pfad, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': typ },
+        body: datei,
+        signal: abbruch,
+      });
     } catch {
-      throw abbruch?.aborted ? new ApiFehler(0, 'Hochladen abgebrochen', 'abgebrochen') : new ApiFehler(0, 'Der Server ist nicht erreichbar');
+      throw abbruch?.aborted
+        ? new ApiFehler(0, 'Hochladen abgebrochen', 'abgebrochen')
+        : new ApiFehler(0, 'Der Server ist nicht erreichbar');
     }
-    r = { status: antwort.status, ok: antwort.ok, headers: antwort.headers, text: await antwort.text().catch(() => '') };
+    r = {
+      status: antwort.status,
+      ok: antwort.ok,
+      headers: antwort.headers,
+      text: await antwort.text().catch(() => ''),
+    };
   }
   pruefeVersion(r.headers.get('X-App-Version'));
   merkeSitzung(r);
@@ -245,7 +276,12 @@ export async function ladeHoch<T>(pfad: string, datei: Blob, typ: string, mehr: 
   }
   if (!r.ok) {
     if (r.status === 401 && daten.code === 'anmeldung') beiAbmeldung();
-    throw new ApiFehler(r.status, daten.fehler ?? (r.status === 413 ? 'Die Datei ist zu groß' : `Fehler ${r.status}`), daten.code, daten as Record<string, unknown>);
+    throw new ApiFehler(
+      r.status,
+      daten.fehler ?? (r.status === 413 ? 'Die Datei ist zu groß' : `Fehler ${r.status}`),
+      daten.code,
+      daten as Record<string, unknown>,
+    );
   }
   return daten as T;
 }
@@ -291,7 +327,14 @@ export interface Firmentermin {
 }
 
 export interface Stammdaten {
-  betrieb: { name: string; anschrift: string; bundesland: string; personalMail: string; personalAnrede: string; berichtForm: 'woche' | 'tag' };
+  betrieb: {
+    name: string;
+    anschrift: string;
+    bundesland: string;
+    personalMail: string;
+    personalAnrede: string;
+    berichtForm: 'woche' | 'tag';
+  };
   berufe: Beruf[];
   berufsschulen: Berufsschule[];
   /** Klassen an den Berufsschulen – an ihnen hängen die Schulblöcke */
@@ -300,7 +343,15 @@ export interface Stammdaten {
   bundeslaender: { kuerzel: string; name: string }[];
   ausbilder: { id: number; anzeigename: string }[];
   /** Inhaltspakete, die sich an einem Beruf als Lernmodul einschalten lassen */
-  lernpakete: { id: string; titel: string; stand: string; themenfelder: number; unterthemen: number; fehler: number; meldungen: string[] }[];
+  lernpakete: {
+    id: string;
+    titel: string;
+    stand: string;
+    themenfelder: number;
+    unterthemen: number;
+    fehler: number;
+    meldungen: string[];
+  }[];
   /** Lernmodul, das alle Azubis unter „Lernen“ zum Lesen sehen – null = keins */
   lernAllgemein: string | null;
 }
@@ -401,14 +452,21 @@ export function datum(iso: string | null | undefined): string {
   return `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
 }
 
-export function berufName(b: Pick<Beruf, 'bezeichnung' | 'fachrichtung'> | null | undefined): string {
+export function berufName(
+  b: Pick<Beruf, 'bezeichnung' | 'fachrichtung'> | null | undefined,
+): string {
   return b ? [b.bezeichnung, b.fachrichtung].filter(Boolean).join(' – ') : '';
 }
 
 /** Kurztext zum Stand der Ausbildung, z. B. „2. Ausbildungsjahr · bis 31.07.2028“. */
-export function standText(s: Pick<Stand, 'phase' | 'ausbildungsjahr' | 'beginn' | 'ende' | 'tage'>): string {
+export function standText(
+  s: Pick<Stand, 'phase' | 'ausbildungsjahr' | 'beginn' | 'ende' | 'tage'>,
+): string {
   if (s.phase === 'offen') return 'Ausbildungsbeginn noch nicht eingetragen';
-  if (s.phase === 'vor') return s.tage != null ? `beginnt in ${s.tage} Tagen (${datum(s.beginn)})` : `beginnt am ${datum(s.beginn)}`;
+  if (s.phase === 'vor')
+    return s.tage != null
+      ? `beginnt in ${s.tage} Tagen (${datum(s.beginn)})`
+      : `beginnt am ${datum(s.beginn)}`;
   if (s.phase === 'beendet') return `beendet am ${datum(s.ende)}`;
   return `${s.ausbildungsjahr}. Ausbildungsjahr · bis ${datum(s.ende)}`;
 }
@@ -462,7 +520,13 @@ export interface Bericht {
   status: BerichtStatus;
   inhalt: BerichtInhalt;
   anhaenge: BerichtAnhang[];
-  summe: { betrieb: number; unterweisung: number; schule: number; abwesenheit: number; gesamt: number };
+  summe: {
+    betrieb: number;
+    unterweisung: number;
+    schule: number;
+    abwesenheit: number;
+    gesamt: number;
+  };
   soll: number;
   /** Tagesform: Samstag und Sonntag vom Ausbilder im Profil freigeschaltet */
   wochenende: boolean;
@@ -470,14 +534,27 @@ export interface Bericht {
   plan: { art: PlanArt; titel: string }[];
   eingereichtAm: string | null;
   abgezeichnetAm: string | null;
-  signaturen: { art: 'azubi' | 'abzeichnung'; name: string; rolle: Rolle; pfad: string; zeit: string }[];
+  signaturen: {
+    art: 'azubi' | 'abzeichnung';
+    name: string;
+    rolle: Rolle;
+    pfad: string;
+    zeit: string;
+  }[];
   verlauf: { zeit: string; aktion: string; name: string; rolle: Rolle; kommentar: string }[];
   kopf: { azubi: string; beruf: string; betrieb: string; ausbilder: string };
   /** eine kommende Woche: schon schreiben, einreichen erst ab ihrem Montag */
   kommend: boolean;
   /** vorherige und nächste Woche zum Blättern (innerhalb der Ausbildung, höchstens eine Woche im Voraus) */
   nachbarn: { vorher: BerichtNachbar | null; nachher: BerichtNachbar | null };
-  rechte: { schreiben: boolean; einreichen: boolean; zurueckziehen: boolean; loeschen: boolean; abzeichnen: boolean; oeffnen: boolean };
+  rechte: {
+    schreiben: boolean;
+    einreichen: boolean;
+    zurueckziehen: boolean;
+    loeschen: boolean;
+    abzeichnen: boolean;
+    oeffnen: boolean;
+  };
 }
 
 export interface BerichtNachbar {
@@ -540,7 +617,11 @@ export const STATUS_FARBE: Record<BerichtStatus, string> = {
   abgezeichnet: 'gruen',
 };
 
-export const GRUND_TEXT: Record<Grund, string> = { urlaub: 'Urlaub', feiertag: 'Feiertag', abwesend: 'Abwesend' };
+export const GRUND_TEXT: Record<Grund, string> = {
+  urlaub: 'Urlaub',
+  feiertag: 'Feiertag',
+  abwesend: 'Abwesend',
+};
 
 /** Stunden mit Komma: 7,5 statt 7.5 */
 export function h(n: number): string {
@@ -562,8 +643,20 @@ export function berichtsheftPfad(azubiId: number, eigenes: boolean): string {
 export type PlanArt = 'schule' | 'einsatz' | 'aufgabe' | 'notiz' | 'termin';
 /** was Ausbilder planen (Bausteine, Sammelplanung); Termine tragen nur Azubis selbst ein – und nur sie sehen sie */
 export const PLAN_ARTEN: PlanArt[] = ['schule', 'einsatz', 'aufgabe', 'notiz'];
-export const ART_TEXT: Record<PlanArt, string> = { schule: 'Berufsschule', einsatz: 'Einsatz', aufgabe: 'Aufgabe', notiz: 'Notiz', termin: 'Termin' };
-export const ART_FARBE: Record<PlanArt, string> = { schule: 'violett', einsatz: 'gruen', aufgabe: 'gelb', notiz: 'grau', termin: 'blau' };
+export const ART_TEXT: Record<PlanArt, string> = {
+  schule: 'Berufsschule',
+  einsatz: 'Einsatz',
+  aufgabe: 'Aufgabe',
+  notiz: 'Notiz',
+  termin: 'Termin',
+};
+export const ART_FARBE: Record<PlanArt, string> = {
+  schule: 'violett',
+  einsatz: 'gruen',
+  aufgabe: 'gelb',
+  notiz: 'grau',
+  termin: 'blau',
+};
 
 export interface Unteraufgabe {
   text: string;
@@ -646,7 +739,6 @@ export interface Planvorlage {
   eintraege: VorlageEintrag[];
 }
 
-
 export interface Versionshinweis {
   version: string;
   datum: string;
@@ -691,7 +783,14 @@ export interface UrlaubAntrag {
   bestaetigungen: { name: string; zeit: string | null; ich: boolean; gruppe: string }[];
   erstellt: string;
   verlauf: { zeit: string; aktion: string; name: string; rolle: Rolle; kommentar: string }[];
-  rechte: { zurueckziehen: boolean; bestaetigen: boolean; ablehnen: boolean; genehmigen: boolean; stornieren: boolean; mailErneut: boolean };
+  rechte: {
+    zurueckziehen: boolean;
+    bestaetigen: boolean;
+    ablehnen: boolean;
+    genehmigen: boolean;
+    stornieren: boolean;
+    mailErneut: boolean;
+  };
   /** Mail an die Personalstelle – nur für den zuständigen Ausbilder, nur nach Genehmigung oder Storno */
   mail: { stand: 'offen' | 'gesendet' | 'fehler' | 'ohne'; fehler: string } | null;
   bestaetigungFehlt: string[];
@@ -707,5 +806,7 @@ export interface UrlaubKonto {
 
 /** „07.12.–11.12.2026“ oder ein einzelner Tag */
 export function zeitraum(von: string, bis: string): string {
-  return von === bis ? datum(von) : `${von.slice(8, 10)}.${von.slice(5, 7)}.${von.slice(0, 4) === bis.slice(0, 4) ? '' : von.slice(0, 4)}–${datum(bis)}`;
+  return von === bis
+    ? datum(von)
+    : `${von.slice(8, 10)}.${von.slice(5, 7)}.${von.slice(0, 4) === bis.slice(0, 4) ? '' : von.slice(0, 4)}–${datum(bis)}`;
 }

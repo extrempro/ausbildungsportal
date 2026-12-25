@@ -48,7 +48,9 @@ function auswahl(db: DB, b: BenutzerZeile, tag: string): Map<number, number[] | 
   const m = new Map<number, number[] | null>(sichtbareAzubis(db, b, tag).map((id) => [id, null]));
   if (b.rolle === 'beauftragter') {
     const kuenftig = db
-      .prepare("SELECT z.azubi_id, z.einsatz_id FROM zuweisung z JOIN benutzer a ON a.id = z.azubi_id AND a.rolle = 'azubi' WHERE z.beauftragter_id = ? AND z.von > ?")
+      .prepare(
+        "SELECT z.azubi_id, z.einsatz_id FROM zuweisung z JOIN benutzer a ON a.id = z.azubi_id AND a.rolle = 'azubi' WHERE z.beauftragter_id = ? AND z.von > ?",
+      )
       .all(b.id, tag) as unknown as { azubi_id: number; einsatz_id: number | null }[];
     for (const z of kuenftig) {
       if (m.has(z.azubi_id) && m.get(z.azubi_id) === null) continue;
@@ -66,14 +68,22 @@ function auswahl(db: DB, b: BenutzerZeile, tag: string): Map<number, number[] | 
  * sonst könnte man über die eigene Erinnerung den Plan eines Azubis weiter verfolgen, den man nicht mehr sehen darf.
  */
 function loeseVerlorene(db: DB, tag: string): void {
-  const besitzer = db.prepare('SELECT DISTINCT benutzer_id FROM erinnerung WHERE einsatz_id IS NOT NULL').all() as unknown as { benutzer_id: number }[];
+  const besitzer = db
+    .prepare('SELECT DISTINCT benutzer_id FROM erinnerung WHERE einsatz_id IS NOT NULL')
+    .all() as unknown as { benutzer_id: number }[];
   for (const { benutzer_id } of besitzer) {
     const b = holeBenutzer(db, benutzer_id);
-    const erlaubt = b && b.status === 'aktiv' ? auswahl(db, b, tag) : new Map<number, number[] | null>();
-    const zeilen = db.prepare('SELECT id, azubi_id, einsatz_id FROM erinnerung WHERE benutzer_id = ? AND einsatz_id IS NOT NULL').all(benutzer_id) as unknown as { id: number; azubi_id: number; einsatz_id: number }[];
+    const erlaubt =
+      b && b.status === 'aktiv' ? auswahl(db, b, tag) : new Map<number, number[] | null>();
+    const zeilen = db
+      .prepare(
+        'SELECT id, azubi_id, einsatz_id FROM erinnerung WHERE benutzer_id = ? AND einsatz_id IS NOT NULL',
+      )
+      .all(benutzer_id) as unknown as { id: number; azubi_id: number; einsatz_id: number }[];
     for (const z of zeilen) {
       const e = erlaubt.get(z.azubi_id);
-      if (e === undefined || (e !== null && !e.includes(z.einsatz_id))) db.prepare('UPDATE erinnerung SET einsatz_id = NULL WHERE id = ?').run(z.id);
+      if (e === undefined || (e !== null && !e.includes(z.einsatz_id)))
+        db.prepare('UPDATE erinnerung SET einsatz_id = NULL WHERE id = ?').run(z.id);
     }
   }
 }
@@ -93,7 +103,9 @@ export function meldeFaelligeErinnerungen(db: DB, jetzt: Date): number {
   const tag = heute(jetzt);
   loeseVerlorene(db, tag);
   gleicheTageAb(db);
-  db.prepare('DELETE FROM erinnerung WHERE erledigt IS NOT NULL AND erledigt < ?').run(new Date(jetzt.getTime() - ERLEDIGT_TAGE * 86_400_000).toISOString());
+  db.prepare('DELETE FROM erinnerung WHERE erledigt IS NOT NULL AND erledigt < ?').run(
+    new Date(jetzt.getTime() - ERLEDIGT_TAGE * 86_400_000).toISOString(),
+  );
   const faellig = db
     .prepare(
       `SELECT e.*, a.anzeigename AS azubi_name FROM erinnerung e JOIN benutzer a ON a.id = e.azubi_id JOIN benutzer b ON b.id = e.benutzer_id
@@ -102,13 +114,18 @@ export function meldeFaelligeErinnerungen(db: DB, jetzt: Date): number {
     .all(tag) as unknown as (ErinnerungZeile & { azubi_name: string })[];
   for (const e of faellig) {
     merkeErinnerung(db, jetzt, e.benutzer_id, `${e.azubi_name}: ${e.text}`);
-    db.prepare('UPDATE erinnerung SET gemeldet = ?, gemeldet_fuer = datum WHERE id = ?').run(jetzt.toISOString(), e.id);
+    db.prepare('UPDATE erinnerung SET gemeldet = ?, gemeldet_fuer = datum WHERE id = ?').run(
+      jetzt.toISOString(),
+      e.id,
+    );
   }
   return faellig.length;
 }
 
 function hole(db: DB, id: number): ErinnerungZeile | undefined {
-  return Number.isInteger(id) ? (db.prepare('SELECT * FROM erinnerung WHERE id = ?').get(id) as ErinnerungZeile | undefined) : undefined;
+  return Number.isInteger(id)
+    ? (db.prepare('SELECT * FROM erinnerung WHERE id = ?').get(id) as ErinnerungZeile | undefined)
+    : undefined;
 }
 
 /** Eigene Erinnerung holen – fremde gibt es nicht. */
@@ -120,13 +137,18 @@ function eigene(c: Ctx): ErinnerungZeile {
 
 function ansicht(db: DB, z: ErinnerungZeile, tag: string) {
   const azubi = holeBenutzer(db, z.azubi_id);
-  const einsatz = z.einsatz_id ? (db.prepare('SELECT titel, von, bis FROM plan_eintrag WHERE id = ?').get(z.einsatz_id) as { titel: string; von: string; bis: string } | undefined) : undefined;
+  const einsatz = z.einsatz_id
+    ? (db.prepare('SELECT titel, von, bis FROM plan_eintrag WHERE id = ?').get(z.einsatz_id) as
+        { titel: string; von: string; bis: string } | undefined)
+    : undefined;
   return {
     id: z.id,
     azubi: { id: z.azubi_id, anzeigename: azubi?.anzeigename ?? '' },
     datum: z.datum,
     text: z.text,
-    einsatz: einsatz ? { titel: einsatz.titel, von: einsatz.von, zeitraum: wochenText(einsatz.von, einsatz.bis) } : null,
+    einsatz: einsatz
+      ? { titel: einsatz.titel, von: einsatz.von, zeitraum: wochenText(einsatz.von, einsatz.bis) }
+      : null,
     tageVorher: z.tage_vorher,
     erledigt: z.erledigt,
     faellig: !z.erledigt && z.datum <= tag,
@@ -143,22 +165,46 @@ export const ERINNERUNG_ROUTEN: Route[] = [
       const { db } = c.k;
       meldeFaelligeErinnerungen(db, c.k.jetzt());
       const tag = heute(c.k.jetzt());
-      const zeilen = db.prepare('SELECT * FROM erinnerung WHERE benutzer_id = ? ORDER BY erledigt IS NOT NULL, datum, id LIMIT 500').all(c.b.id) as unknown as ErinnerungZeile[];
+      const zeilen = db
+        .prepare(
+          'SELECT * FROM erinnerung WHERE benutzer_id = ? ORDER BY erledigt IS NOT NULL, datum, id LIMIT 500',
+        )
+        .all(c.b.id) as unknown as ErinnerungZeile[];
       const erinnerungen = zeilen.map((z) => ansicht(db, z, tag));
-      const azubis = [...auswahl(db, c.b, tag)].map(([id, nur]) => {
-        const b = holeBenutzer(db, id)!;
-        const einsaetze = (db.prepare("SELECT id, titel, von, bis FROM plan_eintrag WHERE azubi_id = ? AND art = 'einsatz' AND bis >= ? ORDER BY von LIMIT 50").all(id, montagVon(tag)) as unknown as {
-          id: number;
-          titel: string;
-          von: string;
-          bis: string;
-        }[])
-          .filter((e) => nur === null || nur.includes(e.id))
-          .map((e) => ({ id: e.id, titel: e.titel, von: e.von, zeitraum: wochenText(e.von, e.bis) }));
-        return { id, anzeigename: b.anzeigename, einsaetze };
-      })
+      const azubis = [...auswahl(db, c.b, tag)]
+        .map(([id, nur]) => {
+          const b = holeBenutzer(db, id)!;
+          const einsaetze = (
+            db
+              .prepare(
+                "SELECT id, titel, von, bis FROM plan_eintrag WHERE azubi_id = ? AND art = 'einsatz' AND bis >= ? ORDER BY von LIMIT 50",
+              )
+              .all(id, montagVon(tag)) as unknown as {
+              id: number;
+              titel: string;
+              von: string;
+              bis: string;
+            }[]
+          )
+            .filter((e) => nur === null || nur.includes(e.id))
+            .map((e) => ({
+              id: e.id,
+              titel: e.titel,
+              von: e.von,
+              zeitraum: wochenText(e.von, e.bis),
+            }));
+          return { id, anzeigename: b.anzeigename, einsaetze };
+        })
         .sort((a, b) => a.anzeigename.localeCompare(b.anzeigename, 'de'));
-      return { status: 200, body: { heute: tag, faellig: erinnerungen.filter((e) => e.faellig).length, erinnerungen, azubis } };
+      return {
+        status: 200,
+        body: {
+          heute: tag,
+          faellig: erinnerungen.filter((e) => e.faellig).length,
+          erinnerungen,
+          azubis,
+        },
+      };
     },
   },
 
@@ -172,31 +218,52 @@ export const ERINNERUNG_ROUTEN: Route[] = [
       const tag = heute(c.k.jetzt());
       const azubiId = Number(body.azubiId);
       const erlaubt = auswahl(db, c.b, tag);
-      if (!Number.isInteger(azubiId) || !erlaubt.has(azubiId)) throw new Fehler(400, 'Bitte einen Azubi wählen');
+      if (!Number.isInteger(azubiId) || !erlaubt.has(azubiId))
+        throw new Fehler(400, 'Bitte einen Azubi wählen');
       const nur = erlaubt.get(azubiId);
       const inhalt = text(body.text, 200, 'Woran erinnert werden soll');
       let einsatzId: number | null = null;
       let tageVorher: number | null = null;
       let datum: string;
       if (body.einsatzId !== undefined && body.einsatzId !== null && body.einsatzId !== '') {
-        const e = db.prepare("SELECT id, von FROM plan_eintrag WHERE id = ? AND azubi_id = ? AND art = 'einsatz'").get(Number(body.einsatzId), azubiId) as { id: number; von: string } | undefined;
-        if (!e || (nur && !nur.includes(e.id))) throw new Fehler(400, 'Diesen Einsatz gibt es bei diesem Azubi nicht');
+        const e = db
+          .prepare(
+            "SELECT id, von FROM plan_eintrag WHERE id = ? AND azubi_id = ? AND art = 'einsatz'",
+          )
+          .get(Number(body.einsatzId), azubiId) as { id: number; von: string } | undefined;
+        if (!e || (nur && !nur.includes(e.id)))
+          throw new Fehler(400, 'Diesen Einsatz gibt es bei diesem Azubi nicht');
         const t = Number(body.tageVorher ?? 0);
-        if (!Number.isInteger(t) || t < 0 || t > MAX_TAGE_VORHER) throw new Fehler(400, `„Tage vorher“ muss zwischen 0 und ${MAX_TAGE_VORHER} liegen`);
+        if (!Number.isInteger(t) || t < 0 || t > MAX_TAGE_VORHER)
+          throw new Fehler(400, `„Tage vorher“ muss zwischen 0 und ${MAX_TAGE_VORHER} liegen`);
         einsatzId = e.id;
         tageVorher = t;
         datum = plusTage(e.von, -t);
       } else {
-        if (!gueltigesDatum(body.datum)) throw new Fehler(400, 'Der Tag fehlt oder ist kein gültiges Datum');
+        if (!gueltigesDatum(body.datum))
+          throw new Fehler(400, 'Der Tag fehlt oder ist kein gültiges Datum');
         if (body.datum < tag) throw new Fehler(400, 'Der Tag liegt in der Vergangenheit');
         datum = body.datum;
       }
-      const anzahl = (db.prepare('SELECT COUNT(*) AS n FROM erinnerung WHERE benutzer_id = ?').get(c.b.id) as { n: number }).n;
-      if (anzahl >= MAX_ERINNERUNGEN) throw new Fehler(409, `Du hast schon ${MAX_ERINNERUNGEN} Erinnerungen – lösch bitte erst erledigte`);
+      const anzahl = (
+        db.prepare('SELECT COUNT(*) AS n FROM erinnerung WHERE benutzer_id = ?').get(c.b.id) as {
+          n: number;
+        }
+      ).n;
+      if (anzahl >= MAX_ERINNERUNGEN)
+        throw new Fehler(
+          409,
+          `Du hast schon ${MAX_ERINNERUNGEN} Erinnerungen – lösch bitte erst erledigte`,
+        );
       const r = db
-        .prepare('INSERT INTO erinnerung (benutzer_id, azubi_id, einsatz_id, tage_vorher, datum, text, erstellt) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        .prepare(
+          'INSERT INTO erinnerung (benutzer_id, azubi_id, einsatz_id, tage_vorher, datum, text, erstellt) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        )
         .run(c.b.id, azubiId, einsatzId, tageVorher, datum, inhalt, c.k.jetzt().toISOString());
-      return { status: 201, body: { erinnerung: ansicht(db, hole(db, Number(r.lastInsertRowid))!, tag) } };
+      return {
+        status: 201,
+        body: { erinnerung: ansicht(db, hole(db, Number(r.lastInsertRowid))!, tag) },
+      };
     },
   },
 
@@ -209,8 +276,14 @@ export const ERINNERUNG_ROUTEN: Route[] = [
       const { db } = c.k;
       const z = eigene(c);
       const erledigt = koerper(c).erledigt === true;
-      db.prepare('UPDATE erinnerung SET erledigt = ? WHERE id = ?').run(erledigt ? c.k.jetzt().toISOString() : null, z.id);
-      return { status: 200, body: { erinnerung: ansicht(db, hole(db, z.id)!, heute(c.k.jetzt())) } };
+      db.prepare('UPDATE erinnerung SET erledigt = ? WHERE id = ?').run(
+        erledigt ? c.k.jetzt().toISOString() : null,
+        z.id,
+      );
+      return {
+        status: 200,
+        body: { erinnerung: ansicht(db, hole(db, z.id)!, heute(c.k.jetzt())) },
+      };
     },
   },
 

@@ -3,7 +3,15 @@ import { join } from 'node:path';
 import { BILD_DATEI, ID_MUSTER, parseThemaMarkdown } from './parse';
 import { parsePlaner, PLANER_DATEI } from './planer';
 import type { Planer } from './planer';
-import type { AblaufSzenario, Bild, KatalogEintrag, Meldung, Meta, Themenfeld, Zusatz } from './typen';
+import type {
+  AblaufSzenario,
+  Bild,
+  KatalogEintrag,
+  Meldung,
+  Meta,
+  Themenfeld,
+  Zusatz,
+} from './typen';
 
 export interface Inhalte {
   themenfelder: Themenfeld[];
@@ -39,28 +47,48 @@ export function ladeInhalte(dir: string, vorher?: Inhalte | null): Inhalte {
 
   const meta = leseJson<Meta>(join(dir, 'meta.json'), 'meta.json', meldungen) ?? { stand: '' };
   if (!meta.stand || !DATUM.test(meta.stand)) {
-    meldungen.push({ level: 'fehler', datei: 'meta.json', text: '"stand" fehlt oder ist kein Datum im Format JJJJ-MM-TT' });
+    meldungen.push({
+      level: 'fehler',
+      datei: 'meta.json',
+      text: '"stand" fehlt oder ist kein Datum im Format JJJJ-MM-TT',
+    });
   }
 
-  const katalog = leseJson<KatalogEintrag[]>(join(dir, 'themenfelder.json'), 'themenfelder.json', meldungen) ?? [];
+  const katalog =
+    leseJson<KatalogEintrag[]>(join(dir, 'themenfelder.json'), 'themenfelder.json', meldungen) ??
+    [];
   const umbenennungen =
     (existsSync(join(dir, 'umbenennungen.json'))
-      ? leseJson<Record<string, string>>(join(dir, 'umbenennungen.json'), 'umbenennungen.json', meldungen)
+      ? leseJson<Record<string, string>>(
+          join(dir, 'umbenennungen.json'),
+          'umbenennungen.json',
+          meldungen,
+        )
       : {}) ?? {};
 
   const themenDir = join(dir, 'themen');
-  const dateien = existsSync(themenDir) ? readdirSync(themenDir).filter((f) => f.endsWith('.md')) : [];
+  const dateien = existsSync(themenDir)
+    ? readdirSync(themenDir).filter((f) => f.endsWith('.md'))
+    : [];
   const katalogIds = new Set<string>();
 
   const themenfelder: Themenfeld[] = [];
   for (const eintrag of katalog) {
     const datei = `themen/${eintrag.id}.md`;
     if (!eintrag.id || !ID_MUSTER.test(eintrag.id)) {
-      meldungen.push({ level: 'fehler', datei: 'themenfelder.json', text: `Ungültige Themenfeld-ID "${eintrag.id}"` });
+      meldungen.push({
+        level: 'fehler',
+        datei: 'themenfelder.json',
+        text: `Ungültige Themenfeld-ID "${eintrag.id}"`,
+      });
       continue;
     }
     if (katalogIds.has(eintrag.id)) {
-      meldungen.push({ level: 'fehler', datei: 'themenfelder.json', text: `Themenfeld "${eintrag.id}" doppelt` });
+      meldungen.push({
+        level: 'fehler',
+        datei: 'themenfelder.json',
+        text: `Themenfeld "${eintrag.id}" doppelt`,
+      });
       continue;
     }
     katalogIds.add(eintrag.id);
@@ -79,7 +107,8 @@ export function ladeInhalte(dir: string, vorher?: Inhalte | null): Inhalte {
       zu: z.zu.map((ref) => (ref.includes('.') ? ref : `${eintrag.id}.${ref}`)),
     }));
     const bilder = new BildCache(dir, datei, m);
-    for (const u of thema.unterthemen) for (const a of u.abbildungen) a.bilder.forEach((b) => bilder.fuelle(b));
+    for (const u of thema.unterthemen)
+      for (const a of u.abbildungen) a.bilder.forEach((b) => bilder.fuelle(b));
     for (const z of zusatz) {
       for (const a of z.abschnitte) {
         a.bilder.forEach((b) => bilder.fuelle(b));
@@ -109,7 +138,11 @@ export function ladeInhalte(dir: string, vorher?: Inhalte | null): Inhalte {
   for (const f of dateien) {
     const id = f.replace(/\.md$/, '');
     if (!katalogIds.has(id)) {
-      meldungen.push({ level: 'fehler', datei: `themen/${f}`, text: 'Kein Eintrag in themenfelder.json' });
+      meldungen.push({
+        level: 'fehler',
+        datei: `themen/${f}`,
+        text: 'Kein Eintrag in themenfelder.json',
+      });
     }
   }
 
@@ -130,11 +163,23 @@ export function ladeInhalte(dir: string, vorher?: Inhalte | null): Inhalte {
 
 /** Zeichenreferenzen in einem Attributwert auflösen (`&#115;`, `&#x73;`, `&colon;` …) – so liest sie der Browser. */
 function entitaetenAufloesen(s: string): string {
-  const benannt: Record<string, string> = { colon: ':', tab: '\t', newline: '\n', sol: '/', lpar: '(', rpar: ')', amp: '&' };
+  const benannt: Record<string, string> = {
+    colon: ':',
+    tab: '\t',
+    newline: '\n',
+    sol: '/',
+    lpar: '(',
+    rpar: ')',
+    amp: '&',
+  };
   return s
-    .replace(/&#x([0-9a-f]+);?/gi, (_, h: string) => String.fromCodePoint(Math.min(parseInt(h, 16), 0x10ffff)))
+    .replace(/&#x([0-9a-f]+);?/gi, (_, h: string) =>
+      String.fromCodePoint(Math.min(parseInt(h, 16), 0x10ffff)),
+    )
     .replace(/&#(\d+);?/g, (_, d: string) => String.fromCodePoint(Math.min(Number(d), 0x10ffff)))
-    .replace(/&([a-z]+);/gi, (ganz, n: string) => (Object.hasOwn(benannt, n.toLowerCase()) ? benannt[n.toLowerCase()] : ganz));
+    .replace(/&([a-z]+);/gi, (ganz, n: string) =>
+      Object.hasOwn(benannt, n.toLowerCase()) ? benannt[n.toLowerCase()] : ganz,
+    );
 }
 
 /**
@@ -169,20 +214,27 @@ export function bereinigeSvg(roh: string): string {
   const gefaehrlich = /(?:java|vb)script\s*:|data\s*:/gi;
   const werte = /=\s*("[^"]*"|'[^']*'|[^\s>"']+)/g;
   // so, wie der Browser den Wert liest: Zeichenreferenzen aufgelöst, Steuerzeichen und Leerraum entfernt
-  const gelesen = (wert: string) => entitaetenAufloesen(wert).replace(/[\u0000-\u0020\u007f]+/g, '');
+  const gelesen = (wert: string) =>
+    entitaetenAufloesen(wert).replace(/[\u0000-\u0020\u007f]+/g, '');
   let s = roh.replace(/^\uFEFF/, '');
-  for (let vorher = ''; vorher !== s; ) {
+  for (let vorher = ''; vorher !== s;) {
     vorher = s;
     for (const [muster, ersatz] of regeln) s = s.replace(muster, ersatz);
     // mit Zeichenreferenzen verschleiert: den ganzen Wert leeren
-    s = s.replace(werte, (wert) => (wert.includes('&') && /(?:java|vb)script:|data:/i.test(gelesen(wert)) ? '=""' : wert.replace(gefaehrlich, '')));
+    s = s.replace(werte, (wert) =>
+      wert.includes('&') && /(?:java|vb)script:|data:/i.test(gelesen(wert))
+        ? '=""'
+        : wert.replace(gefaehrlich, ''),
+    );
   }
   return nurSvg(s);
 }
 
 /** Was in einer Grafik vorkommen darf – alles andere fällt weg (Positivliste, Sicherheitsprüfung 05.12.2026, P9). */
 const SVG_ELEMENTE = new Set(
-  'svg g defs symbol use path rect circle ellipse line polyline polygon text tspan title desc marker lineargradient radialgradient stop clippath mask pattern'.split(' '),
+  'svg g defs symbol use path rect circle ellipse line polyline polygon text tspan title desc marker lineargradient radialgradient stop clippath mask pattern'.split(
+    ' ',
+  ),
 );
 const SVG_ATTRIBUTE = new Set(
   (
@@ -251,7 +303,11 @@ class BildCache {
     try {
       fd = openSync(pfad, 'r');
     } catch {
-      this.meldungen.push({ level: 'fehler', datei: this.datei, text: `Bild "bilder/${b.datei}" fehlt` });
+      this.meldungen.push({
+        level: 'fehler',
+        datei: this.datei,
+        text: `Bild "bilder/${b.datei}" fehlt`,
+      });
       return;
     }
     let mtime: number;
@@ -266,7 +322,11 @@ class BildCache {
       inhalt = readFileSync(fd, 'utf8');
     } catch {
       // z. B. ein Ordner an Stelle der Datei: nur dieses Bild melden, nicht das ganze Paket
-      this.meldungen.push({ level: 'fehler', datei: `bilder/${b.datei}`, text: 'Bild nicht lesbar' });
+      this.meldungen.push({
+        level: 'fehler',
+        datei: `bilder/${b.datei}`,
+        text: 'Bild nicht lesbar',
+      });
       return;
     } finally {
       closeSync(fd);
@@ -308,7 +368,8 @@ function pruefeUngenutzteBilder(dir: string, felder: Themenfeld[], meldungen: Me
   if (!existsSync(ordner)) return;
   const genutzt = new Set<string>();
   for (const f of felder) {
-    for (const u of f.unterthemen) for (const a of u.abbildungen) for (const b of a.bilder) genutzt.add(b.datei);
+    for (const u of f.unterthemen)
+      for (const a of u.abbildungen) for (const b of a.bilder) genutzt.add(b.datei);
     for (const z of f.zusatz) {
       for (const a of z.abschnitte) {
         for (const b of a.bilder) genutzt.add(b.datei);
@@ -319,9 +380,17 @@ function pruefeUngenutzteBilder(dir: string, felder: Themenfeld[], meldungen: Me
   for (const d of readdirSync(ordner)) {
     if (!d.endsWith('.svg')) continue;
     if (!BILD_DATEI.test(d)) {
-      meldungen.push({ level: 'fehler', datei: `bilder/${d}`, text: 'Dateiname ungültig (erlaubt: a–z, 0–9, -, Endung .svg)' });
+      meldungen.push({
+        level: 'fehler',
+        datei: `bilder/${d}`,
+        text: 'Dateiname ungültig (erlaubt: a–z, 0–9, -, Endung .svg)',
+      });
     } else if (!genutzt.has(d)) {
-      meldungen.push({ level: 'warnung', datei: `bilder/${d}`, text: 'Bild wird nirgends verwendet' });
+      meldungen.push({
+        level: 'warnung',
+        datei: `bilder/${d}`,
+        text: 'Bild wird nirgends verwendet',
+      });
     }
   }
 }
@@ -331,7 +400,11 @@ function ladeAblauf(dir: string, z: Zusatz, datei: string, meldungen: Meldung[])
   const rel = `zusatz/${z.ablaufDatei}`;
   const daten = leseJson<{ szenarien: AblaufSzenario[] }>(join(dir, rel), rel, meldungen);
   if (!daten) {
-    meldungen.push({ level: 'fehler', datei, text: `Zusatz "${z.titel}": Ablauf-Datei ${rel} nicht lesbar` });
+    meldungen.push({
+      level: 'fehler',
+      datei,
+      text: `Zusatz "${z.titel}": Ablauf-Datei ${rel} nicht lesbar`,
+    });
     return z;
   }
   const fehler = (text: string) => meldungen.push({ level: 'fehler', datei: rel, text });
@@ -344,7 +417,12 @@ function ladeAblauf(dir: string, z: Zusatz, datei: string, meldungen: Meldung[])
     if (!s.id || !s.label) fehler(`${wo}: "id" und "label" sind Pflicht`);
     const n = Array.isArray(s.geraete) ? s.geraete.length : 0;
     if (n < 2) fehler(`${wo}: mindestens zwei Geräte nötig`);
-    if (s.spalten !== undefined && (!Array.isArray(s.spalten) || s.spalten.length !== 3 || s.spalten.some((x) => typeof x !== 'string'))) {
+    if (
+      s.spalten !== undefined &&
+      (!Array.isArray(s.spalten) ||
+        s.spalten.length !== 3 ||
+        s.spalten.some((x) => typeof x !== 'string'))
+    ) {
       fehler(`${wo}: "spalten" muss genau drei Texte enthalten`);
     }
     const r = Array.isArray(s.regeln) ? s.regeln.length : 0;
@@ -355,26 +433,42 @@ function ladeAblauf(dir: string, z: Zusatz, datei: string, meldungen: Meldung[])
     s.schritte.forEach((st, i) => {
       const w = `${wo}, Schritt ${i + 1}`;
       if (!st.titel || !st.text) fehler(`${w}: "titel" und "text" sind Pflicht`);
-      if (!Array.isArray(st.aktiv) || st.aktiv.some((a) => !Number.isInteger(a) || a < 0 || a >= n)) {
+      if (
+        !Array.isArray(st.aktiv) ||
+        st.aktiv.some((a) => !Number.isInteger(a) || a < 0 || a >= n)
+      ) {
         fehler(`${w}: "aktiv" verweist auf ein Gerät außerhalb 0–${n - 1}`);
       }
       if (typeof st.position !== 'number' || st.position < 0 || st.position > n - 1) {
         fehler(`${w}: "position" muss zwischen 0 und ${n - 1} liegen`);
       }
-      if (st.regel !== undefined && (!Number.isInteger(st.regel) || st.regel < 0 || st.regel >= r)) {
+      if (
+        st.regel !== undefined &&
+        (!Number.isInteger(st.regel) || st.regel < 0 || st.regel >= r)
+      ) {
         fehler(`${w}: "regel" verweist auf eine Regel außerhalb 0–${r - 1}`);
       }
       if (!Array.isArray(st.zeilen)) fehler(`${w}: "zeilen" fehlt`);
-      else if (st.zeilen.some((z) => !Array.isArray(z) || z.length !== 4)) fehler(`${w}: jede Zeile in "zeilen" braucht vier Werte [Feld, Quelle, Ziel, hervorheben]`);
-      if (st.ziele !== undefined && (!Array.isArray(st.ziele) || st.ziele.some((a) => !Number.isInteger(a) || a < 0 || a >= n))) {
+      else if (st.zeilen.some((z) => !Array.isArray(z) || z.length !== 4))
+        fehler(`${w}: jede Zeile in "zeilen" braucht vier Werte [Feld, Quelle, Ziel, hervorheben]`);
+      if (
+        st.ziele !== undefined &&
+        (!Array.isArray(st.ziele) || st.ziele.some((a) => !Number.isInteger(a) || a < 0 || a >= n))
+      ) {
         fehler(`${w}: "ziele" verweist auf ein Gerät außerhalb 0–${n - 1}`);
       }
       if (st.tabelle !== undefined) {
         const t = st.tabelle;
-        if (!t || !t.titel || !Array.isArray(t.kopf) || !Array.isArray(t.zeilen)) fehler(`${w}: "tabelle" braucht titel, kopf und zeilen`);
+        if (!t || !t.titel || !Array.isArray(t.kopf) || !Array.isArray(t.zeilen))
+          fehler(`${w}: "tabelle" braucht titel, kopf und zeilen`);
         else {
-          if (t.zeilen.some((z) => !Array.isArray(z) || z.length !== t.kopf.length)) fehler(`${w}: Tabelle "${t.titel}" – jede Zeile braucht ${t.kopf.length} Spalten`);
-          if (t.neu !== undefined && (!Array.isArray(t.neu) || t.neu.some((x) => !Number.isInteger(x) || x < 0 || x >= t.zeilen.length))) {
+          if (t.zeilen.some((z) => !Array.isArray(z) || z.length !== t.kopf.length))
+            fehler(`${w}: Tabelle "${t.titel}" – jede Zeile braucht ${t.kopf.length} Spalten`);
+          if (
+            t.neu !== undefined &&
+            (!Array.isArray(t.neu) ||
+              t.neu.some((x) => !Number.isInteger(x) || x < 0 || x >= t.zeilen.length))
+          ) {
             fehler(`${w}: Tabelle "${t.titel}" – "neu" verweist auf eine Zeile, die es nicht gibt`);
           }
         }
@@ -384,7 +478,11 @@ function ladeAblauf(dir: string, z: Zusatz, datei: string, meldungen: Meldung[])
   return { ...z, szenarien: daten.szenarien };
 }
 
-function pruefeUmbenennungen(map: Record<string, string>, felder: Themenfeld[], meldungen: Meldung[]): void {
+function pruefeUmbenennungen(
+  map: Record<string, string>,
+  felder: Themenfeld[],
+  meldungen: Meldung[],
+): void {
   const vorhanden = new Set<string>();
   for (const f of felder) {
     for (const u of f.unterthemen) vorhanden.add(`${f.id}.${u.id}`);
@@ -392,17 +490,22 @@ function pruefeUmbenennungen(map: Record<string, string>, felder: Themenfeld[], 
   }
   for (const [alt, neu] of Object.entries(map)) {
     const wo = { level: 'fehler' as const, datei: 'umbenennungen.json' };
-    if (!vorhanden.has(neu)) meldungen.push({ ...wo, text: `Ziel-ID "${neu}" (von "${alt}") existiert nicht` });
-    if (neu in map) meldungen.push({ ...wo, text: `Kette oder Kreis: "${alt}" → "${neu}" → "${map[neu]}"` });
+    if (!vorhanden.has(neu))
+      meldungen.push({ ...wo, text: `Ziel-ID "${neu}" (von "${alt}") existiert nicht` });
+    if (neu in map)
+      meldungen.push({ ...wo, text: `Kette oder Kreis: "${alt}" → "${neu}" → "${map[neu]}"` });
     if (alt === neu) meldungen.push({ ...wo, text: `"${alt}" verweist auf sich selbst` });
   }
 }
 
 /** Alle Lernstand-IDs mit Hash, z. B. "netzwerkgrundlagen.subnetting". */
-export function unterthemaIndex(inhalte: Inhalte): Map<string, { hash: string; keinHinweis: boolean }> {
+export function unterthemaIndex(
+  inhalte: Inhalte,
+): Map<string, { hash: string; keinHinweis: boolean }> {
   const m = new Map<string, { hash: string; keinHinweis: boolean }>();
   for (const f of inhalte.themenfelder) {
-    for (const u of f.unterthemen) m.set(`${f.id}.${u.id}`, { hash: u.hash, keinHinweis: u.keinHinweis });
+    for (const u of f.unterthemen)
+      m.set(`${f.id}.${u.id}`, { hash: u.hash, keinHinweis: u.keinHinweis });
   }
   return m;
 }

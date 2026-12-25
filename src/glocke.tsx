@@ -91,7 +91,8 @@ function wann(iso: string): string {
   const minuten = Math.round((Date.now() - d.getTime()) / 60_000);
   if (minuten < 2) return 'gerade eben';
   if (minuten < 60) return `vor ${minuten} Min.`;
-  if (minuten < 24 * 60 && d.getDate() === new Date().getDate()) return `vor ${Math.round(minuten / 60)} Std.`;
+  if (minuten < 24 * 60 && d.getDate() === new Date().getDate())
+    return `vor ${Math.round(minuten / 60)} Std.`;
   const gestern = new Date();
   gestern.setDate(gestern.getDate() - 1);
   const uhr = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
@@ -117,73 +118,233 @@ function beschreibe(g: Gruppe, konto: Konto): Zeile {
       return {
         icon: 'plan',
         farbe: 'blau',
-        kopf: n === 1 ? 'Neuer Eintrag im Ausbildungsplan' : `${n} neue Einträge im Ausbildungsplan`,
-        mitte: aufzaehlung(g.titel, g.titel.some((t) => t.startsWith('Baustein ') || t.startsWith('Vorlage ')) ? 0 : Math.max(0, n - g.titel.length)),
+        kopf:
+          n === 1 ? 'Neuer Eintrag im Ausbildungsplan' : `${n} neue Einträge im Ausbildungsplan`,
+        mitte: aufzaehlung(
+          g.titel,
+          g.titel.some((t) => t.startsWith('Baustein ') || t.startsWith('Vorlage '))
+            ? 0
+            : Math.max(0, n - g.titel.length),
+        ),
         zu: azubi ? '/' : `/azubis/${g.azubiId}/plan`,
       };
     case 'schule_geaendert':
       return {
         icon: 'plan',
         farbe: 'gelb',
-        kopf: n === 1 ? 'Schulblock im Ausbildungsplan geändert' : `${n} Schulblöcke im Ausbildungsplan geändert`,
+        kopf:
+          n === 1
+            ? 'Schulblock im Ausbildungsplan geändert'
+            : `${n} Schulblöcke im Ausbildungsplan geändert`,
         mitte: wochenText(g.wochen),
         zu: azubi ? '/' : `/azubis/${g.azubiId}/plan`,
       };
     case 'bericht_eingereicht':
-      return { icon: 'heft', farbe: 'gelb', kopf: n === 1 ? 'Bericht wartet auf Abzeichnung' : `${n} Berichte warten auf Abzeichnung`, mitte: wochenText(g.wochen), zu: '/abzeichnen' };
+      return {
+        icon: 'heft',
+        farbe: 'gelb',
+        kopf: n === 1 ? 'Bericht wartet auf Abzeichnung' : `${n} Berichte warten auf Abzeichnung`,
+        mitte: wochenText(g.wochen),
+        zu: '/abzeichnen',
+      };
     case 'bericht_abgezeichnet':
-      return { icon: 'abzeichnen', farbe: 'gruen', kopf: n === 1 ? 'Bericht abgezeichnet' : `${n} Berichte abgezeichnet`, mitte: wochenText(g.wochen), zu: bericht };
+      return {
+        icon: 'abzeichnen',
+        farbe: 'gruen',
+        kopf: n === 1 ? 'Bericht abgezeichnet' : `${n} Berichte abgezeichnet`,
+        mitte: wochenText(g.wochen),
+        zu: bericht,
+      };
     case 'bericht_zurueck':
       return {
         icon: 'heft',
         farbe: 'rot',
-        kopf: (n === 1 ? 'Bericht zurückgegeben' : `${n} Berichte zurückgegeben`) + (azubi ? ' – bitte überarbeiten' : ''),
+        kopf:
+          (n === 1 ? 'Bericht zurückgegeben' : `${n} Berichte zurückgegeben`) +
+          (azubi ? ' – bitte überarbeiten' : ''),
         mitte: wochenText(g.wochen),
         zu: bericht,
       };
     case 'urlaub_beantragt':
-      return { icon: 'urlaub', farbe: 'gelb', kopf: n === 1 ? 'Urlaub beantragt' : `${n} Urlaubsanträge`, mitte: aufzaehlung(g.titel, Math.max(0, n - g.titel.length)), zu: '/urlaub' };
+      return {
+        icon: 'urlaub',
+        farbe: 'gelb',
+        kopf: n === 1 ? 'Urlaub beantragt' : `${n} Urlaubsanträge`,
+        mitte: aufzaehlung(g.titel, Math.max(0, n - g.titel.length)),
+        zu: '/urlaub',
+      };
     case 'urlaub_bestaetigt':
-      return { icon: 'urlaub', farbe: 'blau', kopf: azubi ? 'Urlaub bestätigt – jetzt entscheidet dein Ausbilder' : 'Urlaub bestätigt', mitte: aufzaehlung(g.titel, Math.max(0, n - g.titel.length)), zu: '/urlaub' };
+      return {
+        icon: 'urlaub',
+        farbe: 'blau',
+        kopf: azubi ? 'Urlaub bestätigt – jetzt entscheidet dein Ausbilder' : 'Urlaub bestätigt',
+        mitte: aufzaehlung(g.titel, Math.max(0, n - g.titel.length)),
+        zu: '/urlaub',
+      };
     case 'urlaub_genehmigt':
-      return { icon: 'urlaub', farbe: 'gruen', kopf: 'Urlaub genehmigt', mitte: aufzaehlung(g.titel, Math.max(0, n - g.titel.length)), zu: '/urlaub' };
+      return {
+        icon: 'urlaub',
+        farbe: 'gruen',
+        kopf: 'Urlaub genehmigt',
+        mitte: aufzaehlung(g.titel, Math.max(0, n - g.titel.length)),
+        zu: '/urlaub',
+      };
     case 'urlaub_abgelehnt':
-      return { icon: 'urlaub', farbe: 'rot', kopf: 'Urlaub abgelehnt', mitte: aufzaehlung(g.titel, Math.max(0, n - g.titel.length)), zu: '/urlaub' };
+      return {
+        icon: 'urlaub',
+        farbe: 'rot',
+        kopf: 'Urlaub abgelehnt',
+        mitte: aufzaehlung(g.titel, Math.max(0, n - g.titel.length)),
+        zu: '/urlaub',
+      };
     case 'urlaub_zurueckgezogen':
-      return { icon: 'urlaub', farbe: 'grau', kopf: 'Urlaubsantrag zurückgezogen', mitte: aufzaehlung(g.titel, Math.max(0, n - g.titel.length)), zu: '/urlaub' };
+      return {
+        icon: 'urlaub',
+        farbe: 'grau',
+        kopf: 'Urlaubsantrag zurückgezogen',
+        mitte: aufzaehlung(g.titel, Math.max(0, n - g.titel.length)),
+        zu: '/urlaub',
+      };
     case 'planer_frei':
-      return { icon: 'haken', farbe: 'blau', kopf: azubi ? 'Neu für dich: Planer für deine Prüfung' : 'Planer für die Prüfung freigeschaltet', mitte: g.titel[0] ? `„${g.titel[0]}“` : '', zu: azubi ? '/planer' : `/azubis/${g.azubiId}` };
+      return {
+        icon: 'haken',
+        farbe: 'blau',
+        kopf: azubi
+          ? 'Neu für dich: Planer für deine Prüfung'
+          : 'Planer für die Prüfung freigeschaltet',
+        mitte: g.titel[0] ? `„${g.titel[0]}“` : '',
+        zu: azubi ? '/planer' : `/azubis/${g.azubiId}`,
+      };
     case 'planer_termine':
-      return { icon: 'plan', farbe: 'blau', kopf: 'Termine für die Prüfung eingetragen oder geändert', mitte: 'Sie stehen im Ausbildungsplan.', zu: azubi ? '/planer' : `/azubis/${g.azubiId}/plan` };
+      return {
+        icon: 'plan',
+        farbe: 'blau',
+        kopf: 'Termine für die Prüfung eingetragen oder geändert',
+        mitte: 'Sie stehen im Ausbildungsplan.',
+        zu: azubi ? '/planer' : `/azubis/${g.azubiId}/plan`,
+      };
     case 'lernen_aktualisiert':
     case 'anleitungen_aktualisiert':
-      return { icon: 'lernen', farbe: 'blau', kopf: g.art === 'lernen_aktualisiert' ? 'Lerninhalte aktualisiert' : 'Anleitungen aktualisiert', mitte: `${n === 1 ? 'Ein Abschnitt' : `${n} Abschnitte`}${g.titel[0] ? ` in ${g.titel[0]}` : ''} – ein zweiter Blick lohnt sich.`, zu: g.art === 'lernen_aktualisiert' ? '/lernen' : '/anleitungen' };
+      return {
+        icon: 'lernen',
+        farbe: 'blau',
+        kopf:
+          g.art === 'lernen_aktualisiert' ? 'Lerninhalte aktualisiert' : 'Anleitungen aktualisiert',
+        mitte: `${n === 1 ? 'Ein Abschnitt' : `${n} Abschnitte`}${g.titel[0] ? ` in ${g.titel[0]}` : ''} – ein zweiter Blick lohnt sich.`,
+        zu: g.art === 'lernen_aktualisiert' ? '/lernen' : '/anleitungen',
+      };
     case 'meldung_rueckfrage':
-      return { icon: 'ruf', farbe: 'gelb', kopf: n === 1 ? 'Rückfrage zu deiner Rückmeldung' : `${n} Rückfragen zu deinen Rückmeldungen`, mitte: aufzaehlung(g.titel, Math.max(0, n - g.titel.length)), zu: '/meine-meldungen' };
+      return {
+        icon: 'ruf',
+        farbe: 'gelb',
+        kopf:
+          n === 1 ? 'Rückfrage zu deiner Rückmeldung' : `${n} Rückfragen zu deinen Rückmeldungen`,
+        mitte: aufzaehlung(g.titel, Math.max(0, n - g.titel.length)),
+        zu: '/meine-meldungen',
+      };
     case 'meldung_erledigt':
-      return { icon: 'haken', farbe: 'gruen', kopf: 'Deine Rückmeldung ist erledigt – danke!', mitte: aufzaehlung(g.titel, Math.max(0, n - g.titel.length)), zu: '/meine-meldungen' };
+      return {
+        icon: 'haken',
+        farbe: 'gruen',
+        kopf: 'Deine Rückmeldung ist erledigt – danke!',
+        mitte: aufzaehlung(g.titel, Math.max(0, n - g.titel.length)),
+        zu: '/meine-meldungen',
+      };
     case 'wunsch_neu':
-      return { icon: 'plan', farbe: azubi ? 'grau' : 'gelb', kopf: azubi ? 'Einsatzwunsch abgeschickt' : n === 1 ? 'Einsatzwunsch wartet auf deine Entscheidung' : `${n} Einsatzwünsche warten auf deine Entscheidung`, mitte: aufzaehlung(g.titel, Math.max(0, n - g.titel.length)), zu: azubi ? '/einsatzwuensche' : '/planung/einsatzwuensche' };
+      return {
+        icon: 'plan',
+        farbe: azubi ? 'grau' : 'gelb',
+        kopf: azubi
+          ? 'Einsatzwunsch abgeschickt'
+          : n === 1
+            ? 'Einsatzwunsch wartet auf deine Entscheidung'
+            : `${n} Einsatzwünsche warten auf deine Entscheidung`,
+        mitte: aufzaehlung(g.titel, Math.max(0, n - g.titel.length)),
+        zu: azubi ? '/einsatzwuensche' : '/planung/einsatzwuensche',
+      };
     case 'wunsch_genehmigt':
-      return { icon: 'plan', farbe: 'gruen', kopf: azubi ? 'Dein Einsatzwunsch ist genehmigt – er steht im Plan' : 'Einsatzwunsch genehmigt', mitte: aufzaehlung(g.titel, Math.max(0, n - g.titel.length)), zu: azubi ? '/einsatzwuensche' : `/azubis/${g.azubiId}/plan` };
+      return {
+        icon: 'plan',
+        farbe: 'gruen',
+        kopf: azubi
+          ? 'Dein Einsatzwunsch ist genehmigt – er steht im Plan'
+          : 'Einsatzwunsch genehmigt',
+        mitte: aufzaehlung(g.titel, Math.max(0, n - g.titel.length)),
+        zu: azubi ? '/einsatzwuensche' : `/azubis/${g.azubiId}/plan`,
+      };
     case 'wunsch_abgelehnt':
-      return { icon: 'plan', farbe: 'rot', kopf: azubi ? 'Dein Einsatzwunsch wurde abgelehnt' : 'Einsatzwunsch abgelehnt', mitte: aufzaehlung(g.titel, Math.max(0, n - g.titel.length)), zu: azubi ? '/einsatzwuensche' : '/planung/einsatzwuensche' };
+      return {
+        icon: 'plan',
+        farbe: 'rot',
+        kopf: azubi ? 'Dein Einsatzwunsch wurde abgelehnt' : 'Einsatzwunsch abgelehnt',
+        mitte: aufzaehlung(g.titel, Math.max(0, n - g.titel.length)),
+        zu: azubi ? '/einsatzwuensche' : '/planung/einsatzwuensche',
+      };
     case 'erinnerung_faellig':
-      return { icon: 'glocke', farbe: 'gelb', kopf: n === 1 ? 'Erinnerung fällig' : `${n} Erinnerungen fällig`, mitte: aufzaehlung(g.titel, Math.max(0, n - g.titel.length)), zu: '/erinnerungen' };
+      return {
+        icon: 'glocke',
+        farbe: 'gelb',
+        kopf: n === 1 ? 'Erinnerung fällig' : `${n} Erinnerungen fällig`,
+        mitte: aufzaehlung(g.titel, Math.max(0, n - g.titel.length)),
+        zu: '/erinnerungen',
+      };
     case 'aufbewahrung_faellig':
-      return { icon: 'glocke', farbe: 'gelb', kopf: n === 1 ? 'Ausbildung beendet – Konto löschen?' : `${n} Ausbildungen beendet – Konten löschen?`, mitte: `${aufzaehlung(g.titel, Math.max(0, n - g.titel.length))} – wer, steht unter „Konten“.`, zu: '/verwaltung/konten' };
+      return {
+        icon: 'glocke',
+        farbe: 'gelb',
+        kopf:
+          n === 1
+            ? 'Ausbildung beendet – Konto löschen?'
+            : `${n} Ausbildungen beendet – Konten löschen?`,
+        mitte: `${aufzaehlung(g.titel, Math.max(0, n - g.titel.length))} – wer, steht unter „Konten“.`,
+        zu: '/verwaltung/konten',
+      };
     case 'duell_neu':
-      return { icon: 'lernen', farbe: 'blau', kopf: n === 1 ? 'Neue Duell-Herausforderung' : `${n} neue Duell-Herausforderungen`, mitte: 'Annehmen oder ablehnen – beides ist in Ordnung.', zu: '/lernen/vault/duelle' };
+      return {
+        icon: 'lernen',
+        farbe: 'blau',
+        kopf: n === 1 ? 'Neue Duell-Herausforderung' : `${n} neue Duell-Herausforderungen`,
+        mitte: 'Annehmen oder ablehnen – beides ist in Ordnung.',
+        zu: '/lernen/vault/duelle',
+      };
     case 'duell_ergebnis':
-      return { icon: 'lernen', farbe: 'gruen', kopf: n === 1 ? 'Duell-Ergebnis ist da' : `${n} Duell-Ergebnisse sind da`, mitte: 'Schau nach, wie es ausgegangen ist.', zu: '/lernen/vault/duelle' };
+      return {
+        icon: 'lernen',
+        farbe: 'gruen',
+        kopf: n === 1 ? 'Duell-Ergebnis ist da' : `${n} Duell-Ergebnisse sind da`,
+        mitte: 'Schau nach, wie es ausgegangen ist.',
+        zu: '/lernen/vault/duelle',
+      };
     case 'urlaub_storniert':
-      return { icon: 'urlaub', farbe: 'rot', kopf: 'Genehmigter Urlaub storniert', mitte: aufzaehlung(g.titel, Math.max(0, n - g.titel.length)), zu: '/urlaub' };
+      return {
+        icon: 'urlaub',
+        farbe: 'rot',
+        kopf: 'Genehmigter Urlaub storniert',
+        mitte: aufzaehlung(g.titel, Math.max(0, n - g.titel.length)),
+        zu: '/urlaub',
+      };
     default:
-      return { icon: 'heft', farbe: 'rot', kopf: n === 1 ? 'Abzeichnung aufgehoben' : `${n} Abzeichnungen aufgehoben`, mitte: wochenText(g.wochen), zu: bericht };
+      return {
+        icon: 'heft',
+        farbe: 'rot',
+        kopf: n === 1 ? 'Abzeichnung aufgehoben' : `${n} Abzeichnungen aufgehoben`,
+        mitte: wochenText(g.wochen),
+        zu: bericht,
+      };
   }
 }
 
-export function Glocke({ konto, pfad, offen, onSchalte }: { konto: Konto; pfad: string; offen: boolean; onSchalte: () => void }) {
+export function Glocke({
+  konto,
+  pfad,
+  offen,
+  onSchalte,
+}: {
+  konto: Konto;
+  pfad: string;
+  offen: boolean;
+  onSchalte: () => void;
+}) {
   const [daten, setDaten] = useState<Antwort | null>(null);
   const [fehler, setFehler] = useState(false);
   // die Liste, wie sie beim Öffnen aussah – „neu“ bleibt markiert, bis die Glocke wieder zu ist
@@ -196,7 +357,9 @@ export function Glocke({ konto, pfad, offen, onSchalte }: { konto: Konto; pfad: 
       setDaten(frisch);
       setFehler(false);
       // gute Nachricht für einen Azubi: Der Begleiter freut sich mit – je Neuigkeit einmal (in diesem Browser gemerkt)
-      const gut = frisch.gruppen.find((g) => g.neu && (g.art === 'bericht_abgezeichnet' || g.art === 'urlaub_genehmigt'));
+      const gut = frisch.gruppen.find(
+        (g) => g.neu && (g.art === 'bericht_abgezeichnet' || g.art === 'urlaub_genehmigt'),
+      );
       if (gut) {
         let schon = '';
         try {
@@ -205,7 +368,11 @@ export function Glocke({ konto, pfad, offen, onSchalte }: { konto: Konto; pfad: 
         } catch {
           /* ohne Speicher freut er sich eben öfter */
         }
-        if (schon !== String(frisch.bis)) window.setTimeout(() => begleiterSagt(gut.art as 'bericht_abgezeichnet' | 'urlaub_genehmigt'), 1500);
+        if (schon !== String(frisch.bis))
+          window.setTimeout(
+            () => begleiterSagt(gut.art as 'bericht_abgezeichnet' | 'urlaub_genehmigt'),
+            1500,
+          );
       }
     } catch {
       setFehler(true);
@@ -217,7 +384,10 @@ export function Glocke({ konto, pfad, offen, onSchalte }: { konto: Konto; pfad: 
     void lade();
   }, [lade, pfad]);
   useEffect(() => {
-    const takt = window.setInterval(() => document.visibilityState === 'visible' && void lade(), ABFRAGE_MS);
+    const takt = window.setInterval(
+      () => document.visibilityState === 'visible' && void lade(),
+      ABFRAGE_MS,
+    );
     const sichtbar = () => document.visibilityState === 'visible' && void lade();
     document.addEventListener('visibilitychange', sichtbar);
     return () => {
@@ -235,7 +405,11 @@ export function Glocke({ konto, pfad, offen, onSchalte }: { konto: Konto; pfad: 
           const frisch = await api<Antwort>('GET', '/api/aktivitaeten');
           setGezeigt(frisch.gruppen);
           setFehler(false);
-          setDaten(frisch.neu > 0 ? await api<Antwort>('POST', '/api/aktivitaeten/gesehen', { bis: frisch.bis }) : frisch);
+          setDaten(
+            frisch.neu > 0
+              ? await api<Antwort>('POST', '/api/aktivitaeten/gesehen', { bis: frisch.bis })
+              : frisch,
+          );
         } catch {
           setFehler(true);
         }
@@ -271,16 +445,29 @@ export function Glocke({ konto, pfad, offen, onSchalte }: { konto: Konto; pfad: 
       {/* dunkelt die Seite ab, damit sich das Fenster klar abhebt; liegt unter der Kopfzeile */}
       {offen && createPortal(<div className="glocke-schleier" aria-hidden="true" />, document.body)}
       {offen && (
-        <section id="menue-glocke" className="menue-flaeche rechts glocke-flaeche" aria-label="Aktivitäten">
+        <section
+          id="menue-glocke"
+          className="menue-flaeche rechts glocke-flaeche"
+          aria-label="Aktivitäten"
+        >
           <div className="glocke-kopf">
             <span className="glocke-kopf-symbol" aria-hidden="true">
               <Icon name="glocke" groesse={20} />
             </span>
             <div>
               <h2>Aktivitäten</h2>
-              <span>{konto.rolle === 'azubi' ? 'Neues in deinem Plan und Berichtsheft' : 'Neues von deinen Azubis'}</span>
+              <span>
+                {konto.rolle === 'azubi'
+                  ? 'Neues in deinem Plan und Berichtsheft'
+                  : 'Neues von deinen Azubis'}
+              </span>
             </div>
-            <button type="button" className="glocke-zu" aria-label="Aktivitäten schließen" onClick={onSchalte}>
+            <button
+              type="button"
+              className="glocke-zu"
+              aria-label="Aktivitäten schließen"
+              onClick={onSchalte}
+            >
               <Icon name="zu" groesse={20} />
             </button>
           </div>
@@ -290,16 +477,32 @@ export function Glocke({ konto, pfad, offen, onSchalte }: { konto: Konto; pfad: 
             <p className="glocke-leer">
               Noch nichts Neues.
               <br />
-              <span className="klein">Hier steht, wenn jemand etwas in den Ausbildungsplan einträgt oder sich bei einem Bericht oder Urlaubsantrag etwas tut.</span>
+              <span className="klein">
+                Hier steht, wenn jemand etwas in den Ausbildungsplan einträgt oder sich bei einem
+                Bericht oder Urlaubsantrag etwas tut.
+              </span>
             </p>
           )}
           {!fehler && gezeigt !== null && liste.length > 0 && (
             <ul className="glocke-liste">
               {liste.map((g) => {
                 const z = beschreibe(g, konto);
-                const wer = g.art === 'bericht_eingereicht' || g.art === 'urlaub_beantragt' || g.art === 'urlaub_zurueckgezogen' ? g.azubiName : `von ${g.akteurName}`;
+                const wer =
+                  g.art === 'bericht_eingereicht' ||
+                  g.art === 'urlaub_beantragt' ||
+                  g.art === 'urlaub_zurueckgezogen'
+                    ? g.azubiName
+                    : `von ${g.akteurName}`;
                 // persönliche Einträge (Rückfragen zu eigenen Meldungen) betreffen einen selbst – kein „für …“
-                const fuer = konto.rolle !== 'azubi' && !g.art.startsWith('meldung_') && g.art !== 'bericht_eingereicht' && g.art !== 'urlaub_beantragt' && g.art !== 'urlaub_zurueckgezogen' && g.akteurName !== g.azubiName ? ` · für ${g.azubiName}` : '';
+                const fuer =
+                  konto.rolle !== 'azubi' &&
+                  !g.art.startsWith('meldung_') &&
+                  g.art !== 'bericht_eingereicht' &&
+                  g.art !== 'urlaub_beantragt' &&
+                  g.art !== 'urlaub_zurueckgezogen' &&
+                  g.akteurName !== g.azubiName
+                    ? ` · für ${g.azubiName}`
+                    : '';
                 return (
                   <li key={g.id} className={g.neu ? 'neu' : undefined}>
                     <Link zu={z.zu}>
@@ -330,7 +533,8 @@ export function Glocke({ konto, pfad, offen, onSchalte }: { konto: Konto; pfad: 
             </ul>
           )}
           <p className="glocke-fuss leise klein">
-            Gleiche Aktivitäten eines Tages sind zusammengefasst. <HandbuchLink kapitel="glocke">Die Glocke</HandbuchLink>
+            Gleiche Aktivitäten eines Tages sind zusammengefasst.{' '}
+            <HandbuchLink kapitel="glocke">Die Glocke</HandbuchLink>
           </p>
         </section>
       )}

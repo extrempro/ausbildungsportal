@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { api, datum } from './api';
-import { FIGUR_ART, FIGUR_NAME, FIGUREN, FigurBild, TEIL_NAME, TEILE, teileBis } from './begleiter/figuren';
+import {
+  FIGUR_ART,
+  FIGUR_NAME,
+  FIGUREN,
+  FigurBild,
+  TEIL_NAME,
+  TEILE,
+  teileBis,
+} from './begleiter/figuren';
 import type { Figur, Teil } from './begleiter/figuren';
 import { melde, useFensterFokus } from './dialoge';
 import { HandbuchLink } from './handbuchLink';
@@ -53,21 +61,67 @@ const ERINNERUNGEN: [string, string][] = [
 ];
 
 /** Anlässe, zu denen der Begleiter etwas sagt. Die Seiten melden sie über begleiterSagt(). */
-export type Anlass = 'bericht_eingereicht' | 'bericht_abgezeichnet' | 'urlaub_beantragt' | 'urlaub_genehmigt' | 'abzeichen';
+export type Anlass =
+  | 'bericht_eingereicht'
+  | 'bericht_abgezeichnet'
+  | 'urlaub_beantragt'
+  | 'urlaub_genehmigt'
+  | 'abzeichen';
 
 const SPRUECHE: Record<Anlass, string[]> = {
-  bericht_eingereicht: ['Bericht eingereicht – stark! Jetzt ist dein Ausbilder dran.', 'Erledigt! Ein Bericht weniger auf der Liste.', 'Sauber. Der Bericht ist raus.'],
-  bericht_abgezeichnet: ['Dein Bericht ist abgezeichnet. Läuft bei dir!', 'Abgezeichnet! Wieder eine Woche im Kasten.'],
-  urlaub_beantragt: ['Urlaub beantragt. Ich drück die Daumen!', 'Antrag ist raus. Jetzt heißt es kurz warten.'],
-  urlaub_genehmigt: ['Dein Urlaub ist genehmigt. Erhol dich gut!', 'Genehmigt! Zeit, Pläne zu machen.'],
+  bericht_eingereicht: [
+    'Bericht eingereicht – stark! Jetzt ist dein Ausbilder dran.',
+    'Erledigt! Ein Bericht weniger auf der Liste.',
+    'Sauber. Der Bericht ist raus.',
+  ],
+  bericht_abgezeichnet: [
+    'Dein Bericht ist abgezeichnet. Läuft bei dir!',
+    'Abgezeichnet! Wieder eine Woche im Kasten.',
+  ],
+  urlaub_beantragt: [
+    'Urlaub beantragt. Ich drück die Daumen!',
+    'Antrag ist raus. Jetzt heißt es kurz warten.',
+  ],
+  urlaub_genehmigt: [
+    'Dein Urlaub ist genehmigt. Erhol dich gut!',
+    'Genehmigt! Zeit, Pläne zu machen.',
+  ],
   abzeichen: ['Ein neues Abzeichen – Respekt!', 'Das Abzeichen hast du dir verdient.'],
 };
-const ANTIPPEN = ['Na, alles klar?', 'Ich bin da, wenn du mich brauchst.', 'Heute schon was gelernt? Ich schon.', 'Kurze Pause ist auch Arbeit.', 'Du machst das gut.', 'Schritt für Schritt.'];
+const ANTIPPEN = [
+  'Na, alles klar?',
+  'Ich bin da, wenn du mich brauchst.',
+  'Heute schon was gelernt? Ich schon.',
+  'Kurze Pause ist auch Arbeit.',
+  'Du machst das gut.',
+  'Schritt für Schritt.',
+];
 
 /** Satz zu einer Stufe – am Anteil der Ausbildung ausgerichtet, nicht an Monaten (die Dauer ist je Azubi verschieden). */
-const STUFEN_TEXT = ['', 'Der Anfang ist gemacht – du bist angekommen.', 'Du findest dich immer besser zurecht.', 'Ein Drittel geschafft!', 'Fast Halbzeit. Weiter so!', 'Die Hälfte liegt hinter dir.', 'Zwei Drittel geschafft!', 'Der Endspurt kommt in Sicht.', 'Fast geschafft – nur noch ein Teil fehlt.', 'Geschafft! Herzlichen Glückwunsch zum Abschluss.'];
+const STUFEN_TEXT = [
+  '',
+  'Der Anfang ist gemacht – du bist angekommen.',
+  'Du findest dich immer besser zurecht.',
+  'Ein Drittel geschafft!',
+  'Fast Halbzeit. Weiter so!',
+  'Die Hälfte liegt hinter dir.',
+  'Zwei Drittel geschafft!',
+  'Der Endspurt kommt in Sicht.',
+  'Fast geschafft – nur noch ein Teil fehlt.',
+  'Geschafft! Herzlichen Glückwunsch zum Abschluss.',
+];
 /** Wie das neue Teil ins Bild kommt (Name der Animation in index.css). */
-const GAG: Record<Teil, string> = { ausweis: 'bf-baumel', muetze: 'bf-fall', schal: 'bf-wickel', schluessel: 'bf-dreh', brille: 'bf-klapp', becher: 'bf-hoch', guertel: 'bf-schnall', schuhe: 'bf-stampf', hut: 'bf-wurf' };
+const GAG: Record<Teil, string> = {
+  ausweis: 'bf-baumel',
+  muetze: 'bf-fall',
+  schal: 'bf-wickel',
+  schluessel: 'bf-dreh',
+  brille: 'bf-klapp',
+  becher: 'bf-hoch',
+  guertel: 'bf-schnall',
+  schuhe: 'bf-stampf',
+  hut: 'bf-wurf',
+};
 
 // ---- kleine Leitung zwischen den Seiten und dem Begleiter ----
 let sager: ((a: Anlass) => void) | null = null;
@@ -114,7 +168,14 @@ function gruss(name: string): string {
   const stunde = jetzt.getHours();
   const tag = jetzt.getDay();
   const zeit = stunde < 11 ? 'Guten Morgen!' : stunde < 17 ? 'Hallo!' : 'Guten Abend!';
-  const dazu = tag === 1 ? 'Auf in die neue Woche.' : tag === 5 ? 'Fast Wochenende.' : tag === 0 || tag === 6 ? 'Am Wochenende hier? Fleißig!' : `${name} ist bereit.`;
+  const dazu =
+    tag === 1
+      ? 'Auf in die neue Woche.'
+      : tag === 5
+        ? 'Fast Wochenende.'
+        : tag === 0 || tag === 6
+          ? 'Am Wochenende hier? Fleißig!'
+          : `${name} ist bereit.`;
   return `${zeit} ${dazu}`;
 }
 
@@ -134,14 +195,22 @@ function useBreit(): boolean {
  * `kopf` (Kopfzeile, nur schmal), `angebot` (Karte oben im Inhalt) und `rest` (Ecke am PC, Sprechblase, Fenster).
  * `ruhig` = es läuft gerade nichts anderes, das Aufmerksamkeit braucht (Führung, Angebot der Führung).
  */
-export function useBegleiter(aktiv: boolean, ruhig: boolean): { kopf: ReactNode; angebot: ReactNode; rest: ReactNode } {
+export function useBegleiter(
+  aktiv: boolean,
+  ruhig: boolean,
+): { kopf: ReactNode; angebot: ReactNode; rest: ReactNode } {
   const [stand, setzeStand] = useState<BegleiterStand | null>(null);
   const setStand = useCallback((neu: BegleiterStand | null) => {
     setzeStand(neu);
     window.dispatchEvent(new Event(GEAENDERT));
   }, []);
   // `zu` und `knopf` hat nur eine Erinnerung: Sie bleibt stehen, bis der Azubi sie schließt oder dem Knopf folgt
-  const [blase, setBlase] = useState<{ text: string; nr: number; zu?: string; knopf?: string } | null>(null);
+  const [blase, setBlase] = useState<{
+    text: string;
+    nr: number;
+    zu?: string;
+    knopf?: string;
+  } | null>(null);
   // null = noch nicht geholt
   const [erinnerungen, setErinnerungen] = useState<Erinnerung[] | null>(null);
   const [laden, setLaden] = useState(0);
@@ -177,7 +246,10 @@ export function useBegleiter(aktiv: boolean, ruhig: boolean): { kopf: ReactNode;
   // woran er heute erinnern könnte – einmal geholt, sobald er da ist (und neu nach einer Änderung unter „Konto“)
   useEffect(() => {
     if (!da) return setErinnerungen(null);
-    api<{ erinnerungen: Erinnerung[] }>('GET', '/api/begleiter/erinnerungen').then((r) => setErinnerungen(r.erinnerungen), () => setErinnerungen([]));
+    api<{ erinnerungen: Erinnerung[] }>('GET', '/api/begleiter/erinnerungen').then(
+      (r) => setErinnerungen(r.erinnerungen),
+      () => setErinnerungen([]),
+    );
   }, [da, laden, tag]);
 
   // die Sprechblase verschwindet von selbst – eine Erinnerung bleibt, bis sie geschlossen wird
@@ -209,7 +281,8 @@ export function useBegleiter(aktiv: boolean, ruhig: boolean): { kopf: ReactNode;
   // neues Teil: einmal feiern, sobald nichts anderes läuft; sonst – einmal am Tag – erinnern oder begrüßen
   useEffect(() => {
     if (!da || !stand || !ruhig || feier || fenster !== 'zu') return;
-    if (stand.stufe > stand.gezeigt) return setFeier({ von: stand.gezeigt, bis: stand.stufe, nochmal: false });
+    if (stand.stufe > stand.gezeigt)
+      return setFeier({ von: stand.gezeigt, bis: stand.stufe, nochmal: false });
     if (erinnerungen === null) return;
     // höchstens eine Erinnerung am Tag, und jede nur einmal; steht keine an, grüßt er nur
     if (merke('begleiter-erinnert-am') !== tag) {
@@ -232,7 +305,10 @@ export function useBegleiter(aktiv: boolean, ruhig: boolean): { kopf: ReactNode;
     if (feier && !feier.nochmal) {
       // gleich hier merken, dass gefeiert ist – sonst ginge das Fenster sofort wieder auf, bevor der Server geantwortet hat
       setzeStand((alt) => alt && { ...alt, gezeigt: Math.max(alt.gezeigt, feier.bis) });
-      api<BegleiterStand>('POST', '/api/begleiter/gefeiert', { stufe: feier.bis }).then(setStand, () => {});
+      api<BegleiterStand>('POST', '/api/begleiter/gefeiert', { stufe: feier.bis }).then(
+        setStand,
+        () => {},
+      );
     }
     setFeier(null);
   }, [feier, setStand]);
@@ -263,13 +339,23 @@ export function useBegleiter(aktiv: boolean, ruhig: boolean): { kopf: ReactNode;
               <FigurBild figur="biber" stufe={0} groesse={56} />
             </span>
             <span>
-              <strong>Willst du einen Begleiter?</strong> Eine kleine Figur, die dich durch die Ausbildung begleitet. Nur zum Spaß – du kannst sie jederzeit ausschalten.
+              <strong>Willst du einen Begleiter?</strong> Eine kleine Figur, die dich durch die
+              Ausbildung begleitet. Nur zum Spaß – du kannst sie jederzeit ausschalten.
             </span>
             <span className="fuehrung-rechts">
               <button type="button" className="knopf klein" onClick={() => setFenster('auswahl')}>
                 Begleiter aussuchen
               </button>
-              <button type="button" className="knopf schlicht klein" onClick={() => api<BegleiterStand>('PUT', '/api/begleiter', { an: false }).then(setStand, () => {})}>
+              <button
+                type="button"
+                className="knopf schlicht klein"
+                onClick={() =>
+                  api<BegleiterStand>('PUT', '/api/begleiter', { an: false }).then(
+                    setStand,
+                    () => {},
+                  )
+                }
+              >
                 Nein danke
               </button>
             </span>
@@ -303,7 +389,13 @@ export function useBegleiter(aktiv: boolean, ruhig: boolean): { kopf: ReactNode;
       </span>
     </div>
   ) : blase ? (
-    <button type="button" className={`begleiter-blase${breit ? '' : ' oben'}`} key={blase.nr} onClick={() => setBlase(null)} aria-label={`${stand.name} sagt: ${blase.text} – schließen`}>
+    <button
+      type="button"
+      className={`begleiter-blase${breit ? '' : ' oben'}`}
+      key={blase.nr}
+      onClick={() => setBlase(null)}
+      aria-label={`${stand.name} sagt: ${blase.text} – schließen`}
+    >
       {!breit && <FigurBild figur={figur} stufe={stand.stufe} groesse={36} nurKopf />}
       <span>{blase.text}</span>
     </button>
@@ -311,7 +403,13 @@ export function useBegleiter(aktiv: boolean, ruhig: boolean): { kopf: ReactNode;
 
   return {
     kopf: breit ? null : (
-      <button type="button" className="begleiter-kopf nicht-drucken" onClick={oeffne} aria-label={`Dein Begleiter ${stand.name} – öffnen`} title={stand.name}>
+      <button
+        type="button"
+        className="begleiter-kopf nicht-drucken"
+        onClick={oeffne}
+        aria-label={`Dein Begleiter ${stand.name} – öffnen`}
+        title={stand.name}
+      >
         <FigurBild figur={figur} stufe={stand.stufe} groesse={34} nurKopf />
       </button>
     ),
@@ -323,10 +421,24 @@ export function useBegleiter(aktiv: boolean, ruhig: boolean): { kopf: ReactNode;
           {blase ? `${stand.name} sagt: ${blase.text}` : ''}
         </div>
         {breit ? (
-          <aside className={`begleiter-ecke nicht-drucken${klein ? ' klein' : ''}`} aria-label="Dein Begleiter">
+          <aside
+            className={`begleiter-ecke nicht-drucken${klein ? ' klein' : ''}`}
+            aria-label="Dein Begleiter"
+          >
             {sprich}
-            <button type="button" className="begleiter-figur" onClick={oeffne} aria-label={`Dein Begleiter ${stand.name} – öffnen`} title={`${stand.name} – antippen zum Öffnen`}>
-              <FigurBild figur={figur} stufe={stand.stufe} groesse={klein ? 40 : 84} nurKopf={klein} />
+            <button
+              type="button"
+              className="begleiter-figur"
+              onClick={oeffne}
+              aria-label={`Dein Begleiter ${stand.name} – öffnen`}
+              title={`${stand.name} – antippen zum Öffnen`}
+            >
+              <FigurBild
+                figur={figur}
+                stufe={stand.stufe}
+                groesse={klein ? 40 : 84}
+                nurKopf={klein}
+              />
             </button>
             <button
               type="button"
@@ -345,7 +457,15 @@ export function useBegleiter(aktiv: boolean, ruhig: boolean): { kopf: ReactNode;
           sprich && <div className="begleiter-oben nicht-drucken">{sprich}</div>
         )}
         {fensterTeil}
-        {feier && fenster === 'zu' && <BegleiterFeier stand={stand} von={feier.von} bis={feier.bis} nochmal={feier.nochmal} onZu={schliesseFeier} />}
+        {feier && fenster === 'zu' && (
+          <BegleiterFeier
+            stand={stand}
+            von={feier.von}
+            bis={feier.bis}
+            nochmal={feier.nochmal}
+            onZu={schliesseFeier}
+          />
+        )}
       </>
     ),
   };
@@ -360,7 +480,19 @@ function useFenster(onZu: () => void, erstes: React.RefObject<HTMLElement | null
 }
 
 /** Fenster „neues Teil“: Das Teil kommt mit einem kleinen Gag ins Bild. Erscheint je Stufe einmal; Antippen schließt. */
-function BegleiterFeier({ stand, von, bis, nochmal, onZu }: { stand: BegleiterStand; von: number; bis: number; nochmal: boolean; onZu: () => void }) {
+function BegleiterFeier({
+  stand,
+  von,
+  bis,
+  nochmal,
+  onZu,
+}: {
+  stand: BegleiterStand;
+  von: number;
+  bis: number;
+  nochmal: boolean;
+  onZu: () => void;
+}) {
   const knopf = useRef<HTMLButtonElement>(null);
   useFenster(onZu, knopf);
   const mehrere = bis - von > 1;
@@ -369,26 +501,61 @@ function BegleiterFeier({ stand, von, bis, nochmal, onZu }: { stand: BegleiterSt
     Array.from({ length: 24 }, (_, i) => {
       const w = (i / 24) * Math.PI * 2;
       const d = 90 + Math.random() * 90;
-      return { x: Math.round(Math.cos(w) * d), y: Math.round(Math.sin(w) * d * 0.8 + 40), r: Math.round(Math.random() * 720 - 360), f: i % 6 };
+      return {
+        x: Math.round(Math.cos(w) * d),
+        y: Math.round(Math.sin(w) * d * 0.8 + 40),
+        r: Math.round(Math.random() * 720 - 360),
+        f: i % 6,
+      };
     }),
   ).current;
   return (
     <div className="dialog-hintergrund" onMouseDown={(e) => e.target === e.currentTarget && onZu()}>
-      <section className="karte dialog bf-feier" role="dialog" aria-modal="true" aria-labelledby="bf-feier-kopf" aria-describedby="bf-feier-text" style={{ ['--bf-gag' as string]: mehrere ? 'bf-fall' : GAG[teil] }}>
+      <section
+        className="karte dialog bf-feier"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="bf-feier-kopf"
+        aria-describedby="bf-feier-text"
+        style={{ ['--bf-gag' as string]: mehrere ? 'bf-fall' : GAG[teil] }}
+      >
         <div className="bf-buehne" aria-hidden="true">
           <span className="bf-strahlen" />
           <span className={mehrere ? 'bf-huepf bf-alle' : 'bf-huepf'}>
-            <FigurBild figur={stand.figur as Figur} stufe={bis} neu={mehrere ? undefined : teil} groesse={180} />
+            <FigurBild
+              figur={stand.figur as Figur}
+              stufe={bis}
+              neu={mehrere ? undefined : teil}
+              groesse={180}
+            />
           </span>
           <span className="bf-konfetti">
             {konfetti.map((k, i) => (
-              <i key={i} className={`bf-k${k.f}`} style={{ ['--x' as string]: `${k.x}px`, ['--y' as string]: `${k.y}px`, ['--r' as string]: `${k.r}deg` }} />
+              <i
+                key={i}
+                className={`bf-k${k.f}`}
+                style={{
+                  ['--x' as string]: `${k.x}px`,
+                  ['--y' as string]: `${k.y}px`,
+                  ['--r' as string]: `${k.r}deg`,
+                }}
+              />
             ))}
           </span>
         </div>
         <p className="bf-band">{nochmal ? 'Noch einmal angesehen' : `Neu für ${stand.name}`}</p>
-        <h2 id="bf-feier-kopf">{mehrere ? `${stand.name} hat schon ${bis} Teile` : TEIL_NAME[teil]}</h2>
-        <p id="bf-feier-text">{mehrere ? `Du bist schon eine Weile dabei – deshalb gibt es gleich alles auf einmal: ${teileBis(bis).map((t) => TEIL_NAME[t]).join(', ')}.` : STUFEN_TEXT[bis]}</p>
+        <h2 id="bf-feier-kopf">
+          {mehrere ? `${stand.name} hat schon ${bis} Teile` : TEIL_NAME[teil]}
+        </h2>
+        <p id="bf-feier-text">
+          {mehrere
+            ? `Du bist schon eine Weile dabei – deshalb gibt es gleich alles auf einmal: ${teileBis(
+                bis,
+              )
+                .map((t) => TEIL_NAME[t])
+                .join(', ')}.`
+            : STUFEN_TEXT[bis]}
+        </p>
         <ol className="bf-punkte" aria-label={`Teil ${bis} von ${TEILE.length}`}>
           {TEILE.map((t, i) => (
             <li key={t} className={i < von ? 'da' : i < bis ? 'neu' : undefined} />
@@ -405,7 +572,19 @@ function BegleiterFeier({ stand, von, bis, nochmal, onZu }: { stand: BegleiterSt
 }
 
 /** Große Ansicht „Mein Begleiter“: Figur groß, gesammelte Teile, Figur und Namen ändern, ausschalten. */
-function BegleiterFenster({ stand, auswahl, onStand, onZu, onNochmal }: { stand: BegleiterStand; auswahl: boolean; onStand: (s: BegleiterStand) => void; onZu: () => void; onNochmal: (stufe: number) => void }) {
+function BegleiterFenster({
+  stand,
+  auswahl,
+  onStand,
+  onZu,
+  onNochmal,
+}: {
+  stand: BegleiterStand;
+  auswahl: boolean;
+  onStand: (s: BegleiterStand) => void;
+  onZu: () => void;
+  onNochmal: (stufe: number) => void;
+}) {
   const zu = useRef<HTMLButtonElement>(null);
   useFenster(onZu, zu);
   const [aendern, setAendern] = useState(auswahl);
@@ -433,14 +612,29 @@ function BegleiterFenster({ stand, auswahl, onStand, onZu, onNochmal }: { stand:
     e.preventDefault();
     if (!figur) return setFehler('Bitte such dir eine Figur aus.');
     if (!name.trim()) return setFehler('Bitte gib deinem Begleiter einen Namen.');
-    sende({ an: true, figur, name }, da ? 'Begleiter gespeichert.' : `${name.trim()} begleitet dich ab jetzt.`, da ? () => setAendern(false) : onZu);
+    sende(
+      { an: true, figur, name },
+      da ? 'Begleiter gespeichert.' : `${name.trim()} begleitet dich ab jetzt.`,
+      da ? () => setAendern(false) : onZu,
+    );
   };
 
   return (
     <div className="dialog-hintergrund" onMouseDown={(e) => e.target === e.currentTarget && onZu()}>
-      <section className="karte dialog begleiter-fenster" role="dialog" aria-modal="true" aria-labelledby="begleiter-kopf">
+      <section
+        className="karte dialog begleiter-fenster"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="begleiter-kopf"
+      >
         <div className="dialog-kopf">
-          <h2 id="begleiter-kopf">{da && !aendern ? `Dein Begleiter ${stand.name}` : da ? 'Begleiter ändern' : 'Such dir einen Begleiter aus'}</h2>
+          <h2 id="begleiter-kopf">
+            {da && !aendern
+              ? `Dein Begleiter ${stand.name}`
+              : da
+                ? 'Begleiter ändern'
+                : 'Such dir einen Begleiter aus'}
+          </h2>
           <button ref={zu} type="button" className="knopf schlicht klein" onClick={onZu}>
             Schließen
           </button>
@@ -472,10 +666,17 @@ function BegleiterFenster({ stand, auswahl, onStand, onZu, onNochmal }: { stand:
                 <li key={t} className={i < stand.stufe ? 'da' : undefined}>
                   <span>
                     {i + 1}. {i < stand.stufe ? TEIL_NAME[t] : 'Überraschung'}
-                    {t === 'muetze' && stand.stufe === TEILE.length && <span className="leise klein"> – macht Platz für den Abschlusshut</span>}
+                    {t === 'muetze' && stand.stufe === TEILE.length && (
+                      <span className="leise klein"> – macht Platz für den Abschlusshut</span>
+                    )}
                   </span>
                   {i < stand.stufe ? (
-                    <button type="button" className="knopf schlicht klein" onClick={() => onNochmal(i + 1)} aria-label={`${TEIL_NAME[t]} noch einmal ansehen`}>
+                    <button
+                      type="button"
+                      className="knopf schlicht klein"
+                      onClick={() => onNochmal(i + 1)}
+                      aria-label={`${TEIL_NAME[t]} noch einmal ansehen`}
+                    >
                       Ansehen
                     </button>
                   ) : (
@@ -490,7 +691,8 @@ function BegleiterFenster({ stand, auswahl, onStand, onZu, onNochmal }: { stand:
               </p>
             )}
             <p className="leise klein">
-              {stand.name} erinnert dich höchstens einmal am Tag an etwas, das ansteht – zum Beispiel an einen fehlenden Bericht. Woran, stellst du unter{' '}
+              {stand.name} erinnert dich höchstens einmal am Tag an etwas, das ansteht – zum
+              Beispiel an einen fehlenden Bericht. Woran, stellst du unter{' '}
               <span onClick={onZu}>
                 <Link zu="/konto">Konto</Link>
               </span>{' '}
@@ -500,7 +702,18 @@ function BegleiterFenster({ stand, auswahl, onStand, onZu, onNochmal }: { stand:
               <button type="button" className="knopf schlicht" onClick={() => setAendern(true)}>
                 Figur oder Namen ändern
               </button>
-              <button type="button" className="knopf schlicht" disabled={laeuft} onClick={() => sende({ an: false }, 'Begleiter ausgeschaltet. Unter „Konto“ holst du ihn zurück.', onZu)}>
+              <button
+                type="button"
+                className="knopf schlicht"
+                disabled={laeuft}
+                onClick={() =>
+                  sende(
+                    { an: false },
+                    'Begleiter ausgeschaltet. Unter „Konto“ holst du ihn zurück.',
+                    onZu,
+                  )
+                }
+              >
                 Begleiter ausschalten
               </button>
             </p>
@@ -511,7 +724,13 @@ function BegleiterFenster({ stand, auswahl, onStand, onZu, onNochmal }: { stand:
               <legend>Welche Figur soll dich begleiten?</legend>
               {FIGUREN.map((f) => (
                 <label key={f} className={figur === f ? 'gewaehlt' : undefined}>
-                  <input type="radio" name="figur" value={f} checked={figur === f} onChange={() => setFigur(f)} />
+                  <input
+                    type="radio"
+                    name="figur"
+                    value={f}
+                    checked={figur === f}
+                    onChange={() => setFigur(f)}
+                  />
                   <FigurBild figur={f} stufe={0} groesse={72} />
                   <strong>{FIGUR_NAME[f]}</strong>
                   <span className="leise klein">{FIGUR_ART[f]}</span>
@@ -520,7 +739,12 @@ function BegleiterFenster({ stand, auswahl, onStand, onZu, onNochmal }: { stand:
             </fieldset>
             <label>
               Wie soll dein Begleiter heißen?
-              <input value={name} maxLength={20} placeholder="z. B. Bruno" onChange={(e) => setName(e.target.value)} />
+              <input
+                value={name}
+                maxLength={20}
+                placeholder="z. B. Bruno"
+                onChange={(e) => setName(e.target.value)}
+              />
             </label>
             {fehler && (
               <p className="hinweis fehler" role="alert">
@@ -537,7 +761,18 @@ function BegleiterFenster({ stand, auswahl, onStand, onZu, onNochmal }: { stand:
                 </button>
               ) : (
                 !stand.gefragt && (
-                  <button type="button" className="knopf schlicht" disabled={laeuft} onClick={() => sende({ an: false }, 'In Ordnung. Unter „Konto“ kannst du es dir anders überlegen.', onZu)}>
+                  <button
+                    type="button"
+                    className="knopf schlicht"
+                    disabled={laeuft}
+                    onClick={() =>
+                      sende(
+                        { an: false },
+                        'In Ordnung. Unter „Konto“ kannst du es dir anders überlegen.',
+                        onZu,
+                      )
+                    }
+                  >
                     Nein danke
                   </button>
                 )
@@ -546,7 +781,8 @@ function BegleiterFenster({ stand, auswahl, onStand, onZu, onNochmal }: { stand:
           </form>
         )}
         <p className="leise klein">
-          Deinen Begleiter siehst nur du. Er bekommt mit der Zeit Zubehör – ganz gleich, wie viel du im Portal machst. <HandbuchLink kapitel="begleiter">Dein Begleiter</HandbuchLink>
+          Deinen Begleiter siehst nur du. Er bekommt mit der Zeit Zubehör – ganz gleich, wie viel du
+          im Portal machst. <HandbuchLink kapitel="begleiter">Dein Begleiter</HandbuchLink>
         </p>
       </section>
     </div>
@@ -566,32 +802,41 @@ export function BegleiterKonto() {
     window.addEventListener(GEAENDERT, lade);
     return () => window.removeEventListener(GEAENDERT, lade);
   }, [lade]);
-  if (!stand) return fehler ? <p className="hinweis fehler" role="alert">{fehler}</p> : null;
+  if (!stand)
+    return fehler ? (
+      <p className="hinweis fehler" role="alert">
+        {fehler}
+      </p>
+    ) : null;
   const da = stand.an && stand.figur !== '';
   return (
     <section className="karte" id="begleiter">
       <h2>Begleiter</h2>
       {!stand.erlaubt ? (
-        <p className="leise">Der Begleiter ist in diesem Portal ausgeschaltet. Das hat der Betreiber des Portals so eingestellt.</p>
+        <p className="leise">
+          Der Begleiter ist in diesem Portal ausgeschaltet. Das hat der Betreiber des Portals so
+          eingestellt.
+        </p>
       ) : (
         <>
           <p className="leise">
-            {da ? `${stand.name} (${FIGUR_NAME[stand.figur as Figur]}) begleitet dich. ${stand.stufe} von ${TEILE.length} Teilen gesammelt.` : 'Eine kleine Figur, die dich durch die Ausbildung begleitet – nur zum Spaß. Du hast gerade keinen Begleiter.'}{' '}
+            {da
+              ? `${stand.name} (${FIGUR_NAME[stand.figur as Figur]}) begleitet dich. ${stand.stufe} von ${TEILE.length} Teilen gesammelt.`
+              : 'Eine kleine Figur, die dich durch die Ausbildung begleitet – nur zum Spaß. Du hast gerade keinen Begleiter.'}{' '}
             <HandbuchLink kapitel="begleiter">Dein Begleiter</HandbuchLink>
           </p>
           <p className="aktionen links">
-            <button
-              type="button"
-              className="knopf schlicht"
-              onClick={oeffneBegleiter}
-            >
+            <button type="button" className="knopf schlicht" onClick={oeffneBegleiter}>
               {da ? 'Begleiter öffnen' : 'Begleiter aussuchen'}
             </button>
           </p>
           {da && (
             <fieldset className="begleiter-erinnern">
               <legend>Woran soll {stand.name} dich erinnern?</legend>
-              <p className="leise klein">Höchstens eine Erinnerung am Tag, jede nur einmal. Ein Haken wird sofort gespeichert. Ans Lernen erinnert dich dein Begleiter nie.</p>
+              <p className="leise klein">
+                Höchstens eine Erinnerung am Tag, jede nur einmal. Ein Haken wird sofort
+                gespeichert. Ans Lernen erinnert dich dein Begleiter nie.
+              </p>
               {fehler && (
                 <p className="hinweis fehler" role="alert">
                   {fehler}
@@ -603,12 +848,17 @@ export function BegleiterKonto() {
                     type="checkbox"
                     checked={!stand.erinnernAus.includes(art)}
                     onChange={(e) => {
-                      const aus = e.target.checked ? stand.erinnernAus.filter((a) => a !== art) : [...stand.erinnernAus, art];
+                      const aus = e.target.checked
+                        ? stand.erinnernAus.filter((a) => a !== art)
+                        : [...stand.erinnernAus, art];
                       const vorher = stand;
                       setFehler('');
                       // der Haken springt sofort um; scheitert das Speichern, springt er zurück und der Fehler steht darüber
                       setStand({ ...stand, erinnernAus: aus });
-                      api<BegleiterStand>('PUT', '/api/begleiter', { an: true, erinnernAus: aus }).then(
+                      api<BegleiterStand>('PUT', '/api/begleiter', {
+                        an: true,
+                        erinnernAus: aus,
+                      }).then(
                         (s) => {
                           setStand(s);
                           window.dispatchEvent(new Event(NEU_LADEN));
@@ -636,13 +886,18 @@ export function BegleiterSchalter() {
   const [an, setAn] = useState<boolean | null>(null);
   const [fehler, setFehler] = useState('');
   useEffect(() => {
-    api<{ an: boolean }>('GET', '/api/begleiter/einstellung').then((r) => setAn(r.an), (e: Error) => setFehler(e.message));
+    api<{ an: boolean }>('GET', '/api/begleiter/einstellung').then(
+      (r) => setAn(r.an),
+      (e: Error) => setFehler(e.message),
+    );
   }, []);
   return (
     <section className="karte">
       <h2>Begleiter für Azubis</h2>
       <p className="leise">
-        Azubis können sich eine kleine Figur aussuchen, die sie durch das Portal begleitet und mit der Ausbildungszeit Zubehör bekommt. Reines Beiwerk – ohne Punkte und ohne Vergleich. Was ein Azubi wählt, siehst du nicht.{' '}
+        Azubis können sich eine kleine Figur aussuchen, die sie durch das Portal begleitet und mit
+        der Ausbildungszeit Zubehör bekommt. Reines Beiwerk – ohne Punkte und ohne Vergleich. Was
+        ein Azubi wählt, siehst du nicht.{' '}
         <HandbuchLink kapitel="begleiter-schalter">Begleiter ein- oder ausschalten</HandbuchLink>
       </p>
       {fehler && (
@@ -674,7 +929,10 @@ export function BegleiterSchalter() {
         />
         Azubis dürfen einen Begleiter haben
       </label>
-      <p className="leise klein">Ausgeschaltet verschwindet der Begleiter bei allen Azubis. Ihre Wahl bleibt gespeichert und ist nach dem Einschalten wieder da.</p>
+      <p className="leise klein">
+        Ausgeschaltet verschwindet der Begleiter bei allen Azubis. Ihre Wahl bleibt gespeichert und
+        ist nach dem Einschalten wieder da.
+      </p>
     </section>
   );
 }

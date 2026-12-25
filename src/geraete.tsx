@@ -23,7 +23,9 @@ export function AngemeldeteGeraete() {
   useEffect(() => {
     api<{ sitzungen: Sitzung[] }>('GET', '/api/ich/sitzungen')
       .then((r) => setListe(r.sitzungen))
-      .catch((e: unknown) => setFehler(e instanceof Error ? e.message : 'Die Geräte konnten nicht geladen werden'));
+      .catch((e: unknown) =>
+        setFehler(e instanceof Error ? e.message : 'Die Geräte konnten nicht geladen werden'),
+      );
   }, []);
 
   const tue = async (methode: 'DELETE' | 'POST', pfad: string, bestaetigung: string) => {
@@ -40,14 +42,27 @@ export function AngemeldeteGeraete() {
     }
   };
   const andereAbmelden = async () => {
-    if (!(await rueckfrage('Auf allen anderen Geräten abmelden?\n\nDort musst du dich danach neu anmelden. Auf diesem Gerät bleibst du angemeldet.', { ja: 'Überall sonst abmelden' }))) return;
-    await tue('POST', '/api/ich/sitzungen/andere-abmelden', 'Auf allen anderen Geräten abgemeldet.');
+    if (
+      !(await rueckfrage(
+        'Auf allen anderen Geräten abmelden?\n\nDort musst du dich danach neu anmelden. Auf diesem Gerät bleibst du angemeldet.',
+        { ja: 'Überall sonst abmelden' },
+      ))
+    )
+      return;
+    await tue(
+      'POST',
+      '/api/ich/sitzungen/andere-abmelden',
+      'Auf allen anderen Geräten abgemeldet.',
+    );
   };
 
   const andere = liste?.filter((s) => !s.diese).length ?? 0;
   return (
     <>
-      <p className="leise">Hier bist du gerade angemeldet. Kennst du ein Gerät nicht oder hast du dich an einem fremden Gerät nicht abgemeldet, melde es hier ab.</p>
+      <p className="leise">
+        Hier bist du gerade angemeldet. Kennst du ein Gerät nicht oder hast du dich an einem fremden
+        Gerät nicht abgemeldet, melde es hier ab.
+      </p>
       {fehler && (
         <p className="hinweis fehler" role="alert">
           {fehler}
@@ -66,7 +81,15 @@ export function AngemeldeteGeraete() {
                 </span>
               </div>
               {!s.diese && (
-                <button type="button" className="knopf schlicht klein" disabled={laeuft} onClick={() => void tue('DELETE', `/api/ich/sitzungen/${s.id}`, 'Gerät abgemeldet.')} aria-label={`${s.geraet || 'Unbekanntes Gerät'} abmelden`}>
+                <button
+                  type="button"
+                  className="knopf schlicht klein"
+                  disabled={laeuft}
+                  onClick={() =>
+                    void tue('DELETE', `/api/ich/sitzungen/${s.id}`, 'Gerät abgemeldet.')
+                  }
+                  aria-label={`${s.geraet || 'Unbekanntes Gerät'} abmelden`}
+                >
                   Abmelden
                 </button>
               )}
@@ -74,10 +97,17 @@ export function AngemeldeteGeraete() {
           ))}
         </ul>
       )}
-      {liste && andere === 0 && <p className="leise klein">Du bist nur auf diesem Gerät angemeldet.</p>}
+      {liste && andere === 0 && (
+        <p className="leise klein">Du bist nur auf diesem Gerät angemeldet.</p>
+      )}
       {andere > 1 && (
         <div className="aktionen links">
-          <button type="button" className="knopf schlicht" disabled={laeuft} onClick={() => void andereAbmelden()}>
+          <button
+            type="button"
+            className="knopf schlicht"
+            disabled={laeuft}
+            onClick={() => void andereAbmelden()}
+          >
             Überall sonst abmelden
           </button>
         </div>

@@ -25,12 +25,22 @@ const SPALTEN = 'id, titel, von, bis, hinweis';
 const MAX_TAGE = 366;
 
 export function alleFirmentermine(db: DB): Firmentermin[] {
-  return (db.prepare(`SELECT ${SPALTEN} FROM firmentermin ORDER BY von, bis, id`).all() as unknown as Firmentermin[]).map((t) => ({ ...t }));
+  return (
+    db
+      .prepare(`SELECT ${SPALTEN} FROM firmentermin ORDER BY von, bis, id`)
+      .all() as unknown as Firmentermin[]
+  ).map((t) => ({ ...t }));
 }
 
 /** Firmentermine, die den Zeitraum berühren (beide Grenzen einschließlich). */
 export function firmentermineZwischen(db: DB, von: string, bis: string): Firmentermin[] {
-  return (db.prepare(`SELECT ${SPALTEN} FROM firmentermin WHERE von <= ? AND bis >= ? ORDER BY von, bis, id`).all(bis, von) as unknown as Firmentermin[]).map((t) => ({ ...t }));
+  return (
+    db
+      .prepare(
+        `SELECT ${SPALTEN} FROM firmentermin WHERE von <= ? AND bis >= ? ORDER BY von, bis, id`,
+      )
+      .all(bis, von) as unknown as Firmentermin[]
+  ).map((t) => ({ ...t }));
 }
 
 function einzeilig(x: unknown, max: number, feld: string, pflicht: boolean): string {
@@ -44,17 +54,20 @@ function einzeilig(x: unknown, max: number, feld: string, pflicht: boolean): str
 function pruefe(roh: unknown): Omit<Firmentermin, 'id'> {
   if (!istObjekt(roh)) throw new Fehler(400, 'Angaben zum Firmentermin fehlen');
   const titel = einzeilig(roh.titel, 100, 'Der Titel', true);
-  if (!gueltigesDatum(roh.von)) throw new Fehler(400, 'Der erste Tag fehlt oder ist kein gültiges Datum');
+  if (!gueltigesDatum(roh.von))
+    throw new Fehler(400, 'Der erste Tag fehlt oder ist kein gültiges Datum');
   const von = roh.von;
   // ohne „bis“ ist es ein einzelner Tag
   const bis = roh.bis === undefined || roh.bis === null || roh.bis === '' ? von : roh.bis;
   if (!gueltigesDatum(bis)) throw new Fehler(400, 'Der letzte Tag ist kein gültiges Datum');
   if (bis < von) throw new Fehler(400, 'Der letzte Tag liegt vor dem ersten');
-  if (bis > plusTage(von, MAX_TAGE)) throw new Fehler(400, 'Der Termin ist länger als ein Jahr – bitte die Daten prüfen');
+  if (bis > plusTage(von, MAX_TAGE))
+    throw new Fehler(400, 'Der Termin ist länger als ein Jahr – bitte die Daten prüfen');
   return { titel, von, bis, hinweis: einzeilig(roh.hinweis, 200, 'Der Hinweis', false) };
 }
 
-const zeitraum = (t: { von: string; bis: string }) => (t.von === t.bis ? t.von : `${t.von} bis ${t.bis}`);
+const zeitraum = (t: { von: string; bis: string }) =>
+  t.von === t.bis ? t.von : `${t.von} bis ${t.bis}`;
 
 export const FIRMENTERMIN_ROUTEN: Route[] = [
   {
@@ -63,8 +76,20 @@ export const FIRMENTERMIN_ROUTEN: Route[] = [
     wer: ['ausbilder'],
     h: (c) => {
       const t = pruefe(koerper(c));
-      c.k.db.prepare('INSERT INTO firmentermin (titel, von, bis, hinweis, erstellt, erstellt_von) VALUES (?, ?, ?, ?, ?, ?)').run(t.titel, t.von, t.bis, t.hinweis, c.k.jetzt().toISOString(), c.b.id);
-      protokolliere(c.k.db, c.k.jetzt(), 'fach', 'stammdaten_geaendert', c.b, null, `Firmentermin angelegt: ${t.titel} (${zeitraum(t)})`);
+      c.k.db
+        .prepare(
+          'INSERT INTO firmentermin (titel, von, bis, hinweis, erstellt, erstellt_von) VALUES (?, ?, ?, ?, ?, ?)',
+        )
+        .run(t.titel, t.von, t.bis, t.hinweis, c.k.jetzt().toISOString(), c.b.id);
+      protokolliere(
+        c.k.db,
+        c.k.jetzt(),
+        'fach',
+        'stammdaten_geaendert',
+        c.b,
+        null,
+        `Firmentermin angelegt: ${t.titel} (${zeitraum(t)})`,
+      );
       return { status: 201, body: { firmentermine: alleFirmentermine(c.k.db) } };
     },
   },
@@ -74,10 +99,21 @@ export const FIRMENTERMIN_ROUTEN: Route[] = [
     wer: ['ausbilder'],
     h: (c) => {
       const id = idAus(c.p.id);
-      if (!c.k.db.prepare('SELECT 1 FROM firmentermin WHERE id = ?').get(id)) throw new Fehler(404, 'Firmentermin nicht gefunden');
+      if (!c.k.db.prepare('SELECT 1 FROM firmentermin WHERE id = ?').get(id))
+        throw new Fehler(404, 'Firmentermin nicht gefunden');
       const t = pruefe(koerper(c));
-      c.k.db.prepare('UPDATE firmentermin SET titel = ?, von = ?, bis = ?, hinweis = ? WHERE id = ?').run(t.titel, t.von, t.bis, t.hinweis, id);
-      protokolliere(c.k.db, c.k.jetzt(), 'fach', 'stammdaten_geaendert', c.b, null, `Firmentermin geändert: ${t.titel} (${zeitraum(t)})`);
+      c.k.db
+        .prepare('UPDATE firmentermin SET titel = ?, von = ?, bis = ?, hinweis = ? WHERE id = ?')
+        .run(t.titel, t.von, t.bis, t.hinweis, id);
+      protokolliere(
+        c.k.db,
+        c.k.jetzt(),
+        'fach',
+        'stammdaten_geaendert',
+        c.b,
+        null,
+        `Firmentermin geändert: ${t.titel} (${zeitraum(t)})`,
+      );
       return { status: 200, body: { firmentermine: alleFirmentermine(c.k.db) } };
     },
   },
@@ -87,10 +123,19 @@ export const FIRMENTERMIN_ROUTEN: Route[] = [
     wer: ['ausbilder'],
     h: (c) => {
       const id = idAus(c.p.id);
-      const t = c.k.db.prepare(`SELECT ${SPALTEN} FROM firmentermin WHERE id = ?`).get(id) as Firmentermin | undefined;
+      const t = c.k.db.prepare(`SELECT ${SPALTEN} FROM firmentermin WHERE id = ?`).get(id) as
+        Firmentermin | undefined;
       if (!t) throw new Fehler(404, 'Firmentermin nicht gefunden');
       c.k.db.prepare('DELETE FROM firmentermin WHERE id = ?').run(id);
-      protokolliere(c.k.db, c.k.jetzt(), 'fach', 'stammdaten_geaendert', c.b, null, `Firmentermin gelöscht: ${t.titel} (${zeitraum(t)})`);
+      protokolliere(
+        c.k.db,
+        c.k.jetzt(),
+        'fach',
+        'stammdaten_geaendert',
+        c.b,
+        null,
+        `Firmentermin gelöscht: ${t.titel} (${zeitraum(t)})`,
+      );
       return { status: 200, body: { firmentermine: alleFirmentermine(c.k.db) } };
     },
   },

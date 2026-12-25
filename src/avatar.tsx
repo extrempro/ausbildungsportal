@@ -19,7 +19,11 @@ export function Avatar({ name, bild }: { name: string; bild?: string | null }) {
   useEffect(() => setKaputt(false), [bild]);
   return (
     <span className="avatar" aria-hidden="true">
-      {bild && !kaputt ? <img src={bild} alt="" width="36" height="36" onError={() => setKaputt(true)} /> : initialenVon(name)}
+      {bild && !kaputt ? (
+        <img src={bild} alt="" width="36" height="36" onError={() => setKaputt(true)} />
+      ) : (
+        initialenVon(name)
+      )}
     </span>
   );
 }

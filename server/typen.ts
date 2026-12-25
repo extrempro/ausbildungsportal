@@ -30,8 +30,12 @@ export interface BenutzerZeile {
 }
 
 /** Adresse des Profilbilds eines Kontos – oder null, wenn es keins gibt oder die Person es abgeschaltet hat. */
-export function bildPfad(z: Pick<BenutzerZeile, 'id' | 'bild_zeigen' | 'bild_stand'>): string | null {
-  return z.bild_zeigen === 1 && z.bild_stand ? `/api/benutzer/${z.id}/bild?v=${z.bild_stand}` : null;
+export function bildPfad(
+  z: Pick<BenutzerZeile, 'id' | 'bild_zeigen' | 'bild_stand'>,
+): string | null {
+  return z.bild_zeigen === 1 && z.bild_stand
+    ? `/api/benutzer/${z.id}/bild?v=${z.bild_stand}`
+    : null;
 }
 
 /** Was die API über ein Konto herausgibt (ohne Hash, ohne Objekt-ID). */

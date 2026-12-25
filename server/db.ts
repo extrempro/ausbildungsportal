@@ -52,7 +52,8 @@ export function currentSchemaVersion(db: DB): number {
     .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'schema_version'")
     .get();
   if (!table) return 0;
-  const row = db.prepare('SELECT MAX(version) AS v FROM schema_version').get() as { v: number | null } | undefined;
+  const row = db.prepare('SELECT MAX(version) AS v FROM schema_version').get() as
+    { v: number | null } | undefined;
   return Number(row?.v ?? 0);
 }
 
@@ -61,7 +62,12 @@ export function backupDir(dataDir: string): string {
 }
 
 /** Sichere Kopie über die SQLite-Backup-Funktion (funktioniert auch im laufenden Betrieb). */
-export async function backupDatabase(db: DB, dataDir: string, art: BackupArt, label = ''): Promise<string> {
+export async function backupDatabase(
+  db: DB,
+  dataDir: string,
+  art: BackupArt,
+  label = '',
+): Promise<string> {
   const dir = backupDir(dataDir);
   mkdirSync(dir, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
@@ -130,11 +136,18 @@ export async function migrate(
     db.exec('DELETE FROM schema_version');
     db.prepare('INSERT INTO schema_version (version) VALUES (?)').run(latest);
   });
-  log(current === 0 ? `Datenbank angelegt (Schema ${latest})` : `Migration ${current} → ${latest} erfolgreich`);
+  log(
+    current === 0
+      ? `Datenbank angelegt (Schema ${latest})`
+      : `Migration ${current} → ${latest} erfolgreich`,
+  );
   return { von: current, nach: latest };
 }
 
-export async function openDatabase(dataDir: string, log: (msg: string) => void = console.log): Promise<DB> {
+export async function openDatabase(
+  dataDir: string,
+  log: (msg: string) => void = console.log,
+): Promise<DB> {
   mkdirSync(dataDir, { recursive: true });
   const db = new DatabaseSync(join(dataDir, DB_FILE));
   db.exec('PRAGMA journal_mode = WAL');

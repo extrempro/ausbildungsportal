@@ -31,7 +31,16 @@ export function protokolliere(
   db.prepare(
     `INSERT INTO protokoll (zeit, bereich, aktion, benutzer_id, benutzer_name, ziel_id, ziel_name, detail)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).run(jetzt.toISOString(), bereich, aktion, wer?.id ?? null, wer?.anzeigename ?? '', ziel?.id ?? null, ziel?.anzeigename ?? '', detail.slice(0, 300));
+  ).run(
+    jetzt.toISOString(),
+    bereich,
+    aktion,
+    wer?.id ?? null,
+    wer?.anzeigename ?? '',
+    ziel?.id ?? null,
+    ziel?.anzeigename ?? '',
+    detail.slice(0, 300),
+  );
 }
 
 export function leseProtokoll(db: DB, nurKonto: boolean, limit: number): ProtokollEintrag[] {

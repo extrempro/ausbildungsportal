@@ -30,9 +30,19 @@ function inhalte(): string {
   const dir = mkdtempSync(join(tmpdir(), 'duell-'));
   const p = join(dir, 'technik');
   mkdirSync(join(p, 'themen'), { recursive: true });
-  writeFileSync(join(p, 'paket.json'), JSON.stringify({ titel: 'Technik-Grundlagen', quelle: 'Beispielquelle', lizenz: 'CC BY-SA 4.0' }));
+  writeFileSync(
+    join(p, 'paket.json'),
+    JSON.stringify({
+      titel: 'Technik-Grundlagen',
+      quelle: 'Beispielquelle',
+      lizenz: 'CC BY-SA 4.0',
+    }),
+  );
   writeFileSync(join(p, 'meta.json'), JSON.stringify({ stand: '2026-11-01' }));
-  writeFileSync(join(p, 'themenfelder.json'), JSON.stringify([{ id: 'netz', icon: 'network', lernfelder: [], pruefung: [] }]));
+  writeFileSync(
+    join(p, 'themenfelder.json'),
+    JSON.stringify([{ id: 'netz', icon: 'network', lernfelder: [], pruefung: [] }]),
+  );
   writeFileSync(join(p, 'themen', 'netz.md'), NETZ);
   return dir;
 }
@@ -54,11 +64,35 @@ async function welt() {
     const a = await ruf(u, m, p, { cookies: sitzung(u, wer), body });
     return { status: a.status, b: koerper(a) as Record<string, any> };
   };
-  const beruf = async (bezeichnung: string) => (await r(ausbilder, 'POST', '/api/stammdaten/berufe', { bezeichnung, fachrichtung: '', regeldauerMonate: 36, lernpaket: 'technik' })).b.beruf.id as number;
+  const beruf = async (bezeichnung: string) =>
+    (
+      await r(ausbilder, 'POST', '/api/stammdaten/berufe', {
+        bezeichnung,
+        fachrichtung: '',
+        regeldauerMonate: 36,
+        lernpaket: 'technik',
+      })
+    ).b.beruf.id as number;
   const technik = await beruf('Mechatroniker');
   const anderer = await beruf('Elektroniker');
-  for (const [a, b] of [[anna, technik], [ben, technik], [clara, technik], [david, technik], [emma, technik], [mia, anderer]] as const) {
-    assert.equal((await r(ausbilder, 'PUT', `/api/azubis/${a.id}/profil`, { ausbildungsbeginn: '2025-08-01', berufId: b, ausbilderId: ausbilder.id })).status, 200);
+  for (const [a, b] of [
+    [anna, technik],
+    [ben, technik],
+    [clara, technik],
+    [david, technik],
+    [emma, technik],
+    [mia, anderer],
+  ] as const) {
+    assert.equal(
+      (
+        await r(ausbilder, 'PUT', `/api/azubis/${a.id}/profil`, {
+          ausbildungsbeginn: '2025-08-01',
+          berufId: b,
+          ausbilderId: ausbilder.id,
+        })
+      ).status,
+      200,
+    );
   }
   assert.equal((await r(chef, 'PUT', '/api/regal/einstellung', { an: true })).status, 200);
   const dabei = async (...wer: BenutzerZeile[]) => {
@@ -68,7 +102,10 @@ async function welt() {
     }
   };
   const weiter = (ms: number) => (u.uhr.jetzt = new Date(u.uhr.jetzt.getTime() + ms));
-  const glocke = async (wer: BenutzerZeile) => ((await r(wer, 'GET', '/api/aktivitaeten')).b.gruppen as { art: string; akteurName: string }[]).filter((g) => g.art.startsWith('duell_'));
+  const glocke = async (wer: BenutzerZeile) =>
+    (
+      (await r(wer, 'GET', '/api/aktivitaeten')).b.gruppen as { art: string; akteurName: string }[]
+    ).filter((g) => g.art.startsWith('duell_'));
   return { u, chef, ausbilder, bea, anna, ben, clara, david, emma, mia, r, dabei, weiter, glocke };
 }
 
@@ -83,7 +120,11 @@ test('Duelle: nur wer mitmacht und denselben Beruf hat, sieht andere und kann he
   // Anna macht nicht mit: sie sieht niemanden, und Ben sieht sie nicht
   assert.deepEqual((await w.r(w.anna, 'GET', '/api/duelle')).b.mitspieler, []);
   assert.deepEqual((await w.r(w.ben, 'GET', '/api/duelle')).b.mitspieler, []);
-  assert.equal((await w.r(w.anna, 'POST', '/api/duelle', { gegen: w.ben.id, spiel: 'sprint', feld: 'alle' })).status, 409);
+  assert.equal(
+    (await w.r(w.anna, 'POST', '/api/duelle', { gegen: w.ben.id, spiel: 'sprint', feld: 'alle' }))
+      .status,
+    409,
+  );
   assert.equal((await w.r(w.anna, 'PUT', '/api/duelle/teilnahme', { an: true })).status, 200);
   const sicht = (await w.r(w.anna, 'GET', '/api/duelle')).b;
   assert.deepEqual(
@@ -93,23 +134,53 @@ test('Duelle: nur wer mitmacht und denselben Beruf hat, sieht andere und kann he
   );
   assert.deepEqual(sicht.felder, [{ id: 'netz', titel: 'Netzwerkgrundlagen' }]);
   // Mia ist für Anna nicht da
-  assert.equal((await w.r(w.anna, 'POST', '/api/duelle', { gegen: w.mia.id, spiel: 'sprint', feld: 'alle' })).status, 404);
-  assert.equal((await w.r(w.anna, 'POST', '/api/duelle', { gegen: w.ben.id, spiel: 'schach', feld: 'alle' })).status, 400);
-  assert.equal((await w.r(w.anna, 'POST', '/api/duelle', { gegen: w.ben.id, spiel: 'sprint', feld: 'gibt-es-nicht' })).status, 400);
+  assert.equal(
+    (await w.r(w.anna, 'POST', '/api/duelle', { gegen: w.mia.id, spiel: 'sprint', feld: 'alle' }))
+      .status,
+    404,
+  );
+  assert.equal(
+    (await w.r(w.anna, 'POST', '/api/duelle', { gegen: w.ben.id, spiel: 'schach', feld: 'alle' }))
+      .status,
+    400,
+  );
+  assert.equal(
+    (
+      await w.r(w.anna, 'POST', '/api/duelle', {
+        gegen: w.ben.id,
+        spiel: 'sprint',
+        feld: 'gibt-es-nicht',
+      })
+    ).status,
+    400,
+  );
   // andere Rollen haben hier nichts
-  for (const x of [w.ausbilder, w.bea, w.chef]) assert.equal((await w.r(x, 'GET', '/api/duelle')).status, 403);
+  for (const x of [w.ausbilder, w.bea, w.chef])
+    assert.equal((await w.r(x, 'GET', '/api/duelle')).status, 403);
 });
 
 test('Duelle: Zeit-Sprint – gleiche Fragen, Server zählt, Glocke ohne Namen, Pokal, Tropfen, danach gelöscht', async () => {
   const w = await welt();
   await w.dabei(w.anna, w.ben, w.mia);
-  const neu = await w.r(w.anna, 'POST', '/api/duelle', { gegen: w.ben.id, spiel: 'sprint', feld: 'alle' });
+  const neu = await w.r(w.anna, 'POST', '/api/duelle', {
+    gegen: w.ben.id,
+    spiel: 'sprint',
+    feld: 'alle',
+  });
   assert.equal(neu.status, 200);
   const id = neu.b.neu as number;
   assert.equal(neu.b.duelle[0].stand, 'spielen', 'wer herausfordert, kann sofort spielen');
   // nur ein Duell je Paar – auch andersherum
-  assert.equal((await w.r(w.anna, 'POST', '/api/duelle', { gegen: w.ben.id, spiel: 'memory', feld: 'alle' })).status, 409);
-  assert.equal((await w.r(w.ben, 'POST', '/api/duelle', { gegen: w.anna.id, spiel: 'sprint', feld: 'alle' })).status, 409);
+  assert.equal(
+    (await w.r(w.anna, 'POST', '/api/duelle', { gegen: w.ben.id, spiel: 'memory', feld: 'alle' }))
+      .status,
+    409,
+  );
+  assert.equal(
+    (await w.r(w.ben, 'POST', '/api/duelle', { gegen: w.anna.id, spiel: 'sprint', feld: 'alle' }))
+      .status,
+    409,
+  );
 
   // Glocke nur für Ben, ohne handelnde Person; Betreuende sehen nichts
   assert.deepEqual(
@@ -120,31 +191,66 @@ test('Duelle: Zeit-Sprint – gleiche Fragen, Server zählt, Glocke ohne Namen, 
   assert.deepEqual(await w.glocke(w.ausbilder), []);
   assert.equal((await w.r(w.ben, 'GET', '/api/duelle')).b.duelle[0].stand, 'einladung');
   // nichts geht per Teams oder E-Mail hinaus
-  assert.equal((w.u.db.prepare('SELECT COUNT(*) AS n FROM benachrichtigung_warte').get() as { n: number }).n, 0);
+  assert.equal(
+    (w.u.db.prepare('SELECT COUNT(*) AS n FROM benachrichtigung_warte').get() as { n: number }).n,
+    0,
+  );
 
   // ein fremdes Duell gibt es nicht – auch nicht für Mia, die mitmacht
-  for (const [m, p] of [['GET', ''], ['POST', '/start'], ['POST', '/annehmen'], ['DELETE', '']] as const) assert.equal((await w.r(w.mia, m, `/api/duelle/${id}${p}`, m === 'POST' ? {} : undefined)).status, 404, `${m} ${p}`);
+  for (const [m, p] of [
+    ['GET', ''],
+    ['POST', '/start'],
+    ['POST', '/annehmen'],
+    ['DELETE', ''],
+  ] as const)
+    assert.equal(
+      (await w.r(w.mia, m, `/api/duelle/${id}${p}`, m === 'POST' ? {} : undefined)).status,
+      404,
+      `${m} ${p}`,
+    );
 
   // Anna spielt
   const a = await w.r(w.anna, 'POST', `/api/duelle/${id}/start`, {});
   assert.equal(a.status, 200);
   assert.equal(a.b.fragen.length, 7);
-  assert.equal((await w.r(w.anna, 'POST', `/api/duelle/${id}/start`, {})).status, 409, 'ein zweiter Start geht nicht');
+  assert.equal(
+    (await w.r(w.anna, 'POST', `/api/duelle/${id}/start`, {})).status,
+    409,
+    'ein zweiter Start geht nicht',
+  );
   const fragen = a.b.fragen as { richtig: string; optionen: string[] }[];
-  const antworten = (n: number) => fragen.map((f, i) => (i < n ? f.richtig : f.optionen.find((o) => o !== f.richtig)!)).slice(0, n + 1);
+  const antworten = (n: number) =>
+    fragen
+      .map((f, i) => (i < n ? f.richtig : f.optionen.find((o) => o !== f.richtig)!))
+      .slice(0, n + 1);
   w.weiter(30_000);
-  assert.equal((await w.r(w.anna, 'POST', `/api/duelle/${id}/ergebnis`, { antworten: ['x', 1] })).status, 400);
-  const nachAnna = await w.r(w.anna, 'POST', `/api/duelle/${id}/ergebnis`, { antworten: antworten(4) });
+  assert.equal(
+    (await w.r(w.anna, 'POST', `/api/duelle/${id}/ergebnis`, { antworten: ['x', 1] })).status,
+    400,
+  );
+  const nachAnna = await w.r(w.anna, 'POST', `/api/duelle/${id}/ergebnis`, {
+    antworten: antworten(4),
+  });
   assert.equal(nachAnna.b.stand, 'warten');
   assert.equal(nachAnna.b.ergebnis, null, 'Punkte erst, wenn beide fertig sind');
-  assert.equal((await w.r(w.anna, 'POST', `/api/duelle/${id}/ergebnis`, { antworten: antworten(5) })).status, 409, 'nur einmal');
-  assert.equal((await w.r(w.anna, 'DELETE', `/api/duelle/${id}`)).status, 200, 'nicht angenommen: zurückziehen geht noch');
+  assert.equal(
+    (await w.r(w.anna, 'POST', `/api/duelle/${id}/ergebnis`, { antworten: antworten(5) })).status,
+    409,
+    'nur einmal',
+  );
+  assert.equal(
+    (await w.r(w.anna, 'DELETE', `/api/duelle/${id}`)).status,
+    200,
+    'nicht angenommen: zurückziehen geht noch',
+  );
 });
 
 test('Duelle: ablehnen, zurückziehen, annehmen; Ergebnis für beide, dann gelöscht', async () => {
   const w = await welt();
   await w.dabei(w.anna, w.ben);
-  const fordere = async () => (await w.r(w.anna, 'POST', '/api/duelle', { gegen: w.ben.id, spiel: 'sprint', feld: 'netz' })).b.neu as number;
+  const fordere = async () =>
+    (await w.r(w.anna, 'POST', '/api/duelle', { gegen: w.ben.id, spiel: 'sprint', feld: 'netz' })).b
+      .neu as number;
 
   // ablehnen ohne Grund
   let id = await fordere();
@@ -152,20 +258,41 @@ test('Duelle: ablehnen, zurückziehen, annehmen; Ergebnis für beide, dann gelö
   assert.deepEqual((await w.r(w.anna, 'GET', '/api/duelle')).b.duelle, []);
 
   id = await fordere();
-  assert.equal((await w.r(w.anna, 'POST', `/api/duelle/${id}/annehmen`, {})).status, 409, 'die eigene Herausforderung nimmt man nicht an');
+  assert.equal(
+    (await w.r(w.anna, 'POST', `/api/duelle/${id}/annehmen`, {})).status,
+    409,
+    'die eigene Herausforderung nimmt man nicht an',
+  );
   assert.equal((await w.r(w.ben, 'POST', `/api/duelle/${id}/annehmen`, {})).b.stand, 'spielen');
-  assert.equal((await w.r(w.ben, 'DELETE', `/api/duelle/${id}`)).status, 409, 'angenommen: läuft bis zum Ende');
+  assert.equal(
+    (await w.r(w.ben, 'DELETE', `/api/duelle/${id}`)).status,
+    409,
+    'angenommen: läuft bis zum Ende',
+  );
 
   const a = (await w.r(w.anna, 'POST', `/api/duelle/${id}/start`, {})).b;
   const b = (await w.r(w.ben, 'POST', `/api/duelle/${id}/start`, {})).b;
   assert.deepEqual(a.fragen, b.fragen, 'beide bekommen dieselben Fragen in derselben Reihenfolge');
-  const richtig = (n: number) => (a.fragen as { richtig: string }[]).slice(0, n).map((f) => f.richtig);
+  const richtig = (n: number) =>
+    (a.fragen as { richtig: string }[]).slice(0, n).map((f) => f.richtig);
   await w.r(w.anna, 'POST', `/api/duelle/${id}/ergebnis`, { antworten: richtig(5) });
-  const ende = await w.r(w.ben, 'POST', `/api/duelle/${id}/ergebnis`, { antworten: [...richtig(3), 'falsch'] });
+  const ende = await w.r(w.ben, 'POST', `/api/duelle/${id}/ergebnis`, {
+    antworten: [...richtig(3), 'falsch'],
+  });
   assert.equal(ende.b.stand, 'ergebnis');
-  assert.deepEqual(ende.b.ergebnis, { ich: { punkte: 3 }, er: { punkte: 5 }, ausgang: 'niederlage', pokal: false });
+  assert.deepEqual(ende.b.ergebnis, {
+    ich: { punkte: 3 },
+    er: { punkte: 5 },
+    ausgang: 'niederlage',
+    pokal: false,
+  });
   const annas = (await w.r(w.anna, 'GET', `/api/duelle/${id}`)).b;
-  assert.deepEqual(annas.ergebnis, { ich: { punkte: 5 }, er: { punkte: 3 }, ausgang: 'sieg', pokal: true });
+  assert.deepEqual(annas.ergebnis, {
+    ich: { punkte: 5 },
+    er: { punkte: 3 },
+    ausgang: 'sieg',
+    pokal: true,
+  });
   // Glocke „Ergebnis da“ für Anna (Ben hat es gerade selbst gesehen) – ohne Punkte, ohne Namen
   assert.deepEqual(
     (await w.glocke(w.anna)).map((g) => [g.art, g.akteurName]),
@@ -187,7 +314,11 @@ test('Duelle: ablehnen, zurückziehen, annehmen; Ergebnis für beide, dann gelö
   assert.equal((await w.r(w.anna, 'GET', `/api/duelle/${id}`)).status, 404);
   assert.equal((w.u.db.prepare('SELECT COUNT(*) AS n FROM duell').get() as { n: number }).n, 0);
   // Revanche geht sofort wieder
-  assert.equal((await w.r(w.ben, 'POST', '/api/duelle', { gegen: w.anna.id, spiel: 'sprint', feld: 'netz' })).status, 200);
+  assert.equal(
+    (await w.r(w.ben, 'POST', '/api/duelle', { gegen: w.anna.id, spiel: 'sprint', feld: 'netz' }))
+      .status,
+    200,
+  );
 });
 
 test('Duelle: Memory – Züge werden nachgespielt, weniger Züge gewinnen, sonst die Zeit', async () => {
@@ -197,23 +328,55 @@ test('Duelle: Memory – Züge werden nachgespielt, weniger Züge gewinnen, sons
     { paar: 'a', art: 'erklaerung' },
     { paar: 'b', art: 'erklaerung' },
   ];
-  assert.equal(pruefeMemory(karten, [[0, 2], [1, 3]]), 2);
-  assert.equal(pruefeMemory(karten, [[0, 1], [0, 2], [1, 3]]), 3);
+  assert.equal(
+    pruefeMemory(karten, [
+      [0, 2],
+      [1, 3],
+    ]),
+    2,
+  );
+  assert.equal(
+    pruefeMemory(karten, [
+      [0, 1],
+      [0, 2],
+      [1, 3],
+    ]),
+    3,
+  );
   assert.throws(() => pruefeMemory(karten, [[0, 2]]), /noch nicht alle Paare/);
-  assert.throws(() => pruefeMemory(karten, [[0, 2], [0, 2], [1, 3]]), /Ungültige/, 'ein gefundenes Paar zählt nicht noch einmal');
+  assert.throws(
+    () =>
+      pruefeMemory(karten, [
+        [0, 2],
+        [0, 2],
+        [1, 3],
+      ]),
+    /Ungültige/,
+    'ein gefundenes Paar zählt nicht noch einmal',
+  );
   assert.throws(() => pruefeMemory(karten, [[0, 0]]), /Ungültige/);
   assert.throws(() => pruefeMemory(karten, [[0, 9]]), /Ungültige/);
 
   const w = await welt();
   await w.dabei(w.anna, w.ben);
-  const id = (await w.r(w.anna, 'POST', '/api/duelle', { gegen: w.ben.id, spiel: 'memory', feld: 'alle' })).b.neu as number;
+  const id = (
+    await w.r(w.anna, 'POST', '/api/duelle', { gegen: w.ben.id, spiel: 'memory', feld: 'alle' })
+  ).b.neu as number;
   const spiele = async (wer: BenutzerZeile, extra: number, ms: number) => {
-    const k = (await w.r(wer, 'POST', `/api/duelle/${id}/start`, {})).b.karten as { paar: string; art: string }[];
+    const k = (await w.r(wer, 'POST', `/api/duelle/${id}/start`, {})).b.karten as {
+      paar: string;
+      art: string;
+    }[];
     assert.equal(k.length, 12);
     const zuege: number[][] = [];
     // ein paar Fehlversuche, dann alle Paare
-    for (let i = 0; i < extra; i++) zuege.push([0, k.findIndex((x, j) => j > 0 && x.paar !== k[0].paar)]);
-    for (const p of new Set(k.map((x) => x.paar))) zuege.push([k.findIndex((x) => x.paar === p && x.art === 'begriff'), k.findIndex((x) => x.paar === p && x.art === 'erklaerung')]);
+    for (let i = 0; i < extra; i++)
+      zuege.push([0, k.findIndex((x, j) => j > 0 && x.paar !== k[0].paar)]);
+    for (const p of new Set(k.map((x) => x.paar)))
+      zuege.push([
+        k.findIndex((x) => x.paar === p && x.art === 'begriff'),
+        k.findIndex((x) => x.paar === p && x.art === 'erklaerung'),
+      ]);
     w.weiter(ms);
     return w.r(wer, 'POST', `/api/duelle/${id}/ergebnis`, { zuege });
   };
@@ -227,7 +390,8 @@ test('Duelle: Memory – Züge werden nachgespielt, weniger Züge gewinnen, sons
 test('Duelle: Frist, liegen gelassene Runde, höchstens 3 offen, Aussteigen löscht alles', async () => {
   const w = await welt();
   await w.dabei(w.anna, w.ben, w.clara, w.david, w.emma);
-  const fordere = (von: BenutzerZeile, gegen: BenutzerZeile) => w.r(von, 'POST', '/api/duelle', { gegen: gegen.id, spiel: 'sprint', feld: 'alle' });
+  const fordere = (von: BenutzerZeile, gegen: BenutzerZeile) =>
+    w.r(von, 'POST', '/api/duelle', { gegen: gegen.id, spiel: 'sprint', feld: 'alle' });
   assert.equal((await fordere(w.anna, w.ben)).status, 200);
   assert.equal((await fordere(w.anna, w.clara)).status, 200);
   assert.equal((await fordere(w.anna, w.david)).status, 200);
@@ -235,23 +399,41 @@ test('Duelle: Frist, liegen gelassene Runde, höchstens 3 offen, Aussteigen lös
   assert.equal(voll.status, 409);
   assert.match(voll.b.fehler, /3 Duelle offen/);
   assert.match((await fordere(w.emma, w.anna)).b.fehler, /Anna hat gerade schon 3 Duelle offen/);
-  assert.equal((await w.r(w.emma, 'GET', '/api/duelle')).b.mitspieler.find((m: { name: string }) => m.name === 'Anna Azubi').grund, 'voll');
+  assert.equal(
+    (await w.r(w.emma, 'GET', '/api/duelle')).b.mitspieler.find(
+      (m: { name: string }) => m.name === 'Anna Azubi',
+    ).grund,
+    'voll',
+  );
 
   // Frist: nach 3 Tagen ist ein nicht zu Ende gespieltes Duell verfallen – auch wenn eine Seite schon gespielt hat
-  const ids = ((await w.r(w.anna, 'GET', '/api/duelle')).b.duelle as { id: number; gegner: { name: string } }[]).map((d) => d.id);
+  const ids = (
+    (await w.r(w.anna, 'GET', '/api/duelle')).b.duelle as { id: number; gegner: { name: string } }[]
+  ).map((d) => d.id);
   const id = ids[0];
   await w.r(w.anna, 'POST', `/api/duelle/${id}/start`, {});
   await w.r(w.anna, 'POST', `/api/duelle/${id}/ergebnis`, { antworten: [] });
   w.weiter(3 * 86_400_000 + 60_000);
   assert.deepEqual((await w.r(w.anna, 'GET', '/api/duelle')).b.duelle, []);
-  assert.equal((await w.r(w.anna, 'GET', '/api/regal')).b.herkunft.duelle, 0, 'verfallen: keine Tropfen');
+  assert.equal(
+    (await w.r(w.anna, 'GET', '/api/regal')).b.herkunft.duelle,
+    0,
+    'verfallen: keine Tropfen',
+  );
 
   // liegen gelassen: Die Zeit läuft ab, die Runde zählt als nicht beendet (0 richtig)
   const neu = (await fordere(w.anna, w.ben)).b.neu as number;
-  const f = (await w.r(w.ben, 'POST', `/api/duelle/${neu}/start`, {})).b.fragen as { richtig: string }[];
+  const f = (await w.r(w.ben, 'POST', `/api/duelle/${neu}/start`, {})).b.fragen as {
+    richtig: string;
+  }[];
   await w.r(w.anna, 'POST', `/api/duelle/${neu}/start`, {});
   w.weiter(3 * 60_000);
-  assert.equal((await w.r(w.anna, 'POST', `/api/duelle/${neu}/ergebnis`, { antworten: [f[0].richtig] })).status, 409, 'zu spät');
+  assert.equal(
+    (await w.r(w.anna, 'POST', `/api/duelle/${neu}/ergebnis`, { antworten: [f[0].richtig] }))
+      .status,
+    409,
+    'zu spät',
+  );
   const d = (await w.r(w.ben, 'GET', `/api/duelle/${neu}`)).b;
   assert.equal(d.stand, 'ergebnis');
   assert.equal(d.ergebnis.ausgang, 'keiner', 'ohne richtige Antwort kein Pokal');
@@ -259,10 +441,28 @@ test('Duelle: Frist, liegen gelassene Runde, höchstens 3 offen, Aussteigen lös
   // aussteigen: alle eigenen Duelle sind gelöscht, und man ist für andere nicht mehr da
   await fordere(w.clara, w.anna);
   assert.equal((await w.r(w.anna, 'PUT', '/api/duelle/teilnahme', { an: false })).status, 200);
-  assert.equal((w.u.db.prepare('SELECT COUNT(*) AS n FROM duell WHERE von = ? OR gegen = ?').get(w.anna.id, w.anna.id) as { n: number }).n, 0);
-  assert.ok(!(await w.r(w.ben, 'GET', '/api/duelle')).b.mitspieler.some((m: { name: string }) => m.name === 'Anna Azubi'));
+  assert.equal(
+    (
+      w.u.db
+        .prepare('SELECT COUNT(*) AS n FROM duell WHERE von = ? OR gegen = ?')
+        .get(w.anna.id, w.anna.id) as { n: number }
+    ).n,
+    0,
+  );
+  assert.ok(
+    !(await w.r(w.ben, 'GET', '/api/duelle')).b.mitspieler.some(
+      (m: { name: string }) => m.name === 'Anna Azubi',
+    ),
+  );
   // Regal löschen nimmt Duelle mit
   await fordere(w.ben, w.clara);
   assert.equal((await w.r(w.clara, 'DELETE', '/api/regal')).status, 200);
-  assert.equal((w.u.db.prepare('SELECT COUNT(*) AS n FROM duell WHERE von = ? OR gegen = ?').get(w.clara.id, w.clara.id) as { n: number }).n, 0);
+  assert.equal(
+    (
+      w.u.db
+        .prepare('SELECT COUNT(*) AS n FROM duell WHERE von = ? OR gegen = ?')
+        .get(w.clara.id, w.clara.id) as { n: number }
+    ).n,
+    0,
+  );
 });

@@ -48,13 +48,23 @@ interface Entwurf {
   stunden: number;
 }
 
-const QUELLE: Record<string, string> = { pdf: 'aus der PDF gelesen', texterkennung: 'per Texterkennung gelesen (Scan) – bitte besonders genau prüfen', text: 'aus dem eingefügten Text gelesen' };
-const TEIL_TEXT = { betrieb: 'Betriebliche Tätigkeiten', unterweisung: 'Unterweisungen', schule: 'Berufsschule' } as const;
+const QUELLE: Record<string, string> = {
+  pdf: 'aus der PDF gelesen',
+  texterkennung: 'per Texterkennung gelesen (Scan) – bitte besonders genau prüfen',
+  text: 'aus dem eingefügten Text gelesen',
+};
+const TEIL_TEXT = {
+  betrieb: 'Betriebliche Tätigkeiten',
+  unterweisung: 'Unterweisungen',
+  schule: 'Berufsschule',
+} as const;
 const TAG = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
 function tagKurz(montag: string, tag: string | undefined): string {
   if (!tag) return '';
-  const n = Math.round((Date.parse(`${tag}T00:00:00Z`) - Date.parse(`${montag}T00:00:00Z`)) / 86_400_000);
+  const n = Math.round(
+    (Date.parse(`${tag}T00:00:00Z`) - Date.parse(`${montag}T00:00:00Z`)) / 86_400_000,
+  );
   return `${TAG[n] ?? ''} `;
 }
 
@@ -67,9 +77,15 @@ export function BerichteEinlesen({ azubiId }: { azubiId: number }) {
   const [wahl, setWahl] = useState<Set<string>>(new Set());
   const [entwuerfe, setEntwuerfe] = useState<Entwurf[]>([]);
   const [einreichen, setEinreichen] = useState<Set<string>>(new Set());
-  const [fehler, setFehler] = useState<{ text: string; unterschrift?: boolean; ort?: 'einreichen' } | null>(null);
+  const [fehler, setFehler] = useState<{
+    text: string;
+    unterschrift?: boolean;
+    ort?: 'einreichen';
+  } | null>(null);
   const [laeuft, setLaeuft] = useState(false);
-  const [pdf, setPdf] = useState<{ name: string; anteil: number; abbruch: AbortController } | null>(null);
+  const [pdf, setPdf] = useState<{ name: string; anteil: number; abbruch: AbortController } | null>(
+    null,
+  );
   const [pdfFehler, setPdfFehler] = useState('');
 
   const ladeEntwuerfe = useCallback(
@@ -83,11 +99,15 @@ export function BerichteEinlesen({ azubiId }: { azubiId: number }) {
 
   const zeige = (s: Stand) => {
     setStand(s);
-    if (s.status === 'fertig') setWahl(new Set((s.wochen ?? []).filter((w) => w.vorgewaehlt).map((w) => w.montag)));
+    if (s.status === 'fertig')
+      setWahl(new Set((s.wochen ?? []).filter((w) => w.vorgewaehlt).map((w) => w.montag)));
   };
 
   useEffect(() => {
-    Promise.all([api<{ dienst: boolean; auftraege: (Stand & { id: string })[] }>('GET', basis), ladeEntwuerfe()])
+    Promise.all([
+      api<{ dienst: boolean; auftraege: (Stand & { id: string })[] }>('GET', basis),
+      ladeEntwuerfe(),
+    ])
       .then(([r]) => {
         setDienst(r.dienst);
         // ein angefangener Auftrag (z. B. Seite verlassen, während er lief): dort weitermachen
@@ -100,14 +120,21 @@ export function BerichteEinlesen({ azubiId }: { azubiId: number }) {
   useEffect(() => {
     if (stand?.status !== 'laeuft' || !stand.id) return;
     const t = window.setInterval(() => {
-      api<Stand>('GET', `${basis}/${stand.id}`).then(zeige, (e: Error) => setFehler({ text: e.message }));
+      api<Stand>('GET', `${basis}/${stand.id}`).then(zeige, (e: Error) =>
+        setFehler({ text: e.message }),
+      );
     }, 2000);
     return () => window.clearInterval(t);
   }, [stand?.status, stand?.id, basis]);
 
   useUngespeichert(stand?.status === 'fertig' && wahl.size > 0);
 
-  const fang = (e: unknown, ort?: 'einreichen') => setFehler({ text: e instanceof Error ? e.message : 'Fehler', unterschrift: e instanceof ApiFehler && e.code === 'unterschrift', ort });
+  const fang = (e: unknown, ort?: 'einreichen') =>
+    setFehler({
+      text: e instanceof Error ? e.message : 'Fehler',
+      unterschrift: e instanceof ApiFehler && e.code === 'unterschrift',
+      ort,
+    });
   const lies = async (los: () => Promise<Stand>) => {
     setLaeuft(true);
     setFehler(null);
@@ -127,9 +154,15 @@ export function BerichteEinlesen({ azubiId }: { azubiId: number }) {
     setFehler(null);
     setLaeuft(true);
     try {
-      zeige(await ladeHoch<Stand>(basis, datei, 'application/pdf', { fortschritt: (anteil) => setPdf((x) => (x ? { ...x, anteil } : x)), abbruch: abbruch.signal }));
+      zeige(
+        await ladeHoch<Stand>(basis, datei, 'application/pdf', {
+          fortschritt: (anteil) => setPdf((x) => (x ? { ...x, anteil } : x)),
+          abbruch: abbruch.signal,
+        }),
+      );
     } catch (e) {
-      if (!(e instanceof ApiFehler && e.code === 'abgebrochen')) setPdfFehler(e instanceof Error ? e.message : 'Die PDF wurde nicht hochgeladen.');
+      if (!(e instanceof ApiFehler && e.code === 'abgebrochen'))
+        setPdfFehler(e instanceof Error ? e.message : 'Die PDF wurde nicht hochgeladen.');
     } finally {
       setPdf(null);
       setLaeuft(false);
@@ -154,15 +187,28 @@ export function BerichteEinlesen({ azubiId }: { azubiId: number }) {
     setLaeuft(true);
     setFehler(null);
     try {
-      const r = await api<{ angelegt: number; ohneStunden: number }>('POST', `${basis}/uebernehmen`, {
-        auftrag: stand?.id,
-        wochen: gewaehlt.map((w) => ({ montag: w.montag, form: w.form, betrieb: w.betrieb, unterweisung: w.unterweisung, schule: w.schule, seiten: w.seiten })),
-      });
+      const r = await api<{ angelegt: number; ohneStunden: number }>(
+        'POST',
+        `${basis}/uebernehmen`,
+        {
+          auftrag: stand?.id,
+          wochen: gewaehlt.map((w) => ({
+            montag: w.montag,
+            form: w.form,
+            betrieb: w.betrieb,
+            unterweisung: w.unterweisung,
+            schule: w.schule,
+            seiten: w.seiten,
+          })),
+        },
+      );
       setStand(null);
       setWahl(new Set());
       setText('');
       await ladeEntwuerfe();
-      melde(`${r.angelegt === 1 ? 'Ein Bericht' : `${r.angelegt} Berichte`} als Entwurf übernommen.${r.ohneStunden ? ' Bei einigen fehlen noch die Stunden.' : ''}`);
+      melde(
+        `${r.angelegt === 1 ? 'Ein Bericht' : `${r.angelegt} Berichte`} als Entwurf übernommen.${r.ohneStunden ? ' Bei einigen fehlen noch die Stunden.' : ''}`,
+      );
     } catch (e) {
       fang(e);
     } finally {
@@ -173,9 +219,13 @@ export function BerichteEinlesen({ azubiId }: { azubiId: number }) {
     setLaeuft(true);
     setFehler(null);
     try {
-      const r = await api<{ eingereicht: number }>('POST', `${basis}/einreichen`, { montage: [...einreichen] });
+      const r = await api<{ eingereicht: number }>('POST', `${basis}/einreichen`, {
+        montage: [...einreichen],
+      });
       await ladeEntwuerfe();
-      melde(`${r.eingereicht === 1 ? 'Ein Bericht' : `${r.eingereicht} Berichte`} eingereicht. Dein Ausbilder zeichnet sie jetzt ab.`);
+      melde(
+        `${r.eingereicht === 1 ? 'Ein Bericht' : `${r.eingereicht} Berichte`} eingereicht. Dein Ausbilder zeichnet sie jetzt ab.`,
+      );
     } catch (e) {
       fang(e, 'einreichen');
     } finally {
@@ -197,7 +247,9 @@ export function BerichteEinlesen({ azubiId }: { azubiId: number }) {
       <Pfad schritte={[{ zu: '/berichtsheft', text: 'Berichtsheft' }]} />
       <h1>Alte Berichte einlesen</h1>
       <p className="leise">
-        Du hast dein Berichtsheft bisher auf Papier oder in einer Datei geführt? Lade es als PDF hoch – auch eingescannt – oder füge den Text ein. Das Portal erkennt die Wochen und macht daraus Entwürfe. Du prüfst sie, reichst sie ein, und dein Ausbilder zeichnet sie ab.{' '}
+        Du hast dein Berichtsheft bisher auf Papier oder in einer Datei geführt? Lade es als PDF
+        hoch – auch eingescannt – oder füge den Text ein. Das Portal erkennt die Wochen und macht
+        daraus Entwürfe. Du prüfst sie, reichst sie ein, und dein Ausbilder zeichnet sie ab.{' '}
         <HandbuchLink kapitel="berichte-einlesen">Alte Berichte einlesen</HandbuchLink>
       </p>
       <ol className="ablauf-liste">
@@ -242,7 +294,9 @@ export function BerichteEinlesen({ azubiId }: { azubiId: number }) {
             gesperrt={
               dienst === false ? (
                 <p>
-                  <strong>PDFs lesen geht gerade nicht:</strong> Der Dienst „import“, der PDFs und Scans liest, läuft in diesem Portal nicht. Das richtet der Betreiber des Portals ein. Den Text einzufügen geht immer.
+                  <strong>PDFs lesen geht gerade nicht:</strong> Der Dienst „import“, der PDFs und
+                  Scans liest, läuft in diesem Portal nicht. Das richtet der Betreiber des Portals
+                  ein. Den Text einzufügen geht immer.
                 </p>
               ) : undefined
             }
@@ -250,16 +304,42 @@ export function BerichteEinlesen({ azubiId }: { azubiId: number }) {
             fehler={pdfFehler || undefined}
             onDateien={([d]) => void ladePdf(d)}
           >
-            {pdf && <DateiZeile name={pdf.name} stand={pdf.anteil < 1 ? 'Wird hochgeladen …' : 'Wird an die Texterkennung gegeben …'} anteil={pdf.anteil} entfernen="Hochladen abbrechen" onEntfernen={() => pdf.abbruch.abort()} />}
+            {pdf && (
+              <DateiZeile
+                name={pdf.name}
+                stand={
+                  pdf.anteil < 1 ? 'Wird hochgeladen …' : 'Wird an die Texterkennung gegeben …'
+                }
+                anteil={pdf.anteil}
+                entfernen="Hochladen abbrechen"
+                onEntfernen={() => pdf.abbruch.abort()}
+              />
+            )}
           </DateiAblage>
-          <p className="leise klein">Handschrift liest die Texterkennung oft nur teilweise. Die Originalseite hängt danach am Bericht – du verbesserst den Text im Entwurf.</p>
+          <p className="leise klein">
+            Handschrift liest die Texterkennung oft nur teilweise. Die Originalseite hängt danach am
+            Bericht – du verbesserst den Text im Entwurf.
+          </p>
           <h2>Oder Text einfügen</h2>
           <label>
             Text deiner alten Berichte (z. B. aus Word kopiert)
-            <textarea rows={8} maxLength={60000} value={text} onChange={(e) => setText(e.target.value)} placeholder={'z. B. Woche vom 07.09.2026 bis 11.09.2026\nBetriebliche Tätigkeiten\nArbeitsplätze eingerichtet   8'} />
+            <textarea
+              rows={8}
+              maxLength={60000}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={
+                'z. B. Woche vom 07.09.2026 bis 11.09.2026\nBetriebliche Tätigkeiten\nArbeitsplätze eingerichtet   8'
+              }
+            />
           </label>
           <div className="aktionen links">
-            <button type="button" className="knopf" disabled={!text.trim() || laeuft} onClick={() => void lies(() => api<Stand>('POST', basis, { text }))}>
+            <button
+              type="button"
+              className="knopf"
+              disabled={!text.trim() || laeuft}
+              onClick={() => void lies(() => api<Stand>('POST', basis, { text }))}
+            >
               Text einlesen
             </button>
           </div>
@@ -270,7 +350,10 @@ export function BerichteEinlesen({ azubiId }: { azubiId: number }) {
         <section className="karte" aria-live="polite">
           <h2>Berichte werden gelesen …</h2>
           <progress max={100} value={stand.fortschritt ?? 0} aria-label="Fortschritt" />
-          <p className="leise klein">Das kann ein paar Minuten dauern. Du kannst die Seite verlassen – beim nächsten Öffnen geht es hier weiter.</p>
+          <p className="leise klein">
+            Das kann ein paar Minuten dauern. Du kannst die Seite verlassen – beim nächsten Öffnen
+            geht es hier weiter.
+          </p>
           <button type="button" className="knopf schlicht" onClick={() => void verwerfe()}>
             Einlesen abbrechen
           </button>
@@ -300,7 +383,12 @@ export function BerichteEinlesen({ azubiId }: { azubiId: number }) {
             {wochen.map((w) => (
               <li key={w.montag}>
                 <label className="haken">
-                  <input type="checkbox" checked={wahl.has(w.montag)} disabled={w.stand !== 'neu' && w.stand !== 'leer'} onChange={() => schalte(wahl, setWahl, w.montag)} />
+                  <input
+                    type="checkbox"
+                    checked={wahl.has(w.montag)}
+                    disabled={w.stand !== 'neu' && w.stand !== 'leer'}
+                    onChange={() => schalte(wahl, setWahl, w.montag)}
+                  />
                   <span>
                     <strong>
                       KW {w.kw}/{w.jahr}
@@ -314,7 +402,10 @@ export function BerichteEinlesen({ azubiId }: { azubiId: number }) {
                 </label>
                 {(w.hinweise.length > 0 || w.unsicher) && (
                   <p className="klein">
-                    {w.unsicher && (w.stand === 'neu' || w.stand === 'leer') && <span className="pille gelb">prüfen</span>} <span className="leise">{w.hinweise.join(' · ')}</span>
+                    {w.unsicher && (w.stand === 'neu' || w.stand === 'leer') && (
+                      <span className="pille gelb">prüfen</span>
+                    )}{' '}
+                    <span className="leise">{w.hinweise.join(' · ')}</span>
                   </p>
                 )}
                 {(['betrieb', 'unterweisung', 'schule'] as const).some((t) => w[t].length > 0) && (
@@ -343,8 +434,17 @@ export function BerichteEinlesen({ azubiId }: { azubiId: number }) {
           </ul>
           {fehlerHier()}
           <div className="aktionen links">
-            <button type="button" className="knopf" disabled={gewaehlt.length === 0 || laeuft} onClick={() => void uebernimm()}>
-              {gewaehlt.length === 0 ? 'Wochen als Entwurf übernehmen' : gewaehlt.length === 1 ? 'Eine Woche als Entwurf übernehmen' : `${gewaehlt.length} Wochen als Entwurf übernehmen`}
+            <button
+              type="button"
+              className="knopf"
+              disabled={gewaehlt.length === 0 || laeuft}
+              onClick={() => void uebernimm()}
+            >
+              {gewaehlt.length === 0
+                ? 'Wochen als Entwurf übernehmen'
+                : gewaehlt.length === 1
+                  ? 'Eine Woche als Entwurf übernehmen'
+                  : `${gewaehlt.length} Wochen als Entwurf übernehmen`}
             </button>
             <button type="button" className="knopf schlicht" onClick={() => void verwerfe()}>
               Verwerfen
@@ -357,18 +457,27 @@ export function BerichteEinlesen({ azubiId }: { azubiId: number }) {
         <section className="karte">
           <h2>Eingelesene Entwürfe einreichen</h2>
           <p className="leise">
-            Sieh dir jeden Bericht einmal an und verbessere ihn, wo nötig – vor allem bei Handschrift. Dann reich sie hier gesammelt ein. Dein Ausbilder sieht, dass sie eingelesen sind.
+            Sieh dir jeden Bericht einmal an und verbessere ihn, wo nötig – vor allem bei
+            Handschrift. Dann reich sie hier gesammelt ein. Dein Ausbilder sieht, dass sie
+            eingelesen sind.
           </p>
           <ul className="liste">
             {entwuerfe.map((w) => (
               <li key={w.montag}>
                 <label className="haken">
-                  <input type="checkbox" checked={einreichen.has(w.montag)} disabled={w.stunden <= 0} onChange={() => schalte(einreichen, setEinreichen, w.montag)} />
+                  <input
+                    type="checkbox"
+                    checked={einreichen.has(w.montag)}
+                    disabled={w.stunden <= 0}
+                    onChange={() => schalte(einreichen, setEinreichen, w.montag)}
+                  />
                   <span>
                     <strong>
                       KW {w.kw}/{w.jahr}
                     </strong>{' '}
-                    <span className="leise">· {w.stunden > 0 ? `${h(w.stunden)} Std.` : 'noch ohne Stunden'}</span>
+                    <span className="leise">
+                      · {w.stunden > 0 ? `${h(w.stunden)} Std.` : 'noch ohne Stunden'}
+                    </span>
                   </span>
                 </label>
                 <Link zu={`/berichtsheft/${w.montag}`} className="knopf schlicht klein">
@@ -379,8 +488,17 @@ export function BerichteEinlesen({ azubiId }: { azubiId: number }) {
           </ul>
           {fehlerHier('einreichen')}
           <div className="aktionen links">
-            <button type="button" className="knopf" disabled={einreichen.size === 0 || laeuft} onClick={() => void reicheEin()}>
-              {einreichen.size === 0 ? 'Berichte einreichen' : einreichen.size === 1 ? 'Einen Bericht einreichen' : `${einreichen.size} Berichte einreichen`}
+            <button
+              type="button"
+              className="knopf"
+              disabled={einreichen.size === 0 || laeuft}
+              onClick={() => void reicheEin()}
+            >
+              {einreichen.size === 0
+                ? 'Berichte einreichen'
+                : einreichen.size === 1
+                  ? 'Einen Bericht einreichen'
+                  : `${einreichen.size} Berichte einreichen`}
             </button>
           </div>
         </section>

@@ -79,7 +79,8 @@ type Sende = (methode: string, pfad: string, body: unknown, meldung?: string) =>
 const heute = () => new Date().toLocaleDateString('sv-SE');
 const tageBis = (tag: string) => Math.round((Date.parse(tag) - Date.parse(heute())) / 86_400_000);
 const punkteVon = (c: Checkliste) => c.gruppen.flatMap((g) => g.punkte);
-const erledigt = (c: Checkliste, d: Daten) => punkteVon(c).filter((p) => d.haken[`${c.id}.${p.id}`]).length;
+const erledigt = (c: Checkliste, d: Daten) =>
+  punkteVon(c).filter((p) => d.haken[`${c.id}.${p.id}`]).length;
 
 export function Planer() {
   const [d, setD] = useState<Antwort | null>(null);
@@ -104,7 +105,15 @@ export function Planer() {
   // was dazugekommen ist, in Worten: „Abschnitt: Punkt“
   const neuText = [
     ...p.termine.filter((t) => neu.has(`termine.${t.id}`)).map((t) => `Termine: ${t.label}`),
-    ...p.abschnitte.flatMap((a) => (a.art === 'checkliste' ? punkteVon(a).filter((x) => neu.has(`${a.id}.${x.id}`)).map((x) => `${a.titel}: ${x.text}`) : a.art === 'fragen' ? a.fragen.filter((x) => neu.has(`${a.id}.${x.id}`)).map((x) => `${a.titel}: ${x.text}`) : [])),
+    ...p.abschnitte.flatMap((a) =>
+      a.art === 'checkliste'
+        ? punkteVon(a)
+            .filter((x) => neu.has(`${a.id}.${x.id}`))
+            .map((x) => `${a.titel}: ${x.text}`)
+        : a.art === 'fragen'
+          ? a.fragen.filter((x) => neu.has(`${a.id}.${x.id}`)).map((x) => `${a.titel}: ${x.text}`)
+          : [],
+    ),
   ];
   const listen = p.abschnitte.filter((a): a is Checkliste => a.art === 'checkliste');
   const zeit = p.abschnitte.find((a): a is Zeitplanung => a.art === 'zeitplanung');
@@ -118,7 +127,8 @@ export function Planer() {
     <>
       <h1>{p.titel}</h1>
       <p className="leise">
-        {p.einleitung || 'Hier planst du dein Prüfungsvorhaben Schritt für Schritt.'} Was du einträgst, siehst nur du – außer den Terminen: Sie stehen auch in deinem Ausbildungsplan.{' '}
+        {p.einleitung || 'Hier planst du dein Prüfungsvorhaben Schritt für Schritt.'} Was du
+        einträgst, siehst nur du – außer den Terminen: Sie stehen auch in deinem Ausbildungsplan.{' '}
         <HandbuchLink kapitel="planer">So funktioniert der Planer</HandbuchLink>
       </p>
 
@@ -131,9 +141,24 @@ export function Planer() {
           {(listen.length > 0 || zeit) && (
             <div className="planer-stand">
               {listen.map((c) => (
-                <Stand key={c.id} label={c.titel} wert={erledigt(c, daten)} gesamt={punkteVon(c).length} />
+                <Stand
+                  key={c.id}
+                  label={c.titel}
+                  wert={erledigt(c, daten)}
+                  gesamt={punkteVon(c).length}
+                />
               ))}
-              {zeit && (zeit.hoechststunden !== null ? <Stand label="Stunden geplant" wert={geplant} gesamt={zeit.hoechststunden} einheit="h" /> : <Stand label="Stunden geplant" wert={geplant} gesamt={null} einheit="h" />)}
+              {zeit &&
+                (zeit.hoechststunden !== null ? (
+                  <Stand
+                    label="Stunden geplant"
+                    wert={geplant}
+                    gesamt={zeit.hoechststunden}
+                    einheit="h"
+                  />
+                ) : (
+                  <Stand label="Stunden geplant" wert={geplant} gesamt={null} einheit="h" />
+                ))}
             </div>
           )}
         </section>
@@ -143,7 +168,10 @@ export function Planer() {
             <>
               <p className="planer-naechstes-was">{naechster.label}</p>
               <p className="planer-naechstes-tage">
-                {tageBis(naechster.tag) === 0 ? 'Heute' : tageBis(naechster.tag)} {tageBis(naechster.tag) !== 0 && <span>{tageBis(naechster.tag) === 1 ? 'Tag' : 'Tage'}</span>}
+                {tageBis(naechster.tag) === 0 ? 'Heute' : tageBis(naechster.tag)}{' '}
+                {tageBis(naechster.tag) !== 0 && (
+                  <span>{tageBis(naechster.tag) === 1 ? 'Tag' : 'Tage'}</span>
+                )}
               </p>
               <p className="leise klein">
                 {datum(naechster.tag)}
@@ -151,7 +179,11 @@ export function Planer() {
               </p>
             </>
           ) : (
-            <p className="leise klein">{p.termine.length > 0 ? 'Trag unten deine Termine ein. Dann steht hier, was als Nächstes ansteht.' : 'Für diesen Planer gibt es keine Termine.'}</p>
+            <p className="leise klein">
+              {p.termine.length > 0
+                ? 'Trag unten deine Termine ein. Dann steht hier, was als Nächstes ansteht.'
+                : 'Für diesen Planer gibt es keine Termine.'}
+            </p>
           )}
           {p.links.length > 0 && (
             <ul className="planer-links">
@@ -180,8 +212,22 @@ export function Planer() {
         ),
       )}
 
-      <Klappe titel="Notizen" zusatz={daten.notizen ? 'nur für dich' : 'noch leer'} anfangsOffen={daten.notizen !== ''}>
-        <TextMitSpeichern label="Notizen (nur für dich)" platzhalter="Ideen, offene Fragen, Links …" wert={daten.notizen} zeilen={6} max={20000} knopf="Notizen speichern" onSpeichern={(text) => sende('PUT', '/api/planer/notizen', { text }, 'Notizen gespeichert.')} />
+      <Klappe
+        titel="Notizen"
+        zusatz={daten.notizen ? 'nur für dich' : 'noch leer'}
+        anfangsOffen={daten.notizen !== ''}
+      >
+        <TextMitSpeichern
+          label="Notizen (nur für dich)"
+          platzhalter="Ideen, offene Fragen, Links …"
+          wert={daten.notizen}
+          zeilen={6}
+          max={20000}
+          knopf="Notizen speichern"
+          onSpeichern={(text) =>
+            sende('PUT', '/api/planer/notizen', { text }, 'Notizen gespeichert.')
+          }
+        />
       </Klappe>
     </>
   );
@@ -199,7 +245,11 @@ function Ergaenzt({ punkte, sende }: { punkte: string[]; sende: Sende }) {
   return (
     <section className="hinweis planer-ergaenzt" role="status">
       <p>
-        <strong>Dein Planer wurde ergänzt.</strong> {punkte.length === 1 ? 'Dieser Punkt ist dazugekommen' : `Diese ${punkte.length} Punkte sind dazugekommen`} – sie tragen unten die Marke „neu“. Was du schon eingetragen hast, ist geblieben.
+        <strong>Dein Planer wurde ergänzt.</strong>{' '}
+        {punkte.length === 1
+          ? 'Dieser Punkt ist dazugekommen'
+          : `Diese ${punkte.length} Punkte sind dazugekommen`}{' '}
+        – sie tragen unten die Marke „neu“. Was du schon eingetragen hast, ist geblieben.
       </p>
       <ul>
         {punkte.slice(0, 8).map((t) => (
@@ -237,7 +287,17 @@ function Fehler({ text }: { text: string }) {
 }
 
 /** Karte zum Aufklappen, die sich merkt, was der Nutzer zuletzt wollte – auch wenn sich die Daten ändern. */
-function Klappe({ titel, zusatz, anfangsOffen, children }: { titel: string; zusatz?: string; anfangsOffen: boolean; children: ReactNode }) {
+function Klappe({
+  titel,
+  zusatz,
+  anfangsOffen,
+  children,
+}: {
+  titel: string;
+  zusatz?: string;
+  anfangsOffen: boolean;
+  children: ReactNode;
+}) {
   const [offen, setOffen] = useState(anfangsOffen);
   return (
     <details className="karte" open={offen} onToggle={(e) => setOffen(e.currentTarget.open)}>
@@ -252,7 +312,17 @@ function Klappe({ titel, zusatz, anfangsOffen, children }: { titel: string; zusa
   );
 }
 
-function Stand({ label, wert, gesamt, einheit }: { label: string; wert: number; gesamt: number | null; einheit?: string }) {
+function Stand({
+  label,
+  wert,
+  gesamt,
+  einheit,
+}: {
+  label: string;
+  wert: number;
+  gesamt: number | null;
+  einheit?: string;
+}) {
   const zuViel = gesamt !== null && wert > gesamt;
   const e = einheit ? ` ${einheit}` : '';
   return (
@@ -294,12 +364,22 @@ function Angaben({ p, daten, sende }: { p: Inhalt; daten: Daten; sende: Sende })
     >
       <label>
         {p.nameFeld}
-        <input value={name} maxLength={300} placeholder={p.nameBeispiel} onChange={(e) => setName(e.target.value)} />
+        <input
+          value={name}
+          maxLength={300}
+          placeholder={p.nameBeispiel}
+          onChange={(e) => setName(e.target.value)}
+        />
       </label>
       {p.auftraggeberFeld && (
         <label>
           {p.auftraggeberFeld}
-          <input value={auftraggeber} maxLength={300} placeholder={p.auftraggeberBeispiel} onChange={(e) => setAuftraggeber(e.target.value)} />
+          <input
+            value={auftraggeber}
+            maxLength={300}
+            placeholder={p.auftraggeberBeispiel}
+            onChange={(e) => setAuftraggeber(e.target.value)}
+          />
         </label>
       )}
       <Fehler text={fehler} />
@@ -312,17 +392,35 @@ function Angaben({ p, daten, sende }: { p: Inhalt; daten: Daten; sende: Sende })
   );
 }
 
-function Termine({ p, daten, neu, sende }: { p: Inhalt; daten: Daten; neu: Set<string>; sende: Sende }) {
-  const [werte, setWerte] = useState<Record<string, string>>(() => Object.fromEntries(p.termine.map((t) => [t.id, daten.termine[t.id] ?? ''])));
+function Termine({
+  p,
+  daten,
+  neu,
+  sende,
+}: {
+  p: Inhalt;
+  daten: Daten;
+  neu: Set<string>;
+  sende: Sende;
+}) {
+  const [werte, setWerte] = useState<Record<string, string>>(() =>
+    Object.fromEntries(p.termine.map((t) => [t.id, daten.termine[t.id] ?? ''])),
+  );
   const [laeuft, setLaeuft] = useState(false);
   const [fehler, setFehler] = useState('');
   const offen = p.termine.some((t) => (werte[t.id] ?? '') !== (daten.termine[t.id] ?? ''));
   useUngespeichert(offen);
   const eingetragen = p.termine.filter((t) => daten.termine[t.id]).length;
   return (
-    <Klappe titel="Termine" zusatz={`${eingetragen} von ${p.termine.length} eingetragen`} anfangsOffen>
+    <Klappe
+      titel="Termine"
+      zusatz={`${eingetragen} von ${p.termine.length} eingetragen`}
+      anfangsOffen
+    >
       <p className="leise klein">
-        {p.termineEinleitung} Die Termine stehen auch in deinem Ausbildungsplan. Dort sehen sie auch deine Ausbilder und Ausbildungsbeauftragten – sie bekommen eine Nachricht, wenn du Termine änderst.
+        {p.termineEinleitung} Die Termine stehen auch in deinem Ausbildungsplan. Dort sehen sie auch
+        deine Ausbilder und Ausbildungsbeauftragten – sie bekommen eine Nachricht, wenn du Termine
+        änderst.
       </p>
       <form
         onSubmit={(e) => {
@@ -342,7 +440,14 @@ function Termine({ p, daten, neu, sende }: { p: Inhalt; daten: Daten; neu: Set<s
                   {t.label}
                   {neu.has(`termine.${t.id}`) && <Neu />}
                 </span>
-                <input type="date" min="2000-01-01" max="2099-12-31" aria-describedby={t.hinweis ? `planer-termin-${t.id}` : undefined} value={werte[t.id] ?? ''} onChange={(e) => setWerte({ ...werte, [t.id]: e.target.value })} />
+                <input
+                  type="date"
+                  min="2000-01-01"
+                  max="2099-12-31"
+                  aria-describedby={t.hinweis ? `planer-termin-${t.id}` : undefined}
+                  value={werte[t.id] ?? ''}
+                  onChange={(e) => setWerte({ ...werte, [t.id]: e.target.value })}
+                />
               </label>
               {t.hinweis && (
                 <p className="planer-feldhinweis" id={`planer-termin-${t.id}`}>
@@ -363,13 +468,27 @@ function Termine({ p, daten, neu, sende }: { p: Inhalt; daten: Daten; neu: Set<s
   );
 }
 
-function ChecklisteKarte({ c, daten, neu, sende }: { c: Checkliste; daten: Daten; neu: Set<string>; sende: Sende }) {
+function ChecklisteKarte({
+  c,
+  daten,
+  neu,
+  sende,
+}: {
+  c: Checkliste;
+  daten: Daten;
+  neu: Set<string>;
+  sende: Sende;
+}) {
   const [laeuft, setLaeuft] = useState<string | null>(null);
   const [fehler, setFehler] = useState('');
   const fertig = erledigt(c, daten);
   const gesamt = punkteVon(c).length;
   return (
-    <Klappe titel={c.titel} zusatz={`${fertig} von ${gesamt} erledigt`} anfangsOffen={fertig < gesamt}>
+    <Klappe
+      titel={c.titel}
+      zusatz={`${fertig} von ${gesamt} erledigt`}
+      anfangsOffen={fertig < gesamt}
+    >
       <Fehler text={fehler} />
       <div className="planer-gruppen">
         {c.gruppen.map((g, i) => (
@@ -422,11 +541,20 @@ function ZeitKarte({ z, daten, sende }: { z: Zeitplanung; daten: Daten; sende: S
   const soll = phasen.reduce((n, x) => n + x.soll, 0);
   const ist = phasen.reduce((n, x) => n + x.ist, 0);
   const max = z.hoechststunden;
-  const setze = (i: number, x: Partial<Phase>) => setPhasen(phasen.map((p, j) => (j === i ? { ...p, ...x } : p)));
+  const setze = (i: number, x: Partial<Phase>) =>
+    setPhasen(phasen.map((p, j) => (j === i ? { ...p, ...x } : p)));
   return (
-    <Klappe titel={z.titel} zusatz={`${h(soll)} ${max !== null ? `von ${h(max)} ` : ''}Stunden geplant · ${h(ist)} tatsächlich`} anfangsOffen>
+    <Klappe
+      titel={z.titel}
+      zusatz={`${h(soll)} ${max !== null ? `von ${h(max)} ` : ''}Stunden geplant · ${h(ist)} tatsächlich`}
+      anfangsOffen
+    >
       {z.hinweis && <p className="leise klein">{z.hinweis}</p>}
-      {daten.phasenVorschlag && <p className="hinweis">Das ist ein Vorschlag. Pass die Phasen und Stunden an dein Vorhaben an und speichere sie.</p>}
+      {daten.phasenVorschlag && (
+        <p className="hinweis">
+          Das ist ein Vorschlag. Pass die Phasen und Stunden an dein Vorhaben an und speichere sie.
+        </p>
+      )}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -452,16 +580,39 @@ function ZeitKarte({ z, daten, sende }: { z: Zeitplanung; daten: Daten; sende: S
             {phasen.map((p, i) => (
               <tr key={i}>
                 <td data-label="Phase">
-                  <input aria-label={`Name der Phase ${i + 1}`} value={p.name} maxLength={120} required onChange={(e) => setze(i, { name: e.target.value })} />
+                  <input
+                    aria-label={`Name der Phase ${i + 1}`}
+                    value={p.name}
+                    maxLength={120}
+                    required
+                    onChange={(e) => setze(i, { name: e.target.value })}
+                  />
                 </td>
                 <td data-label="Geplant (Stunden)">
-                  <StundenFeld max={2000} leerBeiNull aria-label={`Geplante Stunden: ${p.name}`} wert={p.soll} onWert={(n) => setze(i, { soll: n })} />
+                  <StundenFeld
+                    max={2000}
+                    leerBeiNull
+                    aria-label={`Geplante Stunden: ${p.name}`}
+                    wert={p.soll}
+                    onWert={(n) => setze(i, { soll: n })}
+                  />
                 </td>
                 <td data-label="Tatsächlich (Stunden)">
-                  <StundenFeld max={2000} leerBeiNull aria-label={`Tatsächliche Stunden: ${p.name}`} wert={p.ist} onWert={(n) => setze(i, { ist: n })} />
+                  <StundenFeld
+                    max={2000}
+                    leerBeiNull
+                    aria-label={`Tatsächliche Stunden: ${p.name}`}
+                    wert={p.ist}
+                    onWert={(n) => setze(i, { ist: n })}
+                  />
                 </td>
                 <td>
-                  <button type="button" className="knopf schlicht klein" aria-label={`Phase „${p.name}“ entfernen`} onClick={() => setPhasen(phasen.filter((_, j) => j !== i))}>
+                  <button
+                    type="button"
+                    className="knopf schlicht klein"
+                    aria-label={`Phase „${p.name}“ entfernen`}
+                    onClick={() => setPhasen(phasen.filter((_, j) => j !== i))}
+                  >
                     Entfernen
                   </button>
                 </td>
@@ -469,10 +620,16 @@ function ZeitKarte({ z, daten, sende }: { z: Zeitplanung; daten: Daten; sende: S
             ))}
             <tr className="planer-summe">
               <td data-label="">Summe</td>
-              <td data-label="Geplant (Stunden)" className={max !== null && soll > max ? 'planer-zu-viel' : undefined}>
+              <td
+                data-label="Geplant (Stunden)"
+                className={max !== null && soll > max ? 'planer-zu-viel' : undefined}
+              >
                 {h(soll)}
               </td>
-              <td data-label="Tatsächlich (Stunden)" className={max !== null && ist > max ? 'planer-zu-viel' : undefined}>
+              <td
+                data-label="Tatsächlich (Stunden)"
+                className={max !== null && ist > max ? 'planer-zu-viel' : undefined}
+              >
                 {h(ist)}
               </td>
               <td />
@@ -489,7 +646,12 @@ function ZeitKarte({ z, daten, sende }: { z: Zeitplanung; daten: Daten; sende: S
           <button className="knopf" disabled={(!geaendert && !daten.phasenVorschlag) || laeuft}>
             Zeitplanung speichern
           </button>
-          <button type="button" className="knopf schlicht" disabled={phasen.length >= 20} onClick={() => setPhasen([...phasen, { name: '', soll: 0, ist: 0 }])}>
+          <button
+            type="button"
+            className="knopf schlicht"
+            disabled={phasen.length >= 20}
+            onClick={() => setPhasen([...phasen, { name: '', soll: 0, ist: 0 }])}
+          >
             Phase hinzufügen
           </button>
         </div>
@@ -498,13 +660,31 @@ function ZeitKarte({ z, daten, sende }: { z: Zeitplanung; daten: Daten; sende: S
   );
 }
 
-function FragenKarte({ f, daten, neu, sende }: { f: Fragen; daten: Daten; neu: Set<string>; sende: Sende }) {
+function FragenKarte({
+  f,
+  daten,
+  neu,
+  sende,
+}: {
+  f: Fragen;
+  daten: Daten;
+  neu: Set<string>;
+  sende: Sende;
+}) {
   const [aktiv, setAktiv] = useState<string | null>(null);
   const notiert = f.fragen.filter((x) => daten.antworten[`${f.id}.${x.id}`]).length;
   return (
-    <Klappe titel={f.titel} zusatz={f.fragen.length > 0 ? `${notiert} von ${f.fragen.length} mit Stichworten` : undefined} anfangsOffen={false}>
+    <Klappe
+      titel={f.titel}
+      zusatz={f.fragen.length > 0 ? `${notiert} von ${f.fragen.length} mit Stichworten` : undefined}
+      anfangsOffen={false}
+    >
       {f.einleitung && <p className="leise klein">{f.einleitung}</p>}
-      <div className={f.timerMinuten !== null && f.fragen.length > 0 ? 'planer-fragen mit-uhr' : 'planer-fragen'}>
+      <div
+        className={
+          f.timerMinuten !== null && f.fragen.length > 0 ? 'planer-fragen mit-uhr' : 'planer-fragen'
+        }
+      >
         {f.timerMinuten !== null && <Uhr minuten={f.timerMinuten} />}
         {f.fragen.length > 0 && (
           <div>
@@ -524,13 +704,35 @@ function FragenKarte({ f, daten, neu, sende }: { f: Fragen; daten: Daten; neu: S
               const id = `${f.id}.${x.id}`;
               const text = daten.antworten[id] ?? '';
               return (
-                <details className="klapp" key={x.id} open={aktiv === x.id} onToggle={(e) => (e.currentTarget.open ? setAktiv(x.id) : aktiv === x.id && setAktiv(null))}>
+                <details
+                  className="klapp"
+                  key={x.id}
+                  open={aktiv === x.id}
+                  onToggle={(e) =>
+                    e.currentTarget.open ? setAktiv(x.id) : aktiv === x.id && setAktiv(null)
+                  }
+                >
                   <summary>
                     {x.text}
                     {neu.has(id) && <Neu />}
                     {text && <span className="pille gruen planer-notiert">Stichworte notiert</span>}
                   </summary>
-                  <TextMitSpeichern label="Deine Stichworte (nur für dich)" platzhalter="Was würdest du antworten?" wert={text} zeilen={3} max={3000} knopf="Stichworte speichern" onSpeichern={(t) => sende('PUT', '/api/planer/antwort', { id, text: t }, 'Stichworte gespeichert.')} />
+                  <TextMitSpeichern
+                    label="Deine Stichworte (nur für dich)"
+                    platzhalter="Was würdest du antworten?"
+                    wert={text}
+                    zeilen={3}
+                    max={3000}
+                    knopf="Stichworte speichern"
+                    onSpeichern={(t) =>
+                      sende(
+                        'PUT',
+                        '/api/planer/antwort',
+                        { id, text: t },
+                        'Stichworte gespeichert.',
+                      )
+                    }
+                  />
                 </details>
               );
             })}
@@ -554,11 +756,23 @@ function Uhr({ minuten }: { minuten: number }) {
   const ueber = rest < 0;
   const abs = Math.abs(rest);
   const anzeige = `${ueber ? '+' : ''}${Math.floor(abs / 60)}:${String(abs % 60).padStart(2, '0')}`;
-  const stand = ueber ? 'Zeit überschritten' : rest <= 120 && rest < dauer ? 'Zum Schluss kommen' : laeuft ? 'läuft' : rest === dauer ? 'bereit' : 'angehalten';
+  const stand = ueber
+    ? 'Zeit überschritten'
+    : rest <= 120 && rest < dauer
+      ? 'Zum Schluss kommen'
+      : laeuft
+        ? 'läuft'
+        : rest === dauer
+          ? 'bereit'
+          : 'angehalten';
   return (
     <div className="planer-uhr">
       <h3>Vortrag üben ({minuten} Minuten)</h3>
-      <div className={`planer-uhr-zeit ${ueber ? 'ueber' : rest <= 120 && rest < dauer ? 'knapp' : ''}`} role="timer" aria-label={`Restzeit ${anzeige}, ${stand}`}>
+      <div
+        className={`planer-uhr-zeit ${ueber ? 'ueber' : rest <= 120 && rest < dauer ? 'knapp' : ''}`}
+        role="timer"
+        aria-label={`Restzeit ${anzeige}, ${stand}`}
+      >
         <strong>{anzeige}</strong>
         <span>{stand}</span>
       </div>
@@ -583,7 +797,23 @@ function Uhr({ minuten }: { minuten: number }) {
 }
 
 /** Textfeld mit eigenem Speichern-Knopf; fragt beim Verlassen nach, solange etwas ungespeichert ist. */
-function TextMitSpeichern({ label, platzhalter, wert, zeilen, max, knopf, onSpeichern }: { label: string; platzhalter: string; wert: string; zeilen: number; max: number; knopf: string; onSpeichern: (text: string) => Promise<void> }) {
+function TextMitSpeichern({
+  label,
+  platzhalter,
+  wert,
+  zeilen,
+  max,
+  knopf,
+  onSpeichern,
+}: {
+  label: string;
+  platzhalter: string;
+  wert: string;
+  zeilen: number;
+  max: number;
+  knopf: string;
+  onSpeichern: (text: string) => Promise<void>;
+}) {
   const [text, setText] = useState(wert);
   const [laeuft, setLaeuft] = useState(false);
   const [fehler, setFehler] = useState('');
@@ -603,7 +833,13 @@ function TextMitSpeichern({ label, platzhalter, wert, zeilen, max, knopf, onSpei
     >
       <label>
         {label}
-        <textarea rows={zeilen} maxLength={max} value={text} placeholder={platzhalter} onChange={(e) => setText(e.target.value)} />
+        <textarea
+          rows={zeilen}
+          maxLength={max}
+          value={text}
+          placeholder={platzhalter}
+          onChange={(e) => setText(e.target.value)}
+        />
       </label>
       <Fehler text={fehler} />
       <div className="aktionen links">

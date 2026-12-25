@@ -52,14 +52,29 @@ interface Ergebnis {
   ergebnis: { id: number; anzeigename: string; ok: boolean; anzahl: number; grund: string }[];
 }
 
-const jahrText = (a: SammelAzubi) => (a.ausbildungsjahr ? `${a.ausbildungsjahr}. Ausbildungsjahr` : a.phase === 'vor' ? 'beginnt noch' : a.phase === 'beendet' ? 'beendet' : 'ohne Ausbildungsbeginn');
+const jahrText = (a: SammelAzubi) =>
+  a.ausbildungsjahr
+    ? `${a.ausbildungsjahr}. Ausbildungsjahr`
+    : a.phase === 'vor'
+      ? 'beginnt noch'
+      : a.phase === 'beendet'
+        ? 'beendet'
+        : 'ohne Ausbildungsbeginn';
 
 export function Sammelplanung() {
   const [d, setD] = useState<Daten | null>(null);
   const [fehler, setFehler] = useState('');
   const [gewaehlt, setGewaehlt] = useState<Set<number>>(new Set());
   const [weise, setWeise] = useState<'eintrag' | 'baustein'>('eintrag');
-  const [eintrag, setEintrag] = useState<EintragWerte>({ art: 'schule', titel: '', von: '', bis: '', text: '', zustaendigId: null, unteraufgaben: [] });
+  const [eintrag, setEintrag] = useState<EintragWerte>({
+    art: 'schule',
+    titel: '',
+    von: '',
+    bis: '',
+    text: '',
+    zustaendigId: null,
+    unteraufgaben: [],
+  });
   const { art, von, bis, titel, text } = eintrag;
   const [baustein, setBaustein] = useState('');
   const [ab, setAb] = useState('');
@@ -92,7 +107,10 @@ export function Sammelplanung() {
       }
       return [...m.entries()].sort((x, y) => x[0].localeCompare(y[0], 'de'));
     };
-    for (const [name, ids] of sammle((a) => (a.ausbildungsjahr ? `${a.ausbildungsjahr}. Ausbildungsjahr` : ''))) liste.push({ name, ids });
+    for (const [name, ids] of sammle((a) =>
+      a.ausbildungsjahr ? `${a.ausbildungsjahr}. Ausbildungsjahr` : '',
+    ))
+      liste.push({ name, ids });
     const schulen = sammle((a) => a.berufsschule);
     if (schulen.length > 1) for (const [name, ids] of schulen) liste.push({ name, ids });
     const berufe = sammle((a) => a.beruf);
@@ -101,9 +119,16 @@ export function Sammelplanung() {
   }, [d]);
 
   // vor den frühen Ausstiegen: Hooks müssen bei jedem Rendern in derselben Reihenfolge laufen
-  const auftrag = JSON.stringify(weise === 'eintrag' ? [[...gewaehlt].sort(), eintrag] : [[...gewaehlt].sort(), baustein, ab]);
+  const auftrag = JSON.stringify(
+    weise === 'eintrag' ? [[...gewaehlt].sort(), eintrag] : [[...gewaehlt].sort(), baustein, ab],
+  );
   const schonEingetragen = auftrag === eingetragen;
-  useUngespeichert(!schonEingetragen && (weise === 'eintrag' ? titel.trim() !== '' || text.trim() !== '' : baustein !== '' && gewaehlt.size > 0));
+  useUngespeichert(
+    !schonEingetragen &&
+      (weise === 'eintrag'
+        ? titel.trim() !== '' || text.trim() !== ''
+        : baustein !== '' && gewaehlt.size > 0),
+  );
 
   if (fehler && !d) return <Ladefehler titel="Sammelplanung" text={fehler} />;
   if (!d) return <p className="leise">Lädt …</p>;
@@ -120,7 +145,8 @@ export function Sammelplanung() {
   };
   const gewaehlterBaustein = d.bausteine.find((b) => String(b.id) === baustein);
   const mitPerson = art === 'einsatz' || art === 'aufgabe';
-  const bereit = gewaehlt.size > 0 && (weise === 'eintrag' ? !!von && !!titel.trim() : !!baustein && !!ab);
+  const bereit =
+    gewaehlt.size > 0 && (weise === 'eintrag' ? !!von && !!titel.trim() : !!baustein && !!ab);
 
   const sende = async (e: FormEvent) => {
     e.preventDefault();
@@ -129,7 +155,23 @@ export function Sammelplanung() {
     setErgebnis(null);
     try {
       const azubiIds = [...gewaehlt];
-      const body = weise === 'eintrag' ? { azubiIds, eintrag: { ...eintrag, bis: bis || von, ...schultage(eintrag), zustaendigId: mitPerson && !(art === 'einsatz' && eintrag.abteilungId) ? eintrag.zustaendigId : null, unteraufgaben: art === 'aufgabe' ? eintrag.unteraufgaben.filter((u) => u.text.trim()) : [] } } : { azubiIds, vorlageId: Number(baustein), ab };
+      const body =
+        weise === 'eintrag'
+          ? {
+              azubiIds,
+              eintrag: {
+                ...eintrag,
+                bis: bis || von,
+                ...schultage(eintrag),
+                zustaendigId:
+                  mitPerson && !(art === 'einsatz' && eintrag.abteilungId)
+                    ? eintrag.zustaendigId
+                    : null,
+                unteraufgaben:
+                  art === 'aufgabe' ? eintrag.unteraufgaben.filter((u) => u.text.trim()) : [],
+              },
+            }
+          : { azubiIds, vorlageId: Number(baustein), ab };
       const r = await api<Ergebnis>('POST', '/api/plan/sammel', body);
       setErgebnis(r);
       if (r.eingetragen > 0) setEingetragen(auftrag);
@@ -146,8 +188,12 @@ export function Sammelplanung() {
     const bleibt = l.vorhanden - l.unveraendert;
     const text =
       `Sammelplanung „${l.titel.replace(/[„“]/g, '')}“ vom ${zeit(l.zeit)} zurücknehmen?\n\n` +
-      (l.unveraendert === 0 ? 'Alle Einträge wurden seitdem geändert – es wird nichts entfernt.' : `${l.unveraendert === 1 ? '1 Eintrag wird' : `${l.unveraendert} Einträge werden`} aus den Plänen entfernt.`) +
-      (bleibt > 0 ? `\n${bleibt === 1 ? '1 Eintrag wurde' : `${bleibt} Einträge wurden`} seitdem geändert oder abgehakt und ${bleibt === 1 ? 'bleibt' : 'bleiben'} stehen.` : '');
+      (l.unveraendert === 0
+        ? 'Alle Einträge wurden seitdem geändert – es wird nichts entfernt.'
+        : `${l.unveraendert === 1 ? '1 Eintrag wird' : `${l.unveraendert} Einträge werden`} aus den Plänen entfernt.`) +
+      (bleibt > 0
+        ? `\n${bleibt === 1 ? '1 Eintrag wurde' : `${bleibt} Einträge wurden`} seitdem geändert oder abgehakt und ${bleibt === 1 ? 'bleibt' : 'bleiben'} stehen.`
+        : '');
     if (!(await rueckfrage(text, { ja: 'Zurücknehmen', gefahr: true }))) return;
     setFehler('');
     try {
@@ -168,7 +214,8 @@ export function Sammelplanung() {
     <>
       <h1>Sammelplanung</h1>
       <p className="leise">
-        Trage etwas in die Pläne mehrerer Azubis auf einmal ein – zum Beispiel einen Schulblock für eine Klasse. Danach ist es in jedem Plan ein eigener Eintrag.{' '}
+        Trage etwas in die Pläne mehrerer Azubis auf einmal ein – zum Beispiel einen Schulblock für
+        eine Klasse. Danach ist es in jedem Plan ein eigener Eintrag.{' '}
         <HandbuchLink kapitel="planung">Sammelplanung und Bausteine</HandbuchLink>
       </p>
       {d.azubis.length === 0 ? (
@@ -180,11 +227,22 @@ export function Sammelplanung() {
               <span className="ablauf-nr">1</span> Für wen?
             </h2>
             <div className="sammel-gruppen" role="group" aria-label="Schnellauswahl">
-              <button type="button" className="knopf schlicht klein" aria-pressed={gewaehlt.size === d.azubis.length} onClick={() => schalte(d.azubis.map((a) => a.id))}>
+              <button
+                type="button"
+                className="knopf schlicht klein"
+                aria-pressed={gewaehlt.size === d.azubis.length}
+                onClick={() => schalte(d.azubis.map((a) => a.id))}
+              >
                 Alle ({d.azubis.length})
               </button>
               {gruppen.map((g) => (
-                <button key={g.name} type="button" className="knopf schlicht klein" aria-pressed={g.ids.every((id) => gewaehlt.has(id))} onClick={() => schalte(g.ids)}>
+                <button
+                  key={g.name}
+                  type="button"
+                  className="knopf schlicht klein"
+                  aria-pressed={g.ids.every((id) => gewaehlt.has(id))}
+                  onClick={() => schalte(g.ids)}
+                >
                   {g.name} ({g.ids.length})
                 </button>
               ))}
@@ -193,7 +251,11 @@ export function Sammelplanung() {
               {d.azubis.map((a) => (
                 <li key={a.id}>
                   <label className="haken">
-                    <input type="checkbox" checked={gewaehlt.has(a.id)} onChange={() => schalte([a.id])} />
+                    <input
+                      type="checkbox"
+                      checked={gewaehlt.has(a.id)}
+                      onChange={() => schalte([a.id])}
+                    />
                     <span>
                       <strong>{a.anzeigename}</strong>
                       <span className="leise klein">
@@ -206,7 +268,9 @@ export function Sammelplanung() {
               ))}
             </ul>
             <p className="leise klein" aria-live="polite">
-              {gewaehlt.size === 0 ? 'Noch niemand ausgewählt.' : `${gewaehlt.size} von ${d.azubis.length} ausgewählt.`}
+              {gewaehlt.size === 0
+                ? 'Noch niemand ausgewählt.'
+                : `${gewaehlt.size} von ${d.azubis.length} ausgewählt.`}
             </p>
           </section>
 
@@ -215,17 +279,33 @@ export function Sammelplanung() {
               <span className="ablauf-nr">2</span> Was?
             </h2>
             <div role="group" aria-label="Was soll eingetragen werden?" className="umschalter">
-              <button type="button" aria-pressed={weise === 'eintrag'} onClick={() => setWeise('eintrag')}>
+              <button
+                type="button"
+                aria-pressed={weise === 'eintrag'}
+                onClick={() => setWeise('eintrag')}
+              >
                 Einzelner Eintrag
               </button>
-              <button type="button" aria-pressed={weise === 'baustein'} onClick={() => setWeise('baustein')}>
+              <button
+                type="button"
+                aria-pressed={weise === 'baustein'}
+                onClick={() => setWeise('baustein')}
+              >
                 Baustein
               </button>
             </div>
             {weise === 'eintrag' ? (
               <div className="reihe sammel-eintrag">
-                <EintragFelder wert={eintrag} setze={(teil) => setEintrag((alt) => ({ ...alt, ...teil }))} arten={PLAN_ARTEN} personen={d.personen} />
-                <p className="leise klein ganz">Schulblöcke gelten genau für die gewählten Tage, alles andere für ganze Wochen. Wer in dem Zeitraum nicht in der Ausbildung ist, wird ausgelassen.</p>
+                <EintragFelder
+                  wert={eintrag}
+                  setze={(teil) => setEintrag((alt) => ({ ...alt, ...teil }))}
+                  arten={PLAN_ARTEN}
+                  personen={d.personen}
+                />
+                <p className="leise klein ganz">
+                  Schulblöcke gelten genau für die gewählten Tage, alles andere für ganze Wochen.
+                  Wer in dem Zeitraum nicht in der Ausbildung ist, wird ausgelassen.
+                </p>
               </div>
             ) : d.bausteine.length === 0 ? (
               <p className="leise">
@@ -250,7 +330,12 @@ export function Sammelplanung() {
                 </label>
                 {gewaehlterBaustein && (
                   <p className="leise klein ganz">
-                    „{gewaehlterBaustein.titel}“ hat {gewaehlterBaustein.eintraege.length === 1 ? '1 Eintrag' : `${gewaehlterBaustein.eintraege.length} Einträge`}: {gewaehlterBaustein.eintraege.map((x) => x.titel).join(', ')}. Woche 1 des Bausteins ist die gewählte Woche.
+                    „{gewaehlterBaustein.titel}“ hat{' '}
+                    {gewaehlterBaustein.eintraege.length === 1
+                      ? '1 Eintrag'
+                      : `${gewaehlterBaustein.eintraege.length} Einträge`}
+                    : {gewaehlterBaustein.eintraege.map((x) => x.titel).join(', ')}. Woche 1 des
+                    Bausteins ist die gewählte Woche.
                   </p>
                 )}
               </div>
@@ -266,19 +351,36 @@ export function Sammelplanung() {
                 {fehler}
               </p>
             )}
-            <button type="submit" className="knopf" disabled={!bereit || laeuft || schonEingetragen}>
-              {laeuft ? 'Trägt ein …' : gewaehlt.size === 1 ? 'Bei 1 Azubi eintragen' : `Bei ${gewaehlt.size} Azubis eintragen`}
+            <button
+              type="submit"
+              className="knopf"
+              disabled={!bereit || laeuft || schonEingetragen}
+            >
+              {laeuft
+                ? 'Trägt ein …'
+                : gewaehlt.size === 1
+                  ? 'Bei 1 Azubi eintragen'
+                  : `Bei ${gewaehlt.size} Azubis eintragen`}
             </button>
-            {!bereit && <p className="leise klein">Wähle mindestens einen Azubi und fülle Schritt 2 aus.</p>}
+            {!bereit && (
+              <p className="leise klein">Wähle mindestens einen Azubi und fülle Schritt 2 aus.</p>
+            )}
             {ergebnis && (
               <div role="status" className="sammel-ergebnis" data-rueckmeldung>
                 <p className={`hinweis ${ergebnis.eingetragen > 0 ? 'gut' : 'fehler'}`}>
-                  {ergebnis.eingetragen === 0 ? 'Bei niemandem eingetragen.' : `Bei ${ergebnis.eingetragen} von ${ergebnis.ergebnis.length} eingetragen.`}
-                  {schonEingetragen && ' Der Knopf ist gesperrt, bis du an Auswahl oder Angaben etwas änderst – so wird nichts doppelt eingetragen.'}
+                  {ergebnis.eingetragen === 0
+                    ? 'Bei niemandem eingetragen.'
+                    : `Bei ${ergebnis.eingetragen} von ${ergebnis.ergebnis.length} eingetragen.`}
+                  {schonEingetragen &&
+                    ' Der Knopf ist gesperrt, bis du an Auswahl oder Angaben etwas änderst – so wird nichts doppelt eingetragen.'}
                 </p>
                 {laufVonEben && (
                   <p>
-                    <button type="button" className="knopf schlicht klein gefahr" onClick={() => void nimmZurueck(laufVonEben)}>
+                    <button
+                      type="button"
+                      className="knopf schlicht klein gefahr"
+                      onClick={() => void nimmZurueck(laufVonEben)}
+                    >
                       Das war ein Versehen – zurücknehmen
                     </button>
                   </p>
@@ -286,10 +388,14 @@ export function Sammelplanung() {
                 <ul>
                   {ergebnis.ergebnis.map((x) => (
                     <li key={x.id} className={x.ok ? 'ok' : 'aus'}>
-                      <span className={`pille ${x.ok ? 'gruen' : 'gelb'}`}>{x.ok ? 'eingetragen' : 'ausgelassen'}</span>
+                      <span className={`pille ${x.ok ? 'gruen' : 'gelb'}`}>
+                        {x.ok ? 'eingetragen' : 'ausgelassen'}
+                      </span>
                       <Link zu={`/azubis/${x.id}/plan`}>{x.anzeigename}</Link>
                       {!x.ok && <span className="leise klein">{x.grund}</span>}
-                      {x.ok && x.anzahl > 1 && <span className="leise klein">{x.anzahl} Einträge</span>}
+                      {x.ok && x.anzahl > 1 && (
+                        <span className="leise klein">{x.anzahl} Einträge</span>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -302,8 +408,10 @@ export function Sammelplanung() {
       {zurueck && (
         <div className={`hinweis ${zurueck.r.entfernt > 0 ? 'gut' : ''}`} role="status">
           <p>
-            Zurückgenommen – {zurueck.titel}: {zurueck.r.entfernt === 1 ? '1 Eintrag' : `${zurueck.r.entfernt} Einträge`} entfernt.
-            {zurueck.r.geblieben.length > 0 && ' Diese Einträge wurden seitdem geändert oder abgehakt und stehen noch im Plan:'}
+            Zurückgenommen – {zurueck.titel}:{' '}
+            {zurueck.r.entfernt === 1 ? '1 Eintrag' : `${zurueck.r.entfernt} Einträge`} entfernt.
+            {zurueck.r.geblieben.length > 0 &&
+              ' Diese Einträge wurden seitdem geändert oder abgehakt und stehen noch im Plan:'}
           </p>
           {zurueck.r.geblieben.length > 0 && (
             <ul>
@@ -320,7 +428,9 @@ export function Sammelplanung() {
         <section className="karte" aria-label="Zuletzt eingetragen">
           <h2>Zuletzt eingetragen</h2>
           <p className="leise klein">
-            Die letzten Sammelplanungen der vergangenen 30 Tage. „Zurücknehmen“ entfernt die Einträge wieder aus den Plänen – außer denen, die seitdem jemand geändert oder abgehakt hat.
+            Die letzten Sammelplanungen der vergangenen 30 Tage. „Zurücknehmen“ entfernt die
+            Einträge wieder aus den Plänen – außer denen, die seitdem jemand geändert oder abgehakt
+            hat.
           </p>
           <ul className="sammel-letzte">
             {letzte.map((l) => (
@@ -328,12 +438,18 @@ export function Sammelplanung() {
                 <span>
                   <strong>{l.titel}</strong>
                   <span className="leise klein">
-                    {zeit(l.zeit)} · {l.name} · {l.azubis === 1 ? '1 Azubi' : `${l.azubis} Azubis`}, {l.eintraege === 1 ? '1 Eintrag' : `${l.eintraege} Einträge`}
+                    {zeit(l.zeit)} · {l.name} · {l.azubis === 1 ? '1 Azubi' : `${l.azubis} Azubis`},{' '}
+                    {l.eintraege === 1 ? '1 Eintrag' : `${l.eintraege} Einträge`}
                     {l.vorhanden !== l.eintraege && ` · noch ${l.vorhanden} im Plan`}
-                    {l.vorhanden !== l.unveraendert && ` · ${l.vorhanden - l.unveraendert} seitdem geändert`}
+                    {l.vorhanden !== l.unveraendert &&
+                      ` · ${l.vorhanden - l.unveraendert} seitdem geändert`}
                   </span>
                 </span>
-                <button type="button" className="knopf schlicht klein gefahr" onClick={() => void nimmZurueck(l)}>
+                <button
+                  type="button"
+                  className="knopf schlicht klein gefahr"
+                  onClick={() => void nimmZurueck(l)}
+                >
                   Zurücknehmen
                 </button>
               </li>

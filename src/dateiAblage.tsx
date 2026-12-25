@@ -12,7 +12,10 @@ import type { IconName } from './icons';
  * Was nach der Wahl passiert (hochladen, lesen), entscheidet die Seite über `onDateien`; den Stand zeigt sie mit `<DateiZeile>` als `children`.
  */
 
-export const groesseText = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
+export const groesseText = (bytes: number) =>
+  bytes >= 1024 * 1024
+    ? `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB`
+    : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
 /** Passt die Datei zum accept-Text des Dateifelds (Endungen, „bild/*“, genaue Typen)? */
 export function passtZu(datei: File, accept: string): boolean {
@@ -22,10 +25,17 @@ export function passtZu(datei: File, accept: string): boolean {
     .split(',')
     .map((t) => t.trim().toLowerCase())
     .filter(Boolean)
-    .some((t) => (t.startsWith('.') ? name.endsWith(t) : t.endsWith('/*') ? typ.startsWith(t.slice(0, -1)) : typ === t));
+    .some((t) =>
+      t.startsWith('.')
+        ? name.endsWith(t)
+        : t.endsWith('/*')
+          ? typ.startsWith(t.slice(0, -1))
+          : typ === t,
+    );
 }
 
-const hatDateien = (e: DragEvent) => !!e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+const hatDateien = (e: DragEvent) =>
+  !!e.dataTransfer && [...e.dataTransfer.types].includes('Files');
 
 /**
  * Daneben fallen gelassen, öffnet der Browser die Datei selbst – und alles Ungespeicherte auf der Seite ist weg.
@@ -117,7 +127,8 @@ export function DateiAblage({
     if (liste.length === 0) return;
     const gewaehlt = mehrere ? liste : liste.slice(0, 1);
     const fehlerTexte: string[] = [];
-    if (!mehrere && liste.length > 1) fehlerTexte.push('Hier geht nur eine Datei auf einmal – genommen wurde die erste.');
+    if (!mehrere && liste.length > 1)
+      fehlerTexte.push('Hier geht nur eine Datei auf einmal – genommen wurde die erste.');
     const gut = gewaehlt.filter((d) => {
       const text = !passtZu(d, accept)
         ? `„${d.name}“ geht hier nicht. Erlaubt: ${typen}.`
@@ -185,12 +196,43 @@ export function DateiAblage({
     nimm(liste);
   };
   const vorleser = wozu ? <span className="nur-vorleser"> {wozu}</span> : null;
-  const art = ['ablage', kompakt ? 'kompakt' : '', darueber ? 'darueber' : '', gesperrt ? 'gesperrt' : '', fehler || eigeneFehler.length ? 'mit-fehler' : '', children ? 'belegt' : ''].filter(Boolean).join(' ');
+  const art = [
+    'ablage',
+    kompakt ? 'kompakt' : '',
+    darueber ? 'darueber' : '',
+    gesperrt ? 'gesperrt' : '',
+    fehler || eigeneFehler.length ? 'mit-fehler' : '',
+    children ? 'belegt' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <div ref={flaeche} className={art}>
-      <input ref={feld} className="nur-vorleser" type="file" accept={accept} multiple={mehrere} disabled={aus} tabIndex={-1} aria-hidden="true" onChange={(e) => gewaehlt(e.target)} />
-      {kamera && <input ref={foto} className="nur-vorleser" type="file" accept="image/*" capture="environment" disabled={aus} tabIndex={-1} aria-hidden="true" onChange={(e) => gewaehlt(e.target)} />}
+      <input
+        ref={feld}
+        className="nur-vorleser"
+        type="file"
+        accept={accept}
+        multiple={mehrere}
+        disabled={aus}
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={(e) => gewaehlt(e.target)}
+      />
+      {kamera && (
+        <input
+          ref={foto}
+          className="nur-vorleser"
+          type="file"
+          accept="image/*"
+          capture="environment"
+          disabled={aus}
+          tabIndex={-1}
+          aria-hidden="true"
+          onChange={(e) => gewaehlt(e.target)}
+        />
+      )}
       {(fehler || eigeneFehler.length > 0) && (
         <div className="ablage-fehler" role="alert">
           <Icon name="warnung" />
@@ -219,7 +261,9 @@ export function DateiAblage({
           <span className="ablage-symbol">
             <Icon name="hochladen" groesse={22} />
           </span>
-          <p className="ablage-titel">{mehrere ? 'Loslassen zum Ablegen – auch mehrere Dateien' : 'Loslassen zum Ablegen'}</p>
+          <p className="ablage-titel">
+            {mehrere ? 'Loslassen zum Ablegen – auch mehrere Dateien' : 'Loslassen zum Ablegen'}
+          </p>
         </div>
       ) : (
         <div className="ablage-leer">
@@ -229,13 +273,23 @@ export function DateiAblage({
           {!children && <p className="ablage-titel ablage-ziehen">{titel}</p>}
           <div className="ablage-knoepfe">
             {kamera && (
-              <button type="button" className="knopf klein ablage-kamera" disabled={aus} onClick={() => foto.current?.click()}>
+              <button
+                type="button"
+                className="knopf klein ablage-kamera"
+                disabled={aus}
+                onClick={() => foto.current?.click()}
+              >
                 <Icon name="kamera" />
                 {kamera}
                 {vorleser}
               </button>
             )}
-            <button type="button" className="knopf schlicht klein" disabled={aus} onClick={() => feld.current?.click()}>
+            <button
+              type="button"
+              className="knopf schlicht klein"
+              disabled={aus}
+              onClick={() => feld.current?.click()}
+            >
               {knopf}
               {vorleser}
             </button>
@@ -273,7 +327,10 @@ export function DateiZeile({
 }) {
   const prozent = anteil === undefined ? null : Math.round(anteil * 100);
   return (
-    <div className={`ablage-datei${fehler ? ' fehler' : ''}`} {...(stand || fehler ? { 'data-rueckmeldung': '' } : {})}>
+    <div
+      className={`ablage-datei${fehler ? ' fehler' : ''}`}
+      {...(stand || fehler ? { 'data-rueckmeldung': '' } : {})}
+    >
       <span className="ablage-datei-symbol" aria-hidden="true">
         <Icon name={fehler ? 'warnung' : symbol} groesse={22} />
       </span>
@@ -297,13 +354,26 @@ export function DateiZeile({
           groesse !== undefined && <span className="leise klein">{groesseText(groesse)}</span>
         )}
         {prozent !== null && !fehler && (
-          <span className="ablage-balken" role="progressbar" aria-label={`Fortschritt für ${name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={prozent}>
+          <span
+            className="ablage-balken"
+            role="progressbar"
+            aria-label={`Fortschritt für ${name}`}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={prozent}
+          >
             <span style={{ width: `${prozent}%` }} />
           </span>
         )}
       </span>
       {onEntfernen && entfernen && (
-        <button type="button" className="ablage-weg" aria-label={`${entfernen}: ${name}`} title={entfernen} onClick={onEntfernen}>
+        <button
+          type="button"
+          className="ablage-weg"
+          aria-label={`${entfernen}: ${name}`}
+          title={entfernen}
+          onClick={onEntfernen}
+        >
           <Icon name="zu" />
         </button>
       )}

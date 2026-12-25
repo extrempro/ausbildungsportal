@@ -51,10 +51,23 @@ export type AktivitaetArt =
  * Persönliche Einträge: In `azubi_id` steht hier die Person, für die der Eintrag ist – sie allein sieht ihn,
  * egal welche Rolle sie hat. Alle anderen Einträge sieht, wer den Azubi sehen darf.
  */
-export const PERSOENLICH: AktivitaetArt[] = ['lernen_aktualisiert', 'anleitungen_aktualisiert', 'meldung_rueckfrage', 'meldung_erledigt', 'erinnerung_faellig', 'aufbewahrung_faellig', 'duell_neu', 'duell_ergebnis'];
+export const PERSOENLICH: AktivitaetArt[] = [
+  'lernen_aktualisiert',
+  'anleitungen_aktualisiert',
+  'meldung_rueckfrage',
+  'meldung_erledigt',
+  'erinnerung_faellig',
+  'aufbewahrung_faellig',
+  'duell_neu',
+  'duell_ergebnis',
+];
 const PERSOENLICH_SQL = PERSOENLICH.map((a) => `'${a}'`).join(', ');
 /** Einsatzwünsche entscheidet der Ausbilder – Beauftragte sehen sie nicht (auch nicht per Teams oder E-Mail) */
-export const NICHT_FUER_BEAUFTRAGTE: AktivitaetArt[] = ['wunsch_neu', 'wunsch_genehmigt', 'wunsch_abgelehnt'];
+export const NICHT_FUER_BEAUFTRAGTE: AktivitaetArt[] = [
+  'wunsch_neu',
+  'wunsch_genehmigt',
+  'wunsch_abgelehnt',
+];
 const NICHT_FUER_BEAUFTRAGTE_SQL = NICHT_FUER_BEAUFTRAGTE.map((a) => `'${a}'`).join(', ');
 
 const AUFBEWAHRUNG_TAGE = 60;
@@ -68,10 +81,19 @@ const MAX_TITEL = 3;
  * Lerninhalte wurden aktualisiert: ein Eintrag je Azubi, ohne handelnde Person und ohne Teams/E-Mail
  * (das wurde so entschieden – Inhalte werden oft nachgebessert). Betreuende sehen den Eintrag nicht.
  */
-export function merkeLernAktualisierung(db: DB, jetzt: Date, art: 'lernen_aktualisiert' | 'anleitungen_aktualisiert', azubiIds: number[], titel: string, anzahl: number): void {
+export function merkeLernAktualisierung(
+  db: DB,
+  jetzt: Date,
+  art: 'lernen_aktualisiert' | 'anleitungen_aktualisiert',
+  azubiIds: number[],
+  titel: string,
+  anzahl: number,
+): void {
   const grenze = new Date(jetzt.getTime() - AUFBEWAHRUNG_TAGE * 86_400_000).toISOString();
   db.prepare('DELETE FROM aktivitaet WHERE zeit < ?').run(grenze);
-  const neu = db.prepare("INSERT INTO aktivitaet (zeit, azubi_id, akteur_id, akteur_name, art, montag, titel, anzahl) VALUES (?, ?, NULL, '', ?, NULL, ?, ?)");
+  const neu = db.prepare(
+    "INSERT INTO aktivitaet (zeit, azubi_id, akteur_id, akteur_name, art, montag, titel, anzahl) VALUES (?, ?, NULL, '', ?, NULL, ?, ?)",
+  );
   for (const id of azubiIds) neu.run(jetzt.toISOString(), id, art, titel.slice(0, 200), anzahl);
 }
 
@@ -81,7 +103,11 @@ export function merkeLernAktualisierung(db: DB, jetzt: Date, art: 'lernen_aktual
  * Teams und E-Mail nennen keinen Inhalt (benachrichtigung.ts).
  */
 export function merkeErinnerung(db: DB, jetzt: Date, benutzerId: number, titel: string): void {
-  const r = db.prepare("INSERT INTO aktivitaet (zeit, azubi_id, akteur_id, akteur_name, art, montag, titel, anzahl) VALUES (?, ?, NULL, '', 'erinnerung_faellig', NULL, ?, 1)").run(jetzt.toISOString(), benutzerId, titel.slice(0, 200));
+  const r = db
+    .prepare(
+      "INSERT INTO aktivitaet (zeit, azubi_id, akteur_id, akteur_name, art, montag, titel, anzahl) VALUES (?, ?, NULL, '', 'erinnerung_faellig', NULL, ?, 1)",
+    )
+    .run(jetzt.toISOString(), benutzerId, titel.slice(0, 200));
   stelleEin(db, jetzt, Number(r.lastInsertRowid), 'erinnerung_faellig', benutzerId, null);
 }
 
@@ -90,7 +116,11 @@ export function merkeErinnerung(db: DB, jetzt: Date, benutzerId: number, titel: 
  * Namen – so bleibt nach dem Löschen des Azubis oder einem Rollenwechsel nichts über ihn in der Glocke.
  */
 export function merkeAufbewahrung(db: DB, jetzt: Date, ausbilderId: number, titel: string): void {
-  const r = db.prepare("INSERT INTO aktivitaet (zeit, azubi_id, akteur_id, akteur_name, art, montag, titel, anzahl) VALUES (?, ?, NULL, '', 'aufbewahrung_faellig', NULL, ?, 1)").run(jetzt.toISOString(), ausbilderId, titel.slice(0, 200));
+  const r = db
+    .prepare(
+      "INSERT INTO aktivitaet (zeit, azubi_id, akteur_id, akteur_name, art, montag, titel, anzahl) VALUES (?, ?, NULL, '', 'aufbewahrung_faellig', NULL, ?, 1)",
+    )
+    .run(jetzt.toISOString(), ausbilderId, titel.slice(0, 200));
   stelleEin(db, jetzt, Number(r.lastInsertRowid), 'aufbewahrung_faellig', ausbilderId, null);
 }
 
@@ -98,10 +128,17 @@ export function merkeAufbewahrung(db: DB, jetzt: Date, ausbilderId: number, tite
  * Duell im Game Vault: persönlicher Eintrag für den Azubi, ohne handelnde Person, ohne Namen und ohne Punkte –
  * und ohne Teams oder E-Mail (ein freiwilliges Spiel soll niemanden außerhalb des Portals erreichen).
  */
-export function merkeDuell(db: DB, jetzt: Date, art: 'duell_neu' | 'duell_ergebnis', azubiId: number): void {
+export function merkeDuell(
+  db: DB,
+  jetzt: Date,
+  art: 'duell_neu' | 'duell_ergebnis',
+  azubiId: number,
+): void {
   const grenze = new Date(jetzt.getTime() - AUFBEWAHRUNG_TAGE * 86_400_000).toISOString();
   db.prepare('DELETE FROM aktivitaet WHERE zeit < ?').run(grenze);
-  db.prepare("INSERT INTO aktivitaet (zeit, azubi_id, akteur_id, akteur_name, art, montag, titel, anzahl) VALUES (?, ?, NULL, '', ?, NULL, '', 1)").run(jetzt.toISOString(), azubiId, art);
+  db.prepare(
+    "INSERT INTO aktivitaet (zeit, azubi_id, akteur_id, akteur_name, art, montag, titel, anzahl) VALUES (?, ?, NULL, '', ?, NULL, '', 1)",
+  ).run(jetzt.toISOString(), azubiId, art);
 }
 
 export function merkeAktivitaet(
@@ -119,17 +156,21 @@ export function merkeAktivitaet(
   if (anzahl < 1) return;
   const grenze = new Date(jetzt.getTime() - AUFBEWAHRUNG_TAGE * 86_400_000).toISOString();
   db.prepare('DELETE FROM aktivitaet WHERE zeit < ?').run(grenze);
-  const r = db.prepare('INSERT INTO aktivitaet (zeit, azubi_id, akteur_id, akteur_name, art, montag, titel, anzahl, sammel_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(
-    jetzt.toISOString(),
-    azubiId,
-    wer.id,
-    wer.anzeigename,
-    art,
-    montag,
-    titel.slice(0, 200),
-    anzahl,
-    sammelId,
-  );
+  const r = db
+    .prepare(
+      'INSERT INTO aktivitaet (zeit, azubi_id, akteur_id, akteur_name, art, montag, titel, anzahl, sammel_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    )
+    .run(
+      jetzt.toISOString(),
+      azubiId,
+      wer.id,
+      wer.anzeigename,
+      art,
+      montag,
+      titel.slice(0, 200),
+      anzahl,
+      sammelId,
+    );
   // wer dafür eine Nachricht per Teams oder E-Mail gewählt hat, bekommt sie etwas später gebündelt
   stelleEin(db, jetzt, Number(r.lastInsertRowid), art, azubiId, wer.id);
 }
@@ -171,8 +212,12 @@ function sichtbar(db: DB, wer: BenutzerZeile, tag: string): Zeile[] {
   const frueher = fruehereAzubis(db, wer, tag).map((a) => a.id);
   // Einträge zu den sichtbaren Azubis – außer den persönlichen; dazu die persönlichen Einträge für einen selbst
   const ohne = wer.rolle === 'beauftragter' ? `, ${NICHT_FUER_BEAUFTRAGTE_SQL}` : '';
-  const zuAzubis = ids.length ? `(a.azubi_id IN (${ids.map(() => '?').join(',')}) AND a.art NOT IN (${PERSOENLICH_SQL}${ohne})) OR ` : '';
-  const zuFrueheren = frueher.length ? `(a.azubi_id IN (${frueher.map(() => '?').join(',')}) AND a.art LIKE 'bericht\\_%' ESCAPE '\\' AND a.montag IS NOT NULL) OR ` : '';
+  const zuAzubis = ids.length
+    ? `(a.azubi_id IN (${ids.map(() => '?').join(',')}) AND a.art NOT IN (${PERSOENLICH_SQL}${ohne})) OR `
+    : '';
+  const zuFrueheren = frueher.length
+    ? `(a.azubi_id IN (${frueher.map(() => '?').join(',')}) AND a.art LIKE 'bericht\\_%' ESCAPE '\\' AND a.montag IS NOT NULL) OR `
+    : '';
   const zeilen = db
     .prepare(
       `SELECT a.*, b.anzeigename AS azubi_name FROM aktivitaet a JOIN benutzer b ON b.id = a.azubi_id
@@ -181,30 +226,63 @@ function sichtbar(db: DB, wer: BenutzerZeile, tag: string): Zeile[] {
     )
     .all(...ids, ...frueher, wer.id, wer.id, MAX_GELESEN) as unknown as Zeile[];
   const nurZeitraum = new Set(frueher);
-  return zeilen.filter((z) => !nurZeitraum.has(z.azubi_id) || PERSOENLICH.includes(z.art) || (z.montag !== null && darfBerichtSehen(db, wer, z.azubi_id, z.montag, tag)));
+  return zeilen.filter(
+    (z) =>
+      !nurZeitraum.has(z.azubi_id) ||
+      PERSOENLICH.includes(z.art) ||
+      (z.montag !== null && darfBerichtSehen(db, wer, z.azubi_id, z.montag, tag)),
+  );
 }
 
 /**
  * Fasst zusammen, was zusammengehört: gleiche Person, gleicher Azubi, gleiche Art, gleicher Tag –
  * neue und schon gesehene Aktivitäten bleiben getrennt.
  */
-export function leseAktivitaeten(db: DB, wer: BenutzerZeile, jetzt: Date): { neu: number; bis: number; gruppen: AktivitaetGruppe[] } {
-  const gesehen = (db.prepare('SELECT aktivitaet_gesehen AS g FROM benutzer WHERE id = ?').get(wer.id) as { g: number }).g;
+export function leseAktivitaeten(
+  db: DB,
+  wer: BenutzerZeile,
+  jetzt: Date,
+): { neu: number; bis: number; gruppen: AktivitaetGruppe[] } {
+  const gesehen = (
+    db.prepare('SELECT aktivitaet_gesehen AS g FROM benutzer WHERE id = ?').get(wer.id) as {
+      g: number;
+    }
+  ).g;
   const zeilen = sichtbar(db, wer, heute(jetzt));
   const gruppen = new Map<string, AktivitaetGruppe & { alleWochen: Set<string> }>();
   for (const z of zeilen) {
     const neu = z.id > gesehen;
-    const schluessel = [z.art, z.azubi_id, z.akteur_id ?? z.akteur_name, heute(new Date(z.zeit)), neu ? 1 : 0].join('|');
+    const schluessel = [
+      z.art,
+      z.azubi_id,
+      z.akteur_id ?? z.akteur_name,
+      heute(new Date(z.zeit)),
+      neu ? 1 : 0,
+    ].join('|');
     let g = gruppen.get(schluessel);
     if (!g) {
-      g = { id: z.id, art: z.art, zeit: z.zeit, azubiId: z.azubi_id, azubiName: z.azubi_name, akteurName: z.akteur_name, anzahl: 0, titel: [], wochen: [], neu, alleWochen: new Set() };
+      g = {
+        id: z.id,
+        art: z.art,
+        zeit: z.zeit,
+        azubiId: z.azubi_id,
+        azubiName: z.azubi_name,
+        akteurName: z.akteur_name,
+        anzahl: 0,
+        titel: [],
+        wochen: [],
+        neu,
+        alleWochen: new Set(),
+      };
       gruppen.set(schluessel, g);
     }
     g.anzahl += z.anzahl;
     if (z.titel && g.titel.length < MAX_TITEL && !g.titel.includes(z.titel)) g.titel.push(z.titel);
     if (z.montag) g.alleWochen.add(z.montag);
   }
-  const liste = [...gruppen.values()].slice(0, MAX_GRUPPEN).map(({ alleWochen, ...g }) => ({ ...g, wochen: [...alleWochen].sort() }));
+  const liste = [...gruppen.values()]
+    .slice(0, MAX_GRUPPEN)
+    .map(({ alleWochen, ...g }) => ({ ...g, wochen: [...alleWochen].sort() }));
   return {
     neu: zeilen.filter((z) => z.id > gesehen).reduce((n, z) => n + z.anzahl, 0),
     bis: zeilen[0]?.id ?? gesehen,
@@ -215,7 +293,12 @@ export function leseAktivitaeten(db: DB, wer: BenutzerZeile, jetzt: Date): { neu
 const FACHROLLEN: Route['wer'] = ['ausbilder', 'beauftragter', 'azubi'];
 
 export const AKTIVITAET_ROUTEN: Route[] = [
-  { m: 'GET', p: '/api/aktivitaeten', wer: FACHROLLEN, h: (c) => ({ status: 200, body: leseAktivitaeten(c.k.db, c.b, c.k.jetzt()) }) },
+  {
+    m: 'GET',
+    p: '/api/aktivitaeten',
+    wer: FACHROLLEN,
+    h: (c) => ({ status: 200, body: leseAktivitaeten(c.k.db, c.b, c.k.jetzt()) }),
+  },
   {
     // „bis“ kommt aus der letzten Abfrage – was danach passiert ist, bleibt neu
     m: 'POST',
@@ -223,9 +306,14 @@ export const AKTIVITAET_ROUTEN: Route[] = [
     wer: FACHROLLEN,
     h: (c) => {
       const bis = koerper(c).bis;
-      if (typeof bis !== 'number' || !Number.isInteger(bis) || bis < 0) throw new Fehler(400, 'Ungültige Angabe');
-      const hoechste = (c.k.db.prepare('SELECT COALESCE(MAX(id), 0) AS m FROM aktivitaet').get() as { m: number }).m;
-      c.k.db.prepare('UPDATE benutzer SET aktivitaet_gesehen = MAX(aktivitaet_gesehen, ?) WHERE id = ?').run(Math.min(bis, hoechste), c.b.id);
+      if (typeof bis !== 'number' || !Number.isInteger(bis) || bis < 0)
+        throw new Fehler(400, 'Ungültige Angabe');
+      const hoechste = (
+        c.k.db.prepare('SELECT COALESCE(MAX(id), 0) AS m FROM aktivitaet').get() as { m: number }
+      ).m;
+      c.k.db
+        .prepare('UPDATE benutzer SET aktivitaet_gesehen = MAX(aktivitaet_gesehen, ?) WHERE id = ?')
+        .run(Math.min(bis, hoechste), c.b.id);
       return { status: 200, body: leseAktivitaeten(c.k.db, c.b, c.k.jetzt()) };
     },
   },

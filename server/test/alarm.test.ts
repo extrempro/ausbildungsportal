@@ -12,8 +12,17 @@ import { protokolliere } from '../protokoll';
 import type { Mail } from '../smtp';
 import { admin, APP, konto, ohneWechsel, ruf, sitzung, umgebung } from './hilfe';
 
-const ENTRA = { ENTRA_TENANT_ID: '11111111-2222-4333-8444-555555555555', ENTRA_CLIENT_ID: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee', ENTRA_CLIENT_SECRET: 'geheim' };
-const ALARM = { ALARM_WEBHOOK_URL: 'https://alarm.firma.test/kanal', ALARM_MAIL: 'it@firma.test, bereitschaft@firma.test', SMTP_HOST: 'mail.firma.test', SMTP_ABSENDER: 'portal@firma.test' };
+const ENTRA = {
+  ENTRA_TENANT_ID: '11111111-2222-4333-8444-555555555555',
+  ENTRA_CLIENT_ID: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+  ENTRA_CLIENT_SECRET: 'geheim',
+};
+const ALARM = {
+  ALARM_WEBHOOK_URL: 'https://alarm.firma.test/kanal',
+  ALARM_MAIL: 'it@firma.test, bereitschaft@firma.test',
+  SMTP_HOST: 'mail.firma.test',
+  SMTP_ABSENDER: 'portal@firma.test',
+};
 
 /** Umgebung, die Teams-Karten und Mails sammelt statt sie zu senden */
 async function mitAlarm(env: Record<string, string> = {}, graph?: () => Promise<void>) {
@@ -38,7 +47,10 @@ async function mitAlarm(env: Record<string, string> = {}, graph?: () => Promise<
 
 test('Alarm: Anmeldung des Super-Admins geht an Teams und an jede Mail-Adresse – ohne Namen und ohne IP', async () => {
   const { u, karten, mails, warte } = await mitAlarm();
-  const r = await ruf(u, 'POST', '/api/auth/lokal', { body: { benutzername: 'chef', passwort: 'Start-Passwort-2026!' }, ip: '10.0.0.77' });
+  const r = await ruf(u, 'POST', '/api/auth/lokal', {
+    body: { benutzername: 'chef', passwort: 'Start-Passwort-2026!' },
+    ip: '10.0.0.77',
+  });
   assert.equal(r.status, 200);
   pruefeProtokoll(u.k);
   await warte();
@@ -58,18 +70,66 @@ test('Alarm: Notfallzugang über die Kommandozeile und erweiterte Rechte lösen 
   const chef = admin(u.db);
   const ausbilder = konto(u.db, 'ausbilder', 'Petra Lang');
   // gewöhnlich: Rolle Beauftragte, Gesamtsicht aus, Stammdaten
-  protokolliere(u.db, u.uhr.jetzt, 'konto', 'konto_angelegt', ausbilder, null, 'Rolle beauftragter');
-  protokolliere(u.db, u.uhr.jetzt, 'konto', 'konto_geaendert', chef, ausbilder, 'Gesamtsicht über alle Azubis ausgeschaltet');
-  protokolliere(u.db, u.uhr.jetzt, 'konto', 'passwort_zurueckgesetzt', chef, ausbilder, 'im Portal');
+  protokolliere(
+    u.db,
+    u.uhr.jetzt,
+    'konto',
+    'konto_angelegt',
+    ausbilder,
+    null,
+    'Rolle beauftragter',
+  );
+  protokolliere(
+    u.db,
+    u.uhr.jetzt,
+    'konto',
+    'konto_geaendert',
+    chef,
+    ausbilder,
+    'Gesamtsicht über alle Azubis ausgeschaltet',
+  );
+  protokolliere(
+    u.db,
+    u.uhr.jetzt,
+    'konto',
+    'passwort_zurueckgesetzt',
+    chef,
+    ausbilder,
+    'im Portal',
+  );
   pruefeProtokoll(u.k);
   await warte();
   assert.equal(karten.length, 0);
   // Notfallzugang wie in scripts/admin-reset.ts
-  protokolliere(u.db, u.uhr.jetzt, 'konto', 'passwort_zurueckgesetzt', null, chef, 'über die Kommandozeile');
+  protokolliere(
+    u.db,
+    u.uhr.jetzt,
+    'konto',
+    'passwort_zurueckgesetzt',
+    null,
+    chef,
+    'über die Kommandozeile',
+  );
   // Rechte: Rolle Ausbilder (Änderung und neues Konto) und Gesamtsicht – selten, deshalb jedes Ereignis einzeln
-  protokolliere(u.db, u.uhr.jetzt, 'konto', 'rolle_geaendert', chef, ausbilder, 'beauftragter → ausbilder');
+  protokolliere(
+    u.db,
+    u.uhr.jetzt,
+    'konto',
+    'rolle_geaendert',
+    chef,
+    ausbilder,
+    'beauftragter → ausbilder',
+  );
   protokolliere(u.db, u.uhr.jetzt, 'konto', 'konto_angelegt', chef, ausbilder, 'Rolle ausbilder');
-  protokolliere(u.db, u.uhr.jetzt, 'konto', 'konto_geaendert', chef, ausbilder, 'Gesamtsicht über alle Azubis eingeschaltet');
+  protokolliere(
+    u.db,
+    u.uhr.jetzt,
+    'konto',
+    'konto_geaendert',
+    chef,
+    ausbilder,
+    'Gesamtsicht über alle Azubis eingeschaltet',
+  );
   pruefeProtokoll(u.k);
   await warte();
   assert.equal(karten.length, 4);
@@ -98,9 +158,23 @@ test('Alarm: was in der Ruhezeit unterdrückt wird, geht danach als Sammelmeldun
 test('Alarm: die gelesene Stelle im Protokoll übersteht einen Neustart', async () => {
   const { u, karten, warte } = await mitAlarm();
   // „Neustart“: neuer Kontext auf derselben Datenbank, dazwischen ein Notfallzugang
-  protokolliere(u.db, u.uhr.jetzt, 'konto', 'passwort_zurueckgesetzt', null, admin(u.db), 'über die Kommandozeile');
+  protokolliere(
+    u.db,
+    u.uhr.jetzt,
+    'konto',
+    'passwort_zurueckgesetzt',
+    null,
+    admin(u.db),
+    'über die Kommandozeile',
+  );
   const { erzeugeKontext } = await import('../start');
-  const k2 = await erzeugeKontext(u.db, u.cfg, { log: () => {}, jetzt: () => u.uhr.jetzt, entra: null, sende: u.k.sende, mail: u.k.mail });
+  const k2 = await erzeugeKontext(u.db, u.cfg, {
+    log: () => {},
+    jetzt: () => u.uhr.jetzt,
+    entra: null,
+    sende: u.k.sende,
+    mail: u.k.mail,
+  });
   pruefeProtokoll(k2);
   await warte();
   assert.equal(karten.length, 1);
@@ -109,22 +183,46 @@ test('Alarm: die gelesene Stelle im Protokoll übersteht einen Neustart', async 
 
 test('Alarm: viele fehlgeschlagene Anmeldungen (Schwelle einstellbar) und eine Sperre des Super-Admins', async () => {
   const { u, karten, warte } = await mitAlarm({ ALARM_FEHLVERSUCHE: '5' });
-  for (let i = 0; i < 4; i++) assert.equal((await ruf(u, 'POST', '/api/auth/lokal', { body: { benutzername: 'niemand', passwort: 'falsch' }, ip: `10.0.1.${i}` })).status, 401);
+  for (let i = 0; i < 4; i++)
+    assert.equal(
+      (
+        await ruf(u, 'POST', '/api/auth/lokal', {
+          body: { benutzername: 'niemand', passwort: 'falsch' },
+          ip: `10.0.1.${i}`,
+        })
+      ).status,
+      401,
+    );
   pruefeProtokoll(u.k);
   await warte();
   assert.equal(karten.length, 0, 'unter der Schwelle');
-  await ruf(u, 'POST', '/api/auth/lokal', { body: { benutzername: 'niemand', passwort: 'falsch' }, ip: '10.0.1.9' });
+  await ruf(u, 'POST', '/api/auth/lokal', {
+    body: { benutzername: 'niemand', passwort: 'falsch' },
+    ip: '10.0.1.9',
+  });
   pruefeProtokoll(u.k);
   await warte();
   assert.equal(karten.length, 1);
   assert.match(karten[0].text, /Viele fehlgeschlagene Anmeldungen – 5 in 15 Minuten/);
   // Sperre: steht im Protokoll und zählt als Alarm derselben Art (in der Ruhezeit nur mitgezählt)
-  for (let i = 0; i < 10; i++) await ruf(u, 'POST', '/api/auth/lokal', { body: { benutzername: 'chef', passwort: 'falsch' }, ip: `10.0.2.${i}` });
-  assert.ok((u.db.prepare("SELECT COUNT(*) AS n FROM protokoll WHERE aktion = 'anmeldung_gesperrt'").get() as { n: number }).n >= 1);
+  for (let i = 0; i < 10; i++)
+    await ruf(u, 'POST', '/api/auth/lokal', {
+      body: { benutzername: 'chef', passwort: 'falsch' },
+      ip: `10.0.2.${i}`,
+    });
+  assert.ok(
+    (
+      u.db
+        .prepare("SELECT COUNT(*) AS n FROM protokoll WHERE aktion = 'anmeldung_gesperrt'")
+        .get() as { n: number }
+    ).n >= 1,
+  );
   pruefeProtokoll(u.k);
   await warte();
   // die Sperre ist eine eigene Art: die Ruhezeit der Fehlversuche verdeckt sie nicht
-  assert.ok(karten.some((x) => /Super-Admin nach Fehlversuchen vorübergehend gesperrt/.test(x.text)));
+  assert.ok(
+    karten.some((x) => /Super-Admin nach Fehlversuchen vorübergehend gesperrt/.test(x.text)),
+  );
   assert.ok((zustand(u.k).ereignisse.get('sperre') ?? 0) >= 1);
 });
 
@@ -133,7 +231,11 @@ test('Alarm: viele abgelehnte Zugriffe eines Kontos (fremde Kennungen durchprobi
   const azubi = konto(u.db, 'azubi', 'Anna Azubi');
   const fremd = konto(u.db, 'azubi', 'Ben Beispiel');
   const c = sitzung(u, azubi);
-  for (let i = 0; i < 9; i++) assert.equal((await ruf(u, 'GET', `/api/azubis/${fremd.id + 100 + i}/profil`, { cookies: c })).status, 404);
+  for (let i = 0; i < 9; i++)
+    assert.equal(
+      (await ruf(u, 'GET', `/api/azubis/${fremd.id + 100 + i}/profil`, { cookies: c })).status,
+      404,
+    );
   await warte();
   assert.equal(karten.length, 0);
   await ruf(u, 'GET', `/api/azubis/${fremd.id}/profil`, { cookies: c });
@@ -142,11 +244,14 @@ test('Alarm: viele abgelehnte Zugriffe eines Kontos (fremde Kennungen durchprobi
   assert.match(karten[0].text, /Viele abgelehnte Zugriffe eines Kontos – 10 in 5 Minuten/);
   assert.doesNotMatch(karten[0].text, /Anna/);
   // wer gemeint ist, steht im Protokoll
-  const eintrag = u.db.prepare("SELECT ziel_id FROM protokoll WHERE aktion = 'alarm_abgelehnt'").get() as { ziel_id: number };
+  const eintrag = u.db
+    .prepare("SELECT ziel_id FROM protokoll WHERE aktion = 'alarm_abgelehnt'")
+    .get() as { ziel_id: number };
   assert.equal(eintrag.ziel_id, azubi.id);
   // ein zweites Konto in der Ruhezeit des ersten: eigener Alarm
   const c2 = sitzung(u, fremd);
-  for (let i = 0; i < 10; i++) await ruf(u, 'GET', `/api/azubis/${azubi.id + 500 + i}/profil`, { cookies: c2 });
+  for (let i = 0; i < 10; i++)
+    await ruf(u, 'GET', `/api/azubis/${azubi.id + 500 + i}/profil`, { cookies: c2 });
   await warte();
   assert.equal(karten.length, 2);
   // ohne Anmeldung zählt nichts (das sind die 401)
@@ -177,7 +282,9 @@ test('Alarm: Microsoft erst nach drei Stunden Störung, einmal; ein Erfolg setzt
 test('Alarm: ohne Kanal und Mail nur im Log; ein Fehler beim Senden stört das Portal nicht', async () => {
   const u = await umgebung();
   assert.equal(alarm(u.k, 'sicherung'), true);
-  assert.ok(u.logs.some((l) => l.startsWith('ALARM [sicherung] Tägliche Sicherung fehlgeschlagen')));
+  assert.ok(
+    u.logs.some((l) => l.startsWith('ALARM [sicherung] Tägliche Sicherung fehlgeschlagen')),
+  );
   const kaputt = await umgebung(ALARM, null, async () => {
     throw new Error('weg');
   });
@@ -189,10 +296,17 @@ test('Alarm: ohne Kanal und Mail nur im Log; ein Fehler beim Senden stört das P
 
 test('Alarm: Einstellungen werden geprüft', () => {
   const basis = { APP_URL: APP };
-  assert.throws(() => loadConfig({ ...basis, ALARM_WEBHOOK_URL: 'http://unsicher.firma.test' }, []), /ALARM_WEBHOOK_URL/);
-  assert.throws(() => loadConfig({ ...basis, ALARM_MAIL: 'it@firma.test, keine-adresse' }, []), /ALARM_MAIL/);
+  assert.throws(
+    () => loadConfig({ ...basis, ALARM_WEBHOOK_URL: 'http://unsicher.firma.test' }, []),
+    /ALARM_WEBHOOK_URL/,
+  );
+  assert.throws(
+    () => loadConfig({ ...basis, ALARM_MAIL: 'it@firma.test, keine-adresse' }, []),
+    /ALARM_MAIL/,
+  );
   assert.throws(() => loadConfig({ ...basis, ALARM_FEHLVERSUCHE: '0' }, []), /ALARM_FEHLVERSUCHE/);
-  for (const w of ['1e3', '0x10', '+5', '5.0']) assert.throws(() => loadConfig({ ...basis, ALARM_ABGELEHNT: w }, []), /ALARM_ABGELEHNT/, w);
+  for (const w of ['1e3', '0x10', '+5', '5.0'])
+    assert.throws(() => loadConfig({ ...basis, ALARM_ABGELEHNT: w }, []), /ALARM_ABGELEHNT/, w);
   assert.throws(() => loadConfig({ ...basis, METRIKEN_TOKEN: 'zu-kurz' }, []), /METRIKEN_TOKEN/);
   const cfg = loadConfig({ ...basis }, []);
   assert.deepEqual(cfg.alarm, { webhook: null, mail: [], fehlversuche: 20, abgelehnt: 30 });
@@ -217,8 +331,23 @@ test('Messwerte: GET /metrics nur mit Token, im Textformat von Prometheus, ohne 
   const m = await start({ METRIKEN_TOKEN: TOKEN });
   try {
     assert.equal((await fetch(`${m.basis}/metrics`)).status, 401);
-    assert.equal((await fetch(`${m.basis}/metrics`, { headers: { authorization: `Bearer ${'b'.repeat(40)}` } })).status, 401);
-    assert.equal((await fetch(`${m.basis}/metrics`, { method: 'POST', headers: { authorization: `Bearer ${TOKEN}` } })).status, 404);
+    assert.equal(
+      (
+        await fetch(`${m.basis}/metrics`, {
+          headers: { authorization: `Bearer ${'b'.repeat(40)}` },
+        })
+      ).status,
+      401,
+    );
+    assert.equal(
+      (
+        await fetch(`${m.basis}/metrics`, {
+          method: 'POST',
+          headers: { authorization: `Bearer ${TOKEN}` },
+        })
+      ).status,
+      404,
+    );
     // ein paar Anfragen und ein Ereignis
     const chef = admin(m.u.db);
     ohneWechsel(m.u.db, chef.id);
@@ -239,7 +368,8 @@ test('Messwerte: GET /metrics nur mit Token, im Textformat von Prometheus, ohne 
     assert.match(text, /^ausbildungsportal_sicherung_alter_sekunden -1$/m);
     assert.doesNotMatch(text, /Anna|chef/);
     // jede Zeile ist Kommentar oder „Name{…} Zahl“
-    for (const z of text.trim().split('\n')) assert.match(z, /^(# (HELP|TYPE) .+|[a-z_]+(\{[a-z]+="[^"\n]*"\})? -?\d+(\.\d+)?)$/, z);
+    for (const z of text.trim().split('\n'))
+      assert.match(z, /^(# (HELP|TYPE) .+|[a-z_]+(\{[a-z]+="[^"\n]*"\})? -?\d+(\.\d+)?)$/, z);
   } finally {
     m.server.close();
   }

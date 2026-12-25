@@ -1,5 +1,19 @@
 import { randomBytes } from 'node:crypto';
-import { accessSync, closeSync, constants, existsSync, fstatSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  accessSync,
+  closeSync,
+  constants,
+  existsSync,
+  fstatSync,
+  lstatSync,
+  mkdirSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { Fehler } from './api-basis';
 import type { Kontext } from './api-basis';
@@ -28,13 +42,18 @@ export function importOrdner(k: Kontext): string {
  * Beim Start: den Austauschordner selbst anlegen – sonst legt ihn Docker für den Dienst „import“ als root an,
  * und weder der Dienst noch die App dürfen dort schreiben. Gehört er schon root, steht im Log, was zu tun ist.
  */
-export function bereiteImportOrdner(dataDir: string, warne: (text: string) => void = console.warn): void {
+export function bereiteImportOrdner(
+  dataDir: string,
+  warne: (text: string) => void = console.warn,
+): void {
   const ordner = join(dataDir, 'import');
   try {
     mkdirSync(ordner, { recursive: true });
     accessSync(ordner, constants.W_OK);
   } catch {
-    warne(`WARNUNG: In ${ordner} darf die App nicht schreiben – PDFs lesen (Dienst „import“) geht so nicht. Auf dem Server im Ordner des Portals: sudo chown -R 1000:1000 data/import`);
+    warne(
+      `WARNUNG: In ${ordner} darf die App nicht schreiben – PDFs lesen (Dienst „import“) geht so nicht. Auf dem Server im Ordner des Portals: sudo chown -R 1000:1000 data/import`,
+    );
   }
 }
 
@@ -85,7 +104,8 @@ export function raeumeAuf(k: Kontext): void {
   for (const name of readdirSync(ordner)) {
     if (!AUFTRAG_ID.test(name)) continue;
     try {
-      if (k.jetzt().getTime() - statSync(join(ordner, name)).mtimeMs > AUFBEWAHRUNG_MS) rmSync(join(ordner, name), { recursive: true, force: true });
+      if (k.jetzt().getTime() - statSync(join(ordner, name)).mtimeMs > AUFBEWAHRUNG_MS)
+        rmSync(join(ordner, name), { recursive: true, force: true });
     } catch {
       // schon weg
     }
@@ -104,7 +124,12 @@ export function eigeneAuftraege(k: Kontext, wer: number, art: ImportArt): Auftra
   if (!existsSync(ordner)) return [];
   return readdirSync(ordner)
     .filter((n) => AUFTRAG_ID.test(n) && istOrdner(join(ordner, n)))
-    .map((id) => ({ id, ordner: join(ordner, id), wer: Number(lies(join(ordner, id, 'wer'))), art: (lies(join(ordner, id, 'art')) ?? '').trim() }))
+    .map((id) => ({
+      id,
+      ordner: join(ordner, id),
+      wer: Number(lies(join(ordner, id, 'wer'))),
+      art: (lies(join(ordner, id, 'art')) ?? '').trim(),
+    }))
     .filter((a) => a.wer === wer && a.art === art)
     .map(({ id, ordner: o, wer: w }) => ({ id, ordner: o, wer: w }));
 }
@@ -124,14 +149,27 @@ export function loescheAuftrag(k: Kontext, wer: number, art: ImportArt, id: unkn
 
 /** Prüft eine hochgeladene PDF – der Dienst muss laufen. */
 export function pruefePdf(k: Kontext, pdf: Buffer, ohneDienst: string): void {
-  if (pdf.length === 0 || pdf.length > MAX_PDF) throw new Fehler(400, 'Die PDF ist leer oder größer als 10 MB');
-  if (!pdf.subarray(0, 5).equals(Buffer.from('%PDF-'))) throw new Fehler(400, 'Das ist keine PDF-Datei');
+  if (pdf.length === 0 || pdf.length > MAX_PDF)
+    throw new Fehler(400, 'Die PDF ist leer oder größer als 10 MB');
+  if (!pdf.subarray(0, 5).equals(Buffer.from('%PDF-')))
+    throw new Fehler(400, 'Das ist keine PDF-Datei');
   if (!dienstBereit(k)) throw new Fehler(409, ohneDienst);
 }
 
 /** Legt einen Auftrag an; `auftrag` kommt zuletzt, erst dann fängt der Dienst an. */
-export function neuerAuftrag(k: Kontext, wer: number, art: ImportArt, eingang: { pdf: Buffer } | { text: string }, extra: Record<string, string> = {}, max = 3): string {
-  if (eigeneAuftraege(k, wer, art).length >= max) throw new Fehler(409, 'Du hast schon mehrere Dateien in Arbeit. Übernimm oder verwirf erst eine.');
+export function neuerAuftrag(
+  k: Kontext,
+  wer: number,
+  art: ImportArt,
+  eingang: { pdf: Buffer } | { text: string },
+  extra: Record<string, string> = {},
+  max = 3,
+): string {
+  if (eigeneAuftraege(k, wer, art).length >= max)
+    throw new Fehler(
+      409,
+      'Du hast schon mehrere Dateien in Arbeit. Übernimm oder verwirf erst eine.',
+    );
   const id = randomBytes(16).toString('hex');
   const d = join(importOrdner(k), id);
   mkdirSync(d, { recursive: true, mode: 0o700 });
@@ -147,15 +185,27 @@ export function neuerAuftrag(k: Kontext, wer: number, art: ImportArt, eingang: {
 export type Quelle = 'pdf' | 'texterkennung' | 'text';
 
 /** Was der Dienst gemeldet hat: läuft noch, Fehler oder fertig (mit Quelle und ob das Sprachmodell etwas geliefert hat). */
-export function standDes(k: Kontext, a: Auftrag):
+export function standDes(
+  k: Kontext,
+  a: Auftrag,
+):
   | { status: 'laeuft'; fortschritt: number; dienst: boolean }
   | { status: 'fehler'; fehler: string }
   | { status: 'fertig'; quelle: Quelle; modell: unknown; text: string } {
   const fehler = lies(join(a.ordner, 'fehler'));
   if (fehler) return { status: 'fehler', fehler: fehler.trim().slice(0, 200) };
   const fertig = lies(join(a.ordner, 'fertig'));
-  if (!fertig) return { status: 'laeuft', fortschritt: Number(lies(join(a.ordner, 'fortschritt'))) || 0, dienst: dienstBereit(k) };
-  const quelle: Quelle = /quelle=texterkennung/.test(fertig) ? 'texterkennung' : /quelle=pdf/.test(fertig) ? 'pdf' : 'text';
+  if (!fertig)
+    return {
+      status: 'laeuft',
+      fortschritt: Number(lies(join(a.ordner, 'fortschritt'))) || 0,
+      dienst: dienstBereit(k),
+    };
+  const quelle: Quelle = /quelle=texterkennung/.test(fertig)
+    ? 'texterkennung'
+    : /quelle=pdf/.test(fertig)
+      ? 'pdf'
+      : 'text';
   let modell: unknown = null;
   if (/modell=ja/.test(fertig)) {
     try {
@@ -189,6 +239,12 @@ export function stehtImText(text: string, datum: string): boolean {
   // Kalenderwoche des Montags dieser Woche
   const montag = new Date(`${montagVon(datum)}T00:00:00Z`);
   const donnerstag = new Date(montag.getTime() + 3 * 86_400_000);
-  const kw = Math.floor((donnerstag.getTime() - Date.UTC(donnerstag.getUTCFullYear(), 0, 1)) / 86_400_000 / 7) + 1;
-  return new RegExp(`KW\\s*(\\d{1,2}\\s*(-|–|—|bis)\\s*)?0?${kw}(\\D|$)`, 'i').test(text) || new RegExp(`(KW|Kalenderwoche)\\s*0?${kw}(\\D|$)`, 'i').test(text);
+  const kw =
+    Math.floor(
+      (donnerstag.getTime() - Date.UTC(donnerstag.getUTCFullYear(), 0, 1)) / 86_400_000 / 7,
+    ) + 1;
+  return (
+    new RegExp(`KW\\s*(\\d{1,2}\\s*(-|–|—|bis)\\s*)?0?${kw}(\\D|$)`, 'i').test(text) ||
+    new RegExp(`(KW|Kalenderwoche)\\s*0?${kw}(\\D|$)`, 'i').test(text)
+  );
 }

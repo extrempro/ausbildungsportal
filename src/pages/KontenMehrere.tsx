@@ -61,7 +61,17 @@ export function liesZeilen(text: string): Zeile[] {
 
 const schluessel = (z: Zeile, i: number) => `${i}|${z.name}|${z.adresse}`;
 
-export function MehrereKonten({ ich, rollen, suche, onAngelegt }: { ich: Konto; rollen: Rolle[]; suche: boolean; onAngelegt: () => void }) {
+export function MehrereKonten({
+  ich,
+  rollen,
+  suche,
+  onAngelegt,
+}: {
+  ich: Konto;
+  rollen: Rolle[];
+  suche: boolean;
+  onAngelegt: () => void;
+}) {
   const waehlbar = rollen.filter((r) => r !== 'admin');
   const mitAbteilung = ich.rolle === 'ausbilder';
   const [text, setText] = useState('');
@@ -75,7 +85,10 @@ export function MehrereKonten({ ich, rollen, suche, onAngelegt }: { ich: Konto; 
   const [pruefung, setPruefung] = useState<Pruefung[] | null>(null);
   const [fehler, setFehler] = useState('');
   const [laeuft, setLaeuft] = useState(false);
-  const [ergebnis, setErgebnis] = useState<{ angelegt: { konto: Konto; rolle: Rolle; abteilung: string }[]; uebersprungen: { name: string; grund: string }[] } | null>(null);
+  const [ergebnis, setErgebnis] = useState<{
+    angelegt: { konto: Konto; rolle: Rolle; abteilung: string }[];
+    uebersprungen: { name: string; grund: string }[];
+  } | null>(null);
   const [gesendet, setGesendet] = useState(false);
   useUngespeichert(text.trim() !== '');
 
@@ -98,7 +111,16 @@ export function MehrereKonten({ ich, rollen, suche, onAngelegt }: { ich: Konto; 
     const konto = z.adresse || w.konto || (gefunden?.length === 1 ? gefunden[0].anmeldename : '');
     // kommt das Konto aus der Suche, gilt der Name aus Microsoft – so, wie er auch bei jeder Anmeldung übernommen wird
     const ausEntra = gefunden?.find((t) => t.anmeldename === konto)?.anzeigename ?? '';
-    return { ...z, i, w, rolle: r, abteilung: abt, konto, gefunden, anzeigename: ausEntra || z.name };
+    return {
+      ...z,
+      i,
+      w,
+      rolle: r,
+      abteilung: abt,
+      konto,
+      gefunden,
+      anzeigename: ausEntra || z.name,
+    };
   });
 
   // Suche in Microsoft für Namen ohne Adresse – kurz nach dem Tippen, jeder Name nur einmal
@@ -106,22 +128,41 @@ export function MehrereKonten({ ich, rollen, suche, onAngelegt }: { ich: Konto; 
   const ergebnisRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!suche || zuViele) return;
-    const offen = [...new Set(zeilen.filter((z) => !z.adresse && z.name.length >= 2 && !gesucht.current.has(z.name)).map((z) => z.name))];
+    const offen = [
+      ...new Set(
+        zeilen
+          .filter((z) => !z.adresse && z.name.length >= 2 && !gesucht.current.has(z.name))
+          .map((z) => z.name),
+      ),
+    ];
     if (offen.length === 0) return;
     const t = window.setTimeout(() => {
       for (const n of offen) gesucht.current.add(n);
       setSuchFehler('');
       api<{ ergebnisse: { treffer: Treffer[] }[] }>('POST', '/api/konten/suche', { namen: offen })
-        .then((r) => setTreffer((alt) => ({ ...alt, ...Object.fromEntries(offen.map((n, i) => [n, r.ergebnisse[i]?.treffer ?? []])) })))
+        .then((r) =>
+          setTreffer((alt) => ({
+            ...alt,
+            ...Object.fromEntries(offen.map((n, i) => [n, r.ergebnisse[i]?.treffer ?? []])),
+          })),
+        )
         .catch((e: unknown) => {
           for (const n of offen) gesucht.current.delete(n);
-          setSuchFehler(e instanceof Error ? e.message : 'Die Suche in Microsoft hat nicht geklappt.');
+          setSuchFehler(
+            e instanceof Error ? e.message : 'Die Suche in Microsoft hat nicht geklappt.',
+          );
         });
     }, 500);
     return () => window.clearTimeout(t);
   }, [zeilen, suche, zuViele]);
 
-  const anfrage = wirksam.map((z) => ({ anzeigename: z.anzeigename, anmeldename: z.konto, rolle: z.rolle, abteilung: z.abteilung ? Number(z.abteilung) : null, als }));
+  const anfrage = wirksam.map((z) => ({
+    anzeigename: z.anzeigename,
+    anmeldename: z.konto,
+    rolle: z.rolle,
+    abteilung: z.abteilung ? Number(z.abteilung) : null,
+    als,
+  }));
   const anfrageText = JSON.stringify(anfrage);
 
   // Prüfen auf dem Server, sobald sich etwas ändert – speichert nichts
@@ -144,34 +185,84 @@ export function MehrereKonten({ ich, rollen, suche, onAngelegt }: { ich: Konto; 
   }, [anfrageText, zuViele]);
 
   /** Stand je Zeile für die Vorschau – Entscheidungen der Suche gehen vor der Prüfung */
-  const stand = wirksam.map((z, i): { art: 'neu' | 'warten' | 'waehlen' | 'fehlt' | 'weg' | 'fehler'; text: string; zusatz?: string } => {
-    if (!z.konto && suche && !z.adresse) {
-      if (!z.gefunden) return { art: 'warten', text: suchFehler ? 'nicht gesucht' : 'wird gesucht …', zusatz: suchFehler ? 'Adresse eintragen' : undefined };
-      if (z.gefunden.length > 1) return { art: 'waehlen', text: `${z.gefunden.length} Treffer`, zusatz: 'bitte wählen' };
-      return { art: 'fehlt', text: 'nicht gefunden', zusatz: 'Adresse eintragen' };
-    }
-    if (!z.konto) return { art: 'fehlt', text: 'Anmeldename fehlt', zusatz: 'oben ergänzen' };
-    const p = pruefung?.[i];
-    if (!p) return { art: 'warten', text: 'wird geprüft …' };
-    if (p.status === 'neu') return { art: 'neu', text: z.gefunden ? 'gefunden' : 'neu', zusatz: z.adresse && suche ? 'deine Adresse, nicht gesucht' : undefined };
-    if (p.status === 'vorhanden') return { art: 'weg', text: 'gibt es schon', zusatz: 'wird übersprungen' };
-    if (p.status === 'doppelt') return { art: 'weg', text: 'doppelt', zusatz: p.grund };
-    return { art: 'fehler', text: 'nicht möglich', zusatz: p.grund };
-  });
-  const anzahl = { neu: stand.filter((s) => s.art === 'neu').length, dich: stand.filter((s) => s.art === 'waehlen' || s.art === 'fehlt').length };
+  const stand = wirksam.map(
+    (
+      z,
+      i,
+    ): {
+      art: 'neu' | 'warten' | 'waehlen' | 'fehlt' | 'weg' | 'fehler';
+      text: string;
+      zusatz?: string;
+    } => {
+      if (!z.konto && suche && !z.adresse) {
+        if (!z.gefunden)
+          return {
+            art: 'warten',
+            text: suchFehler ? 'nicht gesucht' : 'wird gesucht …',
+            zusatz: suchFehler ? 'Adresse eintragen' : undefined,
+          };
+        if (z.gefunden.length > 1)
+          return { art: 'waehlen', text: `${z.gefunden.length} Treffer`, zusatz: 'bitte wählen' };
+        return { art: 'fehlt', text: 'nicht gefunden', zusatz: 'Adresse eintragen' };
+      }
+      if (!z.konto) return { art: 'fehlt', text: 'Anmeldename fehlt', zusatz: 'oben ergänzen' };
+      const p = pruefung?.[i];
+      if (!p) return { art: 'warten', text: 'wird geprüft …' };
+      if (p.status === 'neu')
+        return {
+          art: 'neu',
+          text: z.gefunden ? 'gefunden' : 'neu',
+          zusatz: z.adresse && suche ? 'deine Adresse, nicht gesucht' : undefined,
+        };
+      if (p.status === 'vorhanden')
+        return { art: 'weg', text: 'gibt es schon', zusatz: 'wird übersprungen' };
+      if (p.status === 'doppelt') return { art: 'weg', text: 'doppelt', zusatz: p.grund };
+      return { art: 'fehler', text: 'nicht möglich', zusatz: p.grund };
+    },
+  );
+  const anzahl = {
+    neu: stand.filter((s) => s.art === 'neu').length,
+    dich: stand.filter((s) => s.art === 'waehlen' || s.art === 'fehlt').length,
+  };
   const weg = stand.length - anzahl.neu - anzahl.dich;
   const gesperrt = abteilungen.filter((a) => a.personenFest);
 
-  const setze = (z: (typeof wirksam)[number], w: Wahl) => setWahl((alt) => ({ ...alt, [schluessel(z, z.i)]: { ...alt[schluessel(z, z.i)], ...w } }));
+  const setze = (z: (typeof wirksam)[number], w: Wahl) =>
+    setWahl((alt) => ({ ...alt, [schluessel(z, z.i)]: { ...alt[schluessel(z, z.i)], ...w } }));
   const abteilungName = (id: string) => abteilungen.find((a) => String(a.id) === id)?.name ?? '';
 
   const anlegen = async () => {
     setLaeuft(true);
     setFehler('');
     try {
-      const r = await api<{ zeilen: Pruefung[]; angelegt: number }>('POST', '/api/konten/mehrere', { zeilen: anfrage });
-      const angelegt = r.zeilen.flatMap((p, i) => (p.status === 'angelegt' && p.konto ? [{ konto: p.konto, rolle: wirksam[i].rolle, abteilung: abteilungName(wirksam[i].abteilung) }] : []));
-      const uebersprungen = r.zeilen.flatMap((p, i) => (p.status === 'angelegt' ? [] : [{ name: wirksam[i].anzeigename || wirksam[i].konto || `Zeile ${i + 1}`, grund: !wirksam[i].konto ? 'kein Anmeldename' : p.status === 'vorhanden' ? 'gibt es schon' : (p.grund ?? 'Fehler') }]));
+      const r = await api<{ zeilen: Pruefung[]; angelegt: number }>('POST', '/api/konten/mehrere', {
+        zeilen: anfrage,
+      });
+      const angelegt = r.zeilen.flatMap((p, i) =>
+        p.status === 'angelegt' && p.konto
+          ? [
+              {
+                konto: p.konto,
+                rolle: wirksam[i].rolle,
+                abteilung: abteilungName(wirksam[i].abteilung),
+              },
+            ]
+          : [],
+      );
+      const uebersprungen = r.zeilen.flatMap((p, i) =>
+        p.status === 'angelegt'
+          ? []
+          : [
+              {
+                name: wirksam[i].anzeigename || wirksam[i].konto || `Zeile ${i + 1}`,
+                grund: !wirksam[i].konto
+                  ? 'kein Anmeldename'
+                  : p.status === 'vorhanden'
+                    ? 'gibt es schon'
+                    : (p.grund ?? 'Fehler'),
+              },
+            ],
+      );
       setErgebnis({ angelegt, uebersprungen });
       // nur die übersprungenen Zeilen bleiben zum Korrigieren stehen
       const roh = text.split(/\r?\n/).filter((z) => z.trim());
@@ -191,10 +282,20 @@ export function MehrereKonten({ ich, rollen, suche, onAngelegt }: { ich: Konto; 
   return (
     <div className="mehrere-konten">
       {ergebnis && (
-        <div ref={ergebnisRef} tabIndex={-1} className={`hinweis${ergebnis.angelegt.length > 0 ? ' gut' : ''}`} role="status">
+        <div
+          ref={ergebnisRef}
+          tabIndex={-1}
+          className={`hinweis${ergebnis.angelegt.length > 0 ? ' gut' : ''}`}
+          role="status"
+        >
           <p>
-            <strong>{ergebnis.angelegt.length === 1 ? '1 Konto angelegt.' : `${ergebnis.angelegt.length} Konten angelegt.`}</strong>{' '}
-            {ergebnis.angelegt.length > 0 && 'Es wurde keine E-Mail verschickt – gib den Personen Bescheid, dass sie sich mit ihrem Microsoft-Konto anmelden können.'}
+            <strong>
+              {ergebnis.angelegt.length === 1
+                ? '1 Konto angelegt.'
+                : `${ergebnis.angelegt.length} Konten angelegt.`}
+            </strong>{' '}
+            {ergebnis.angelegt.length > 0 &&
+              'Es wurde keine E-Mail verschickt – gib den Personen Bescheid, dass sie sich mit ihrem Microsoft-Konto anmelden können.'}
           </p>
           {ergebnis.angelegt.length > 0 && (
             <ul>
@@ -216,7 +317,10 @@ export function MehrereKonten({ ich, rollen, suche, onAngelegt }: { ich: Konto; 
                   </li>
                 ))}
               </ul>
-              <p className="leise klein">Die übersprungenen Zeilen stehen noch im Eingabefeld, damit du sie korrigieren kannst.</p>
+              <p className="leise klein">
+                Die übersprungenen Zeilen stehen noch im Eingabefeld, damit du sie korrigieren
+                kannst.
+              </p>
             </details>
           )}
         </div>
@@ -240,7 +344,8 @@ export function MehrereKonten({ ich, rollen, suche, onAngelegt }: { ich: Konto; 
           {mitAbteilung && (
             <>
               <label>
-                Abteilung <span className="leise klein">freiwillig, nur Ausbildungsbeauftragte</span>
+                Abteilung{' '}
+                <span className="leise klein">freiwillig, nur Ausbildungsbeauftragte</span>
                 <select value={abteilung} onChange={(e) => setAbteilung(e.target.value)}>
                   <option value="">keine</option>
                   {abteilungen.map((a) => (
@@ -253,7 +358,11 @@ export function MehrereKonten({ ich, rollen, suche, onAngelegt }: { ich: Konto; 
               </label>
               <label>
                 Eintragen als <span className="leise klein">in der Abteilung</span>
-                <select value={als} onChange={(e) => setAls(e.target.value as typeof als)} disabled={!abteilung && !wirksam.some((z) => z.abteilung)}>
+                <select
+                  value={als}
+                  onChange={(e) => setAls(e.target.value as typeof als)}
+                  disabled={!abteilung && !wirksam.some((z) => z.abteilung)}
+                >
                   <option value="beauftragt">Beauftragte</option>
                   <option value="stellvertretung">Stellvertretung</option>
                 </select>
@@ -263,19 +372,26 @@ export function MehrereKonten({ ich, rollen, suche, onAngelegt }: { ich: Konto; 
         </div>
         {gesperrt.length > 0 && (
           <p className="leise klein">
-            <strong>Gesperrt: {gesperrt.map((a) => a.name).join(', ')}.</strong> Dort haben Azubis Einsätze, für die du nicht zuständig bist. Die Personen dort ändert, wer alle diese Azubis verwaltet.
+            <strong>Gesperrt: {gesperrt.map((a) => a.name).join(', ')}.</strong> Dort haben Azubis
+            Einsätze, für die du nicht zuständig bist. Die Personen dort ändert, wer alle diese
+            Azubis verwaltet.
           </p>
         )}
       </fieldset>
 
       {!suche && (
         <p className="hinweis" role="note">
-          <strong>Die Suche in Microsoft ist nicht eingerichtet.</strong> Gib deshalb zu jedem Namen den Microsoft-Anmeldenamen mit an. Nur den Namen eingeben geht, sobald der Betreiber die Suche einschaltet. <HandbuchLink kapitel="mehrere-konten">Mehrere Konten anlegen</HandbuchLink>
+          <strong>Die Suche in Microsoft ist nicht eingerichtet.</strong> Gib deshalb zu jedem Namen
+          den Microsoft-Anmeldenamen mit an. Nur den Namen eingeben geht, sobald der Betreiber die
+          Suche einschaltet.{' '}
+          <HandbuchLink kapitel="mehrere-konten">Mehrere Konten anlegen</HandbuchLink>
         </p>
       )}
 
       <label className="mehrere-text">
-        {suche ? 'Personen – eine je Zeile: der Name genügt' : 'Personen – eine je Zeile: Name und Microsoft-Anmeldename'}
+        {suche
+          ? 'Personen – eine je Zeile: der Name genügt'
+          : 'Personen – eine je Zeile: Name und Microsoft-Anmeldename'}
         <textarea
           rows={6}
           value={text}
@@ -283,18 +399,25 @@ export function MehrereKonten({ ich, rollen, suche, onAngelegt }: { ich: Konto; 
             setText(e.target.value);
             setErgebnis(null);
           }}
-          placeholder={suche ? 'Anna Azubi\nBen Beispiel' : 'Anna Azubi; anna.azubi@firma.de\nBen Beispiel; ben.beispiel@firma.de'}
+          placeholder={
+            suche
+              ? 'Anna Azubi\nBen Beispiel'
+              : 'Anna Azubi; anna.azubi@firma.de\nBen Beispiel; ben.beispiel@firma.de'
+          }
           spellCheck={false}
           autoCapitalize="none"
         />
       </label>
       <p className="leise klein">
-        {suche ? 'Das Portal sucht jeden Namen in Microsoft Entra. Steht eine Adresse dabei, wird nicht gesucht. ' : 'Trennen mit Semikolon, Komma oder Tabulator – Spalten aus Excel lassen sich direkt einfügen. '}
+        {suche
+          ? 'Das Portal sucht jeden Namen in Microsoft Entra. Steht eine Adresse dabei, wird nicht gesucht. '
+          : 'Trennen mit Semikolon, Komma oder Tabulator – Spalten aus Excel lassen sich direkt einfügen. '}
         Höchstens {HOECHST} Personen auf einmal. Es wird keine E-Mail verschickt.
       </p>
       {zuViele && (
         <p className="hinweis fehler" role="alert">
-          Das sind {zeilen.length} Personen – höchstens {HOECHST} gehen auf einmal. Teile die Liste auf.
+          Das sind {zeilen.length} Personen – höchstens {HOECHST} gehen auf einmal. Teile die Liste
+          auf.
         </p>
       )}
       {suchFehler && (
@@ -313,12 +436,16 @@ export function MehrereKonten({ ich, rollen, suche, onAngelegt }: { ich: Konto; 
           <div className="mehrere-kopf">
             <h3>Vorschau</h3>
             <p className="klein" aria-live="polite">
-              <strong>{anzahl.neu === 1 ? '1 wird angelegt' : `${anzahl.neu} werden angelegt`}</strong>
+              <strong>
+                {anzahl.neu === 1 ? '1 wird angelegt' : `${anzahl.neu} werden angelegt`}
+              </strong>
               {weg > 0 && ` · ${weg} ${weg === 1 ? 'wird' : 'werden'} übersprungen`}
               {anzahl.dich > 0 && (
                 <>
                   {' · '}
-                  <strong className="warn-text">{anzahl.dich === 1 ? '1 braucht dich' : `${anzahl.dich} brauchen dich`}</strong>
+                  <strong className="warn-text">
+                    {anzahl.dich === 1 ? '1 braucht dich' : `${anzahl.dich} brauchen dich`}
+                  </strong>
                 </>
               )}
             </p>
@@ -340,19 +467,30 @@ export function MehrereKonten({ ich, rollen, suche, onAngelegt }: { ich: Konto; 
                   const s = stand[i];
                   const aus = s.art === 'weg';
                   return (
-                    <tr key={schluessel(z, i)} className={s.art === 'waehlen' || s.art === 'fehlt' ? 'braucht-dich' : undefined}>
+                    <tr
+                      key={schluessel(z, i)}
+                      className={
+                        s.art === 'waehlen' || s.art === 'fehlt' ? 'braucht-dich' : undefined
+                      }
+                    >
                       <td data-label="Zeile" className="leise nur-breit">
                         {i + 1}
                       </td>
                       <td className="kopf mehrere-name">
                         <strong>{z.anzeigename || '(ohne Name)'}</strong>
-                        {z.anzeigename !== z.name && z.name && <span className="leise klein"> (eingegeben: {z.name})</span>}
+                        {z.anzeigename !== z.name && z.name && (
+                          <span className="leise klein"> (eingegeben: {z.name})</span>
+                        )}
                       </td>
                       <td data-label="Microsoft-Konto">
                         {z.adresse ? (
                           z.adresse.toLowerCase()
                         ) : z.gefunden && z.gefunden.length > 1 ? (
-                          <select aria-label={`Microsoft-Konto von ${z.name}`} value={z.w.konto ?? ''} onChange={(e) => setze(z, { konto: e.target.value })}>
+                          <select
+                            aria-label={`Microsoft-Konto von ${z.name}`}
+                            value={z.w.konto ?? ''}
+                            onChange={(e) => setze(z, { konto: e.target.value })}
+                          >
                             <option value="" disabled>
                               Bitte wählen …
                             </option>
@@ -368,11 +506,24 @@ export function MehrereKonten({ ich, rollen, suche, onAngelegt }: { ich: Konto; 
                         ) : suche && !z.gefunden && !suchFehler ? (
                           <span className="leise">…</span>
                         ) : (
-                          <input type="email" aria-label={`Microsoft-Anmeldename von ${z.name}`} placeholder="Adresse eintragen" value={z.w.konto ?? ''} onChange={(e) => setze(z, { konto: e.target.value.trim() })} autoCapitalize="none" />
+                          <input
+                            type="email"
+                            aria-label={`Microsoft-Anmeldename von ${z.name}`}
+                            placeholder="Adresse eintragen"
+                            value={z.w.konto ?? ''}
+                            onChange={(e) => setze(z, { konto: e.target.value.trim() })}
+                            autoCapitalize="none"
+                          />
                         )}
                       </td>
                       <td data-label="Rolle">
-                        <select className="mehrere-rolle" aria-label={`Rolle von ${z.name}`} value={z.rolle} disabled={aus} onChange={(e) => setze(z, { rolle: e.target.value as Rolle })}>
+                        <select
+                          className="mehrere-rolle"
+                          aria-label={`Rolle von ${z.name}`}
+                          value={z.rolle}
+                          disabled={aus}
+                          onChange={(e) => setze(z, { rolle: e.target.value as Rolle })}
+                        >
                           {waehlbar.map((r) => (
                             <option key={r} value={r}>
                               {ROLLE_TEXT[r]}
@@ -383,7 +534,12 @@ export function MehrereKonten({ ich, rollen, suche, onAngelegt }: { ich: Konto; 
                       {mitAbteilung && (
                         <td data-label="Abteilung">
                           {z.rolle === 'beauftragter' ? (
-                            <select aria-label={`Abteilung von ${z.name}`} value={z.abteilung} disabled={aus} onChange={(e) => setze(z, { abteilung: e.target.value })}>
+                            <select
+                              aria-label={`Abteilung von ${z.name}`}
+                              value={z.abteilung}
+                              disabled={aus}
+                              onChange={(e) => setze(z, { abteilung: e.target.value })}
+                            >
                               <option value="">keine</option>
                               {abteilungen.map((a) => (
                                 <option key={a.id} value={a.id} disabled={a.personenFest}>
@@ -399,7 +555,11 @@ export function MehrereKonten({ ich, rollen, suche, onAngelegt }: { ich: Konto; 
                       )}
                       <td data-label="Stand">
                         <span>
-                          <span className={`pille ${s.art === 'neu' ? 'gruen' : s.art === 'weg' ? 'gelb' : s.art === 'fehler' || s.art === 'fehlt' ? 'rot' : s.art === 'waehlen' ? 'gelb' : 'grau'}`}>{s.text}</span>
+                          <span
+                            className={`pille ${s.art === 'neu' ? 'gruen' : s.art === 'weg' ? 'gelb' : s.art === 'fehler' || s.art === 'fehlt' ? 'rot' : s.art === 'waehlen' ? 'gelb' : 'grau'}`}
+                          >
+                            {s.text}
+                          </span>
                           {s.zusatz && <span className="leise klein"> {s.zusatz}</span>}
                         </span>
                       </td>
@@ -410,8 +570,17 @@ export function MehrereKonten({ ich, rollen, suche, onAngelegt }: { ich: Konto; 
             </table>
           </div>
           <div className="aktionen links">
-            <button type="button" className="knopf" disabled={laeuft || gesendet || anzahl.neu === 0} onClick={() => void anlegen()}>
-              {laeuft ? 'Wird angelegt …' : anzahl.neu === 1 ? '1 Konto anlegen' : `${anzahl.neu} Konten anlegen`}
+            <button
+              type="button"
+              className="knopf"
+              disabled={laeuft || gesendet || anzahl.neu === 0}
+              onClick={() => void anlegen()}
+            >
+              {laeuft
+                ? 'Wird angelegt …'
+                : anzahl.neu === 1
+                  ? '1 Konto anlegen'
+                  : `${anzahl.neu} Konten anlegen`}
             </button>
             <button
               type="button"
@@ -426,8 +595,10 @@ export function MehrereKonten({ ich, rollen, suche, onAngelegt }: { ich: Konto; 
             </button>
           </div>
           <p className="leise klein">
-            Zeilen, die übersprungen werden oder bei denen du noch nicht gewählt hast, werden nicht angelegt und bleiben stehen.
-            {mitAbteilung && ' Konto und Abteilung werden zusammen gespeichert.'} {ich.rolle === 'ausbilder' && 'Für neue Azubis bist du gleich zuständig.'}
+            Zeilen, die übersprungen werden oder bei denen du noch nicht gewählt hast, werden nicht
+            angelegt und bleiben stehen.
+            {mitAbteilung && ' Konto und Abteilung werden zusammen gespeichert.'}{' '}
+            {ich.rolle === 'ausbilder' && 'Für neue Azubis bist du gleich zuständig.'}
           </p>
         </>
       )}

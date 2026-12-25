@@ -33,9 +33,30 @@ interface Daten {
 }
 
 const TYPEN: Typ[] = ['begriff', 'befehl', 'tabelle', 'merksatz', 'frage', 'zusatz'];
-const TYP_TEXT: Record<Typ, string> = { begriff: 'Begriff', befehl: 'Befehl', tabelle: 'Tabelle', merksatz: 'Merksatz', frage: 'Prüfungsfrage', zusatz: 'Zusatzwissen' };
-const TYP_MEHRZAHL: Record<Typ, string> = { begriff: 'Begriffe', befehl: 'Befehle', tabelle: 'Tabellen', merksatz: 'Merksätze', frage: 'Prüfungsfragen', zusatz: 'Zusatzwissen' };
-const TYP_FARBE: Record<Typ, string> = { begriff: 'blau', befehl: 'grau', tabelle: 'grau', merksatz: 'gelb', frage: 'gruen', zusatz: 'violett' };
+const TYP_TEXT: Record<Typ, string> = {
+  begriff: 'Begriff',
+  befehl: 'Befehl',
+  tabelle: 'Tabelle',
+  merksatz: 'Merksatz',
+  frage: 'Prüfungsfrage',
+  zusatz: 'Zusatzwissen',
+};
+const TYP_MEHRZAHL: Record<Typ, string> = {
+  begriff: 'Begriffe',
+  befehl: 'Befehle',
+  tabelle: 'Tabellen',
+  merksatz: 'Merksätze',
+  frage: 'Prüfungsfragen',
+  zusatz: 'Zusatzwissen',
+};
+const TYP_FARBE: Record<Typ, string> = {
+  begriff: 'blau',
+  befehl: 'grau',
+  tabelle: 'grau',
+  merksatz: 'gelb',
+  frage: 'gruen',
+  zusatz: 'violett',
+};
 
 /** Kleinbuchstaben, Umlaute vereinheitlicht, Auszeichnung entfernt – damit „Schluessel“ auch „Schlüssel“ findet. */
 function normalisiere(s: string): string {
@@ -62,9 +83,15 @@ function buchstabeVon(titel: string): string {
 
 /** Hebt die Suchwörter im Text hervor. Ohne Suche bleibt die Auszeichnung der Inhalte (Code, fett) erhalten. */
 function Treffer({ text, suche }: { text: string; suche: string }) {
-  const woerter = suche.trim().split(/\s+/).filter((w) => w.length > 1);
+  const woerter = suche
+    .trim()
+    .split(/\s+/)
+    .filter((w) => w.length > 1);
   if (!woerter.length) return <Inline text={text} />;
-  const re = new RegExp(`(${woerter.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi');
+  const re = new RegExp(
+    `(${woerter.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`,
+    'gi',
+  );
   const teile: ReactNode[] = text
     .replace(/[`*]/g, '')
     .split(re)
@@ -92,20 +119,37 @@ export function LernKompendium() {
     if (!daten) return [];
     const feldTitel = new Map(daten.themenfelder.map((f) => [f.id, f.titel]));
     return daten.eintraege.map((e, i) => {
-      const mehr = e.tabelle ? [...e.tabelle.kopf, ...e.tabelle.zeilen.flat()].join(' ') : (e.volltext ?? (e.loesung ?? []).join(' '));
+      const mehr = e.tabelle
+        ? [...e.tabelle.kopf, ...e.tabelle.zeilen.flat()].join(' ')
+        : (e.volltext ?? (e.loesung ?? []).join(' '));
       const ft = feldTitel.get(e.feld) ?? '';
-      return { ...e, nr: i, feldTitel: ft, buchstabe: buchstabeVon(e.titel), such: normalisiere(`${e.titel} ${e.text} ${mehr} ${e.subTitel} ${ft}`) };
+      return {
+        ...e,
+        nr: i,
+        feldTitel: ft,
+        buchstabe: buchstabeVon(e.titel),
+        such: normalisiere(`${e.titel} ${e.text} ${mehr} ${e.subTitel} ${ft}`),
+      };
     });
   }, [daten]);
 
   // alle Suchwörter müssen vorkommen
   const woerter = useMemo(() => normalisiere(suche).split(/\s+/).filter(Boolean), [suche]);
-  const ohneTyp = useMemo(() => alle.filter((e) => (!feld || e.feld === feld) && woerter.every((w) => e.such.includes(w))), [alle, feld, woerter]);
-  const gefiltert = useMemo(() => (typ ? ohneTyp.filter((e) => e.typ === typ) : ohneTyp), [ohneTyp, typ]);
+  const ohneTyp = useMemo(
+    () =>
+      alle.filter((e) => (!feld || e.feld === feld) && woerter.every((w) => e.such.includes(w))),
+    [alle, feld, woerter],
+  );
+  const gefiltert = useMemo(
+    () => (typ ? ohneTyp.filter((e) => e.typ === typ) : ohneTyp),
+    [ohneTyp, typ],
+  );
   const gruppen = useMemo(() => {
     const m = new Map<string, typeof gefiltert>();
     for (const e of gefiltert) m.set(e.buchstabe, [...(m.get(e.buchstabe) ?? []), e]);
-    return [...m.entries()].sort(([a], [b]) => (a === '#' ? 1 : b === '#' ? -1 : a.localeCompare(b)));
+    return [...m.entries()].sort(([a], [b]) =>
+      a === '#' ? 1 : b === '#' ? -1 : a.localeCompare(b),
+    );
   }, [gefiltert]);
 
   if (fehler) return <Ladefehler titel="Kompendium" text={fehler} />;
@@ -117,14 +161,26 @@ export function LernKompendium() {
       <h1>Kompendium</h1>
       <LernReiter />
       <p className="leise">
-        Zum Nachschlagen: {alle.length} Einträge aus allen Cheatsheets – Begriffe, Befehle, Tabellen, Merksätze, Prüfungsfragen und Zusatzwissen. {lesen ? <HandbuchLink kapitel="lernansicht">Lerninhalte ansehen</HandbuchLink> : <HandbuchLink kapitel="kompendium">Im Kompendium nachschlagen</HandbuchLink>}
+        Zum Nachschlagen: {alle.length} Einträge aus allen Cheatsheets – Begriffe, Befehle,
+        Tabellen, Merksätze, Prüfungsfragen und Zusatzwissen.{' '}
+        {lesen ? (
+          <HandbuchLink kapitel="lernansicht">Lerninhalte ansehen</HandbuchLink>
+        ) : (
+          <HandbuchLink kapitel="kompendium">Im Kompendium nachschlagen</HandbuchLink>
+        )}
       </p>
 
       <section className="karte komp-filter" aria-label="Suche und Filter">
         <div className="komp-felder">
           <label>
             Suchen
-            <input type="search" value={suche} onChange={(e) => setze({ suche: e.target.value })} placeholder="z. B. Subnetz, DHCP, chmod" autoComplete="off" />
+            <input
+              type="search"
+              value={suche}
+              onChange={(e) => setze({ suche: e.target.value })}
+              placeholder="z. B. Subnetz, DHCP, chmod"
+              autoComplete="off"
+            />
           </label>
           <label>
             Themenfeld
@@ -137,16 +193,32 @@ export function LernKompendium() {
               ))}
             </select>
           </label>
-          <button type="button" className="knopf schlicht" disabled={!hatFilter} onClick={() => setze({ suche: '', typ: null, feld: '' })}>
+          <button
+            type="button"
+            className="knopf schlicht"
+            disabled={!hatFilter}
+            onClick={() => setze({ suche: '', typ: null, feld: '' })}
+          >
             Filter zurücksetzen
           </button>
         </div>
         <div className="filter" role="group" aria-label="Nach Art filtern">
-          <button type="button" className="knopf schlicht" aria-pressed={typ === null} onClick={() => setze({ typ: null })}>
+          <button
+            type="button"
+            className="knopf schlicht"
+            aria-pressed={typ === null}
+            onClick={() => setze({ typ: null })}
+          >
             Alle ({ohneTyp.length})
           </button>
           {TYPEN.map((t) => (
-            <button key={t} type="button" className="knopf schlicht" aria-pressed={typ === t} onClick={() => setze({ typ: t })}>
+            <button
+              key={t}
+              type="button"
+              className="knopf schlicht"
+              aria-pressed={typ === t}
+              onClick={() => setze({ typ: t })}
+            >
               {TYP_MEHRZAHL[t]} ({ohneTyp.filter((e) => e.typ === t).length})
             </button>
           ))}
@@ -163,10 +235,16 @@ export function LernKompendium() {
       </section>
 
       <p className="leise klein" role="status" aria-live="polite">
-        {gefiltert.length === alle.length ? `${alle.length} Einträge` : `${gefiltert.length} von ${alle.length} Einträgen`}
+        {gefiltert.length === alle.length
+          ? `${alle.length} Einträge`
+          : `${gefiltert.length} von ${alle.length} Einträgen`}
       </p>
 
-      {gruppen.length === 0 && <p className="hinweis">Nichts gefunden. Versuch es mit einem anderen Wort oder setz die Filter zurück.</p>}
+      {gruppen.length === 0 && (
+        <p className="hinweis">
+          Nichts gefunden. Versuch es mit einem anderen Wort oder setz die Filter zurück.
+        </p>
+      )}
       {gruppen.map(([b, eintraege]) => (
         <section key={b} id={`k-${b}`} className="komp-gruppe" aria-labelledby={`k-${b}-titel`}>
           <h2 id={`k-${b}-titel`}>{b === '#' ? '0–9 und Zeichen' : b}</h2>
@@ -223,7 +301,8 @@ export function LernKompendium() {
                 )}
                 <p className="klein komp-weg">
                   <Link zu={`${basis}/${e.feld}#${e.typ === 'zusatz' ? 'z' : 'u'}-${e.sub}`}>
-                    {e.typ === 'zusatz' ? 'Zum Zusatzwissen' : 'Zum Cheatsheet'}: {e.feldTitel} › {e.typ === 'zusatz' ? e.titel : e.subTitel}
+                    {e.typ === 'zusatz' ? 'Zum Zusatzwissen' : 'Zum Cheatsheet'}: {e.feldTitel} ›{' '}
+                    {e.typ === 'zusatz' ? e.titel : e.subTitel}
                   </Link>
                 </p>
               </li>

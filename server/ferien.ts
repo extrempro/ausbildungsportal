@@ -33,7 +33,10 @@ export function leseFerienDatei(pfad: string, fehler: string[] = []): Ferien {
     fehler.push(`Ungültiges JSON: ${(e as Error).message}`);
     return LEER;
   }
-  const r = (typeof roh === 'object' && roh !== null && !Array.isArray(roh) ? roh : {}) as Record<string, unknown>;
+  const r = (typeof roh === 'object' && roh !== null && !Array.isArray(roh) ? roh : {}) as Record<
+    string,
+    unknown
+  >;
   const text = (k: string) => (typeof r[k] === 'string' ? (r[k] as string) : '');
   if (!Array.isArray(r.ferien)) {
     fehler.push('"ferien" muss eine Liste sein');
@@ -43,17 +46,29 @@ export function leseFerienDatei(pfad: string, fehler: string[] = []): Ferien {
   r.ferien.forEach((x: unknown, i: number) => {
     const f = (typeof x === 'object' && x !== null ? x : {}) as Record<string, unknown>;
     const wo = `Eintrag ${i + 1}`;
-    if (typeof f.name !== 'string' || !f.name.trim()) return void fehler.push(`${wo}: "name" fehlt`);
-    if (!gueltigesDatum(f.von) || !gueltigesDatum(f.bis)) return void fehler.push(`${wo} (${f.name}): "von" und "bis" müssen Daten JJJJ-MM-TT sein`);
+    if (typeof f.name !== 'string' || !f.name.trim())
+      return void fehler.push(`${wo}: "name" fehlt`);
+    if (!gueltigesDatum(f.von) || !gueltigesDatum(f.bis))
+      return void fehler.push(`${wo} (${f.name}): "von" und "bis" müssen Daten JJJJ-MM-TT sein`);
     if (f.bis < f.von) return void fehler.push(`${wo} (${f.name}): "bis" liegt vor "von"`);
     zeiten.push({ name: f.name.trim(), von: f.von, bis: f.bis });
   });
   zeiten.sort((a, b) => a.von.localeCompare(b.von));
-  return { vorhanden: true, quelle: text('quelle'), stand: text('stand'), hinweis: text('hinweis'), zeiten };
+  return {
+    vorhanden: true,
+    quelle: text('quelle'),
+    stand: text('stand'),
+    hinweis: text('hinweis'),
+    zeiten,
+  };
 }
 
 /** Ferien eines Bundeslands; geänderte Dateien werden ohne Neustart übernommen. */
-export function ladeFerien(contentDir: string, land: string, log: (t: string) => void = () => {}): Ferien {
+export function ladeFerien(
+  contentDir: string,
+  land: string,
+  log: (t: string) => void = () => {},
+): Ferien {
   if (!/^[A-Z]{2}$/.test(land)) return LEER;
   const pfad = join(contentDir, 'ferien', `${land}.json`);
   if (!existsSync(pfad)) return LEER;

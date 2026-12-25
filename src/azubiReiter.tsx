@@ -60,10 +60,19 @@ export function AzubiWechsel({ id }: { id: number }) {
   if (azubis.length < 2 || i < 0) return null;
   const vor = azubis[(i - 1 + azubis.length) % azubis.length];
   const nach = azubis[(i + 1) % azubis.length];
-  const zu = (neu: number) => geheZu(window.location.pathname.replace(new RegExp(`^/azubis/${id}(?=/|$)`), `/azubis/${neu}`) + window.location.search);
+  const zu = (neu: number) =>
+    geheZu(
+      window.location.pathname.replace(new RegExp(`^/azubis/${id}(?=/|$)`), `/azubis/${neu}`) +
+        window.location.search,
+    );
   return (
     <nav className="azubi-wechsel" aria-label="Anderer Azubi">
-      <button type="button" className="knopf schlicht klein" aria-label={`Vorheriger Azubi: ${vor.anzeigename}`} onClick={() => zu(vor.id)}>
+      <button
+        type="button"
+        className="knopf schlicht klein"
+        aria-label={`Vorheriger Azubi: ${vor.anzeigename}`}
+        onClick={() => zu(vor.id)}
+      >
         <span aria-hidden="true">‹</span> <span className="nur-breit">{vor.anzeigename}</span>
       </button>
       <label>
@@ -76,7 +85,12 @@ export function AzubiWechsel({ id }: { id: number }) {
           ))}
         </select>
       </label>
-      <button type="button" className="knopf schlicht klein" aria-label={`Nächster Azubi: ${nach.anzeigename}`} onClick={() => zu(nach.id)}>
+      <button
+        type="button"
+        className="knopf schlicht klein"
+        aria-label={`Nächster Azubi: ${nach.anzeigename}`}
+        onClick={() => zu(nach.id)}
+      >
         <span className="nur-breit">{nach.anzeigename}</span> <span aria-hidden="true">›</span>
       </button>
     </nav>

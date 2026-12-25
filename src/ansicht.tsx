@@ -32,7 +32,11 @@ function merke(schluessel: string, ja: boolean): void {
     // ohne Speicher gilt es nur bis zum Neuladen
   }
 }
-let zustand: Zustand = { breit: gemerkt(SCHLUESSEL), lesen: false, naviZu: gemerkt(SCHLUESSEL_NAVI) };
+let zustand: Zustand = {
+  breit: gemerkt(SCHLUESSEL),
+  lesen: false,
+  naviZu: gemerkt(SCHLUESSEL_NAVI),
+};
 const hoerer = new Set<() => void>();
 function wende(): void {
   const wurzel = document.documentElement;
@@ -70,7 +74,8 @@ export function useAnsicht(): Zustand {
 }
 
 /** Seiten, auf denen es den Lesemodus gibt */
-export const LESESEITE = /^\/(lernen\/(?!ueben)[a-z0-9-]+|anleitungen\/[a-z0-9-]+|lerninhalte\/[a-z0-9-]+\/[a-z0-9-]+|handbuch|jahreskalender(\/\d{1,12})?)$/;
+export const LESESEITE =
+  /^\/(lernen\/(?!ueben)[a-z0-9-]+|anleitungen\/[a-z0-9-]+|lerninhalte\/[a-z0-9-]+\/[a-z0-9-]+|handbuch|jahreskalender(\/\d{1,12})?)$/;
 
 /** Ab dieser Fensterbreite macht „Volle Breite“ einen Unterschied (Seite 1200 px + Rand) */
 const AB = '(min-width: 1300px)';
@@ -106,14 +111,19 @@ export function LesemodusEnde() {
   useEffect(() => {
     if (!lesen) return;
     const taste = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !document.querySelector('[role=dialog], [role=alertdialog]')) setzeLesemodus(false);
+      if (e.key === 'Escape' && !document.querySelector('[role=dialog], [role=alertdialog]'))
+        setzeLesemodus(false);
     };
     window.addEventListener('keydown', taste);
     return () => window.removeEventListener('keydown', taste);
   }, [lesen]);
   if (!lesen) return null;
   return (
-    <button type="button" className="knopf schlicht klein lesemodus-ende nicht-drucken" onClick={() => setzeLesemodus(false)}>
+    <button
+      type="button"
+      className="knopf schlicht klein lesemodus-ende nicht-drucken"
+      onClick={() => setzeLesemodus(false)}
+    >
       <Icon name="zu" groesse={18} />
       Lesemodus beenden
     </button>
@@ -125,7 +135,14 @@ export function NaviKnopf({ was }: { was: string }) {
   const { naviZu } = useAnsicht();
   const text = naviZu ? `${was} ausklappen` : `${was} einklappen`;
   return (
-    <button type="button" className="navi-knopf" aria-expanded={!naviZu} aria-label={text} title={text} onClick={() => setzeNaviZu(!naviZu)}>
+    <button
+      type="button"
+      className="navi-knopf"
+      aria-expanded={!naviZu}
+      aria-label={text}
+      title={text}
+      onClick={() => setzeNaviZu(!naviZu)}
+    >
       <Icon name={naviZu ? 'navi-auf' : 'navi-zu'} groesse={20} />
     </button>
   );

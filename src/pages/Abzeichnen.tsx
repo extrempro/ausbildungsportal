@@ -10,7 +10,21 @@ import { HandbuchLink } from '../handbuchLink';
 const schluessel = (o: Pick<OffenerBericht, 'azubiId' | 'montag'>) => `${o.azubiId}|${o.montag}`;
 
 /** Ein wartender Bericht: Zeile mit Haken, Woche und Stunden; aufgeklappt der ganze Bericht zum Lesen und Entscheiden. */
-function Zeile({ o, gewaehlt, hatUnterschrift, onWahl, onErledigt, onFehler }: { o: OffenerBericht; gewaehlt: boolean; hatUnterschrift: boolean; onWahl: () => void; onErledigt: (text: string) => Promise<void>; onFehler: (text: string) => void }) {
+function Zeile({
+  o,
+  gewaehlt,
+  hatUnterschrift,
+  onWahl,
+  onErledigt,
+  onFehler,
+}: {
+  o: OffenerBericht;
+  gewaehlt: boolean;
+  hatUnterschrift: boolean;
+  onWahl: () => void;
+  onErledigt: (text: string) => Promise<void>;
+  onFehler: (text: string) => void;
+}) {
   const [offen, setOffen] = useState(false);
   const [bericht, setBericht] = useState<Bericht | null>(null);
   const [zurueck, setZurueck] = useState(false);
@@ -36,24 +50,41 @@ function Zeile({ o, gewaehlt, hatUnterschrift, onWahl, onErledigt, onFehler }: {
     <li className={`abz-zeile${offen ? ' offen' : ''}`}>
       <div className="abz-kopf">
         <label className="haken nur-haken">
-          <input type="checkbox" aria-label={`${o.azubi}, ${kw} auswählen`} checked={gewaehlt} onChange={onWahl} />
+          <input
+            type="checkbox"
+            aria-label={`${o.azubi}, ${kw} auswählen`}
+            checked={gewaehlt}
+            onChange={onWahl}
+          />
         </label>
         <div className="abz-woche">
           <strong>{kw}</strong>
           <span className="leise klein">{wocheText(o.montag, o.sonntag)}</span>
         </div>
         <div className="abz-angaben">
-          <span className={abweichung ? 'pille gelb' : 'pille gruen'} title="Eingetragene Stunden von den Wochenstunden">
+          <span
+            className={abweichung ? 'pille gelb' : 'pille gruen'}
+            title="Eingetragene Stunden von den Wochenstunden"
+          >
             {h(o.stunden)} von {h(o.soll)} Std.
           </span>
           {o.eingelesen && (
-            <span className="pille blau" title="Aus alten Berichten eingelesen – die Originalseite hängt am Bericht">
+            <span
+              className="pille blau"
+              title="Aus alten Berichten eingelesen – die Originalseite hängt am Bericht"
+            >
               eingelesen
             </span>
           )}
           <span className="leise klein">eingereicht {zeit(o.eingereichtAm)}</span>
         </div>
-        <button type="button" className="knopf schlicht klein" aria-expanded={offen} aria-controls={`abz-${schluessel(o)}`} onClick={schalte}>
+        <button
+          type="button"
+          className="knopf schlicht klein"
+          aria-expanded={offen}
+          aria-controls={`abz-${schluessel(o)}`}
+          onClick={schalte}
+        >
           {offen ? 'Einklappen' : 'Lesen'}
         </button>
       </div>
@@ -64,10 +95,27 @@ function Zeile({ o, gewaehlt, hatUnterschrift, onWahl, onErledigt, onFehler }: {
             <div className="abz-zurueck">
               <label>
                 Was soll der Azubi ändern? Er sieht diesen Text oben im Bericht.
-                <textarea rows={3} maxLength={1000} value={kommentar} autoFocus onChange={(e) => setKommentar(e.target.value)} placeholder="z. B. Bitte dazuschreiben, womit du gearbeitet hast." />
+                <textarea
+                  rows={3}
+                  maxLength={1000}
+                  value={kommentar}
+                  autoFocus
+                  onChange={(e) => setKommentar(e.target.value)}
+                  placeholder="z. B. Bitte dazuschreiben, womit du gearbeitet hast."
+                />
               </label>
               <div className="aktionen links">
-                <button type="button" className="knopf" disabled={!kommentar.trim()} onClick={() => void tue(() => api('POST', `${pfad}/zurueckgeben`, { kommentar }), `${kw} von ${o.azubi} zurückgegeben.`)}>
+                <button
+                  type="button"
+                  className="knopf"
+                  disabled={!kommentar.trim()}
+                  onClick={() =>
+                    void tue(
+                      () => api('POST', `${pfad}/zurueckgeben`, { kommentar }),
+                      `${kw} von ${o.azubi} zurückgegeben.`,
+                    )
+                  }
+                >
                   Zurückgeben
                 </button>
                 <button type="button" className="knopf schlicht" onClick={() => setZurueck(false)}>
@@ -77,7 +125,20 @@ function Zeile({ o, gewaehlt, hatUnterschrift, onWahl, onErledigt, onFehler }: {
             </div>
           ) : (
             <div className="aktionen links nicht-drucken">
-              <button type="button" className="knopf" disabled={!hatUnterschrift} onClick={() => void tue(() => api('POST', '/api/berichte/abzeichnen', { berichte: [{ azubiId: o.azubiId, montag: o.montag }] }), `${kw} von ${o.azubi} abgezeichnet.`)}>
+              <button
+                type="button"
+                className="knopf"
+                disabled={!hatUnterschrift}
+                onClick={() =>
+                  void tue(
+                    () =>
+                      api('POST', '/api/berichte/abzeichnen', {
+                        berichte: [{ azubiId: o.azubiId, montag: o.montag }],
+                      }),
+                    `${kw} von ${o.azubi} abgezeichnet.`,
+                  )
+                }
+              >
                 Abzeichnen
               </button>
               <button type="button" className="knopf schlicht" onClick={() => setZurueck(true)}>
@@ -102,7 +163,10 @@ export function Abzeichnen() {
   const [meldung, setMeldung] = useState<{ text: string; fehler: boolean } | null>(null);
 
   const lade = useCallback(async () => {
-    const r = await api<{ offen: OffenerBericht[]; hatUnterschrift: boolean }>('GET', '/api/abzeichnen');
+    const r = await api<{ offen: OffenerBericht[]; hatUnterschrift: boolean }>(
+      'GET',
+      '/api/abzeichnen',
+    );
     setOffen(r.offen);
     setHatUnterschrift(r.hatUnterschrift);
     // Auswahl nur für Berichte behalten, die noch warten
@@ -118,10 +182,16 @@ export function Abzeichnen() {
     melde(text);
   };
   const zeichneAb = async () => {
-    const berichte = (offen ?? []).filter((o) => gewaehlt.has(schluessel(o))).map((o) => ({ azubiId: o.azubiId, montag: o.montag }));
+    const berichte = (offen ?? [])
+      .filter((o) => gewaehlt.has(schluessel(o)))
+      .map((o) => ({ azubiId: o.azubiId, montag: o.montag }));
     try {
-      const r = await api<{ abgezeichnet: number }>('POST', '/api/berichte/abzeichnen', { berichte });
-      await erledigt(`${r.abgezeichnet} ${r.abgezeichnet === 1 ? 'Bericht' : 'Berichte'} abgezeichnet.`);
+      const r = await api<{ abgezeichnet: number }>('POST', '/api/berichte/abzeichnen', {
+        berichte,
+      });
+      await erledigt(
+        `${r.abgezeichnet} ${r.abgezeichnet === 1 ? 'Bericht' : 'Berichte'} abgezeichnet.`,
+      );
     } catch (e) {
       setMeldung({ text: e instanceof Error ? e.message : 'Fehler', fehler: true });
     }
@@ -136,7 +206,12 @@ export function Abzeichnen() {
   };
 
   // nach Azubi gliedern, Reihenfolge wie vom Server (Name, dann älteste Woche zuerst)
-  const gruppen: { azubiId: number; azubi: string; bild: string | null; berichte: OffenerBericht[] }[] = [];
+  const gruppen: {
+    azubiId: number;
+    azubi: string;
+    bild: string | null;
+    berichte: OffenerBericht[];
+  }[] = [];
   for (const o of offen ?? []) {
     const g = gruppen.find((x) => x.azubiId === o.azubiId);
     if (g) g.berichte.push(o);
@@ -147,16 +222,22 @@ export function Abzeichnen() {
   return (
     <>
       <h1>Abzeichnen</h1>
-      <p className="leise">Eingereichte Berichte, die auf deine Unterschrift warten – nach Azubi geordnet, die älteste Woche zuerst.{' '}
+      <p className="leise">
+        Eingereichte Berichte, die auf deine Unterschrift warten – nach Azubi geordnet, die älteste
+        Woche zuerst.{' '}
         <HandbuchLink kapitel="abzeichnen">Berichte lesen, abzeichnen, zurückgeben</HandbuchLink>
       </p>
       {!hatUnterschrift && (
         <p className="hinweis">
-          Zum Abzeichnen fehlt noch deine Unterschrift. <Link zu="/konto">Unter „Konto“ hinterlegen</Link>
+          Zum Abzeichnen fehlt noch deine Unterschrift.{' '}
+          <Link zu="/konto">Unter „Konto“ hinterlegen</Link>
         </p>
       )}
       {meldung && (
-        <p className={`hinweis ${meldung.fehler ? 'fehler' : 'gut'}`} role={meldung.fehler ? 'alert' : 'status'}>
+        <p
+          className={`hinweis ${meldung.fehler ? 'fehler' : 'gut'}`}
+          role={meldung.fehler ? 'alert' : 'status'}
+        >
           {meldung.text}
         </p>
       )}
@@ -178,7 +259,9 @@ export function Abzeichnen() {
               <span className="ablauf-nr">2</span>
               <div>
                 <strong>Abzeichnen oder zurückgeben</strong>
-                <div className="leise klein">Direkt unter dem Bericht. Zurückgeben braucht einen Kommentar.</div>
+                <div className="leise klein">
+                  Direkt unter dem Bericht. Zurückgeben braucht einen Kommentar.
+                </div>
               </div>
             </li>
             <li>
@@ -198,7 +281,11 @@ export function Abzeichnen() {
               von {gruppen.length} {gruppen.length === 1 ? 'Azubi' : 'Azubis'}
             </span>
             <label className="haken rechts">
-              <input type="checkbox" checked={gewaehlt.size === anzahl} onChange={(e) => setze((offen ?? []).map(schluessel), e.target.checked)} />
+              <input
+                type="checkbox"
+                checked={gewaehlt.size === anzahl}
+                onChange={(e) => setze((offen ?? []).map(schluessel), e.target.checked)}
+              />
               Alle auswählen
             </label>
           </div>
@@ -207,18 +294,29 @@ export function Abzeichnen() {
             const schluesselListe = g.berichte.map(schluessel);
             const alle = schluesselListe.every((k) => gewaehlt.has(k));
             return (
-              <section className="karte abz-gruppe" key={g.azubiId} aria-label={`Berichte von ${g.azubi}`}>
+              <section
+                className="karte abz-gruppe"
+                key={g.azubiId}
+                aria-label={`Berichte von ${g.azubi}`}
+              >
                 <div className="abz-gruppe-kopf">
                   <Avatar name={g.azubi} bild={g.bild} />
                   <div className="azubi-name">
                     <h2>{g.azubi}</h2>
                     <span className="leise klein">
-                      {g.berichte.length} {g.berichte.length === 1 ? 'Bericht wartet' : 'Berichte warten'} · <Link zu={`/azubis/${g.azubiId}/berichtsheft`}>ganzes Berichtsheft</Link>
+                      {g.berichte.length}{' '}
+                      {g.berichte.length === 1 ? 'Bericht wartet' : 'Berichte warten'} ·{' '}
+                      <Link zu={`/azubis/${g.azubiId}/berichtsheft`}>ganzes Berichtsheft</Link>
                     </span>
                   </div>
                   {g.berichte.length > 1 && (
                     <label className="haken">
-                      <input type="checkbox" checked={alle} onChange={(e) => setze(schluesselListe, e.target.checked)} aria-label={`Alle Berichte von ${g.azubi} auswählen`} />
+                      <input
+                        type="checkbox"
+                        checked={alle}
+                        onChange={(e) => setze(schluesselListe, e.target.checked)}
+                        aria-label={`Alle Berichte von ${g.azubi} auswählen`}
+                      />
                       Alle
                     </label>
                   )}
@@ -242,9 +340,20 @@ export function Abzeichnen() {
 
           {/* bleibt am unteren Rand stehen, sobald etwas ausgewählt ist */}
           <div className={`abz-leiste${gewaehlt.size ? ' aktiv' : ''}`}>
-            <span>{gewaehlt.size === 0 ? 'Nichts ausgewählt' : `${gewaehlt.size} ${gewaehlt.size === 1 ? 'Bericht' : 'Berichte'} ausgewählt`}</span>
-            <button type="button" className="knopf" disabled={gewaehlt.size === 0 || !hatUnterschrift} onClick={() => void zeichneAb()}>
-              {gewaehlt.size === 0 ? 'Ausgewählte abzeichnen' : `${gewaehlt.size} ${gewaehlt.size === 1 ? 'Bericht' : 'Berichte'} abzeichnen`}
+            <span>
+              {gewaehlt.size === 0
+                ? 'Nichts ausgewählt'
+                : `${gewaehlt.size} ${gewaehlt.size === 1 ? 'Bericht' : 'Berichte'} ausgewählt`}
+            </span>
+            <button
+              type="button"
+              className="knopf"
+              disabled={gewaehlt.size === 0 || !hatUnterschrift}
+              onClick={() => void zeichneAb()}
+            >
+              {gewaehlt.size === 0
+                ? 'Ausgewählte abzeichnen'
+                : `${gewaehlt.size} ${gewaehlt.size === 1 ? 'Bericht' : 'Berichte'} abzeichnen`}
             </button>
           </div>
         </>

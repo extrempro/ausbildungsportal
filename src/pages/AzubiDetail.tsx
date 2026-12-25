@@ -21,7 +21,10 @@ function MeldungZeile({ m }: { m: Meldung }) {
 
 /** Kopf mit dem Wichtigsten zur Ausbildung – auch auf der Startseite des Azubis. */
 /** Form des Berichtshefts in Worten */
-const BERICHT_FORM: Record<'woche' | 'tag', string> = { woche: 'Woche im Ganzen', tag: 'Einträge je Tag' };
+const BERICHT_FORM: Record<'woche' | 'tag', string> = {
+  woche: 'Woche im Ganzen',
+  tag: 'Einträge je Tag',
+};
 
 export function ProfilUebersicht({ p }: { p: ProfilAntwort }) {
   return (
@@ -31,20 +34,27 @@ export function ProfilUebersicht({ p }: { p: ProfilAntwort }) {
       <dt>Ausbildungsberuf</dt>
       <dd>{berufName(p.beruf) || '–'}</dd>
       <dt>Berufsschule</dt>
-      <dd>{p.berufsschule ? [p.berufsschule.name, p.berufsschule.ort].filter(Boolean).join(', ') : '–'}</dd>
+      <dd>
+        {p.berufsschule
+          ? [p.berufsschule.name, p.berufsschule.ort].filter(Boolean).join(', ')
+          : '–'}
+      </dd>
       <dt>Klasse</dt>
       <dd>{p.klasse?.name ?? '–'}</dd>
       <dt>Zuständiger Ausbilder</dt>
       <dd>{p.ausbilder?.anzeigename ?? '–'}</dd>
       <dt>Ausbildungszeit</dt>
       <dd>
-        {p.stand.beginn ? `${datum(p.stand.beginn)} bis ${datum(p.stand.ende)} (${p.stand.monate} Monate${p.stand.endeVonHand ? ', Ende laut Vertrag' : ''})` : '–'}
+        {p.stand.beginn
+          ? `${datum(p.stand.beginn)} bis ${datum(p.stand.ende)} (${p.stand.monate} Monate${p.stand.endeVonHand ? ', Ende laut Vertrag' : ''})`
+          : '–'}
       </dd>
       {p.profil.verkuerzungMonate > 0 && (
         <>
           <dt>Verkürzung</dt>
           <dd>
-            {p.profil.verkuerzungMonate} Monate{p.profil.verkuerzungArt === 'anfang' ? ', am Anfang angerechnet' : ''}
+            {p.profil.verkuerzungMonate} Monate
+            {p.profil.verkuerzungArt === 'anfang' ? ', am Anfang angerechnet' : ''}
             {p.profil.verkuerzungGrund ? ` (${p.profil.verkuerzungGrund})` : ''}
           </dd>
         </>
@@ -57,10 +67,20 @@ export function ProfilUebersicht({ p }: { p: ProfilAntwort }) {
       <dd>
         {BERICHT_FORM[p.berichtFormGilt]}
         {p.profil.berichtForm === null ? ' (wie im Betrieb eingestellt)' : ''}
-        {p.berichtFormGilt === 'tag' ? (p.profil.wochenende ? ' · Samstag und Sonntag freigeschaltet' : ' · Montag bis Freitag') : ''}
+        {p.berichtFormGilt === 'tag'
+          ? p.profil.wochenende
+            ? ' · Samstag und Sonntag freigeschaltet'
+            : ' · Montag bis Freitag'
+          : ''}
       </dd>
       <dt>Planer für die Prüfung</dt>
-      <dd>{p.profil.planerFrei ? (p.planerTitel ? `„${p.planerTitel}“ freigeschaltet` : 'freigeschaltet – im Inhaltspaket des Berufs fehlt aber der Planer') : 'nicht freigeschaltet'}</dd>
+      <dd>
+        {p.profil.planerFrei
+          ? p.planerTitel
+            ? `„${p.planerTitel}“ freigeschaltet`
+            : 'freigeschaltet – im Inhaltspaket des Berufs fehlt aber der Planer'
+          : 'nicht freigeschaltet'}
+      </dd>
       {p.profil.pruefungen.length > 0 && (
         <>
           <dt>Prüfungen</dt>
@@ -77,19 +97,41 @@ export function ProfilUebersicht({ p }: { p: ProfilAntwort }) {
   );
 }
 
-function ProfilFormular({ p, stammdaten, ich, onGespeichert }: { p: ProfilAntwort; stammdaten: Stammdaten; ich: Konto; onGespeichert: () => Promise<void> }) {
+function ProfilFormular({
+  p,
+  stammdaten,
+  ich,
+  onGespeichert,
+}: {
+  p: ProfilAntwort;
+  stammdaten: Stammdaten;
+  ich: Konto;
+  onGespeichert: () => Promise<void>;
+}) {
   const [wert, setWert] = useState<Profil>(p.profil);
   const [meldung, setMeldung] = useState<Meldung>(null);
   useUngespeichert(JSON.stringify(wert) !== JSON.stringify(p.profil));
-  const setze = <K extends keyof Profil>(k: K, v: Profil[K]) => setWert((alt) => ({ ...alt, [k]: v }));
+  const setze = <K extends keyof Profil>(k: K, v: Profil[K]) =>
+    setWert((alt) => ({ ...alt, [k]: v }));
   const idOderNull = (s: string) => (s ? Number(s) : null);
 
   const speichere = async (e: FormEvent) => {
     e.preventDefault();
     // Wer den Azubi an jemand anderen abgibt, sieht ihn danach nicht mehr – außer mit Gesamtsicht
     const neuer = stammdaten.ausbilder.find((a) => a.id === wert.ausbilderId);
-    const gibtAb = !ich.alleAzubis && !!neuer && neuer.id !== ich.id && wert.ausbilderId !== p.profil.ausbilderId;
-    if (gibtAb && !(await rueckfrage(`„${p.azubi.anzeigename}“ an ${neuer.anzeigename} abgeben?\n\nDanach ist ${neuer.anzeigename} zuständig. Du siehst diesen Azubi dann nicht mehr und kannst die Abgabe nicht selbst zurücknehmen.`, { ja: 'Azubi abgeben' }))) return;
+    const gibtAb =
+      !ich.alleAzubis &&
+      !!neuer &&
+      neuer.id !== ich.id &&
+      wert.ausbilderId !== p.profil.ausbilderId;
+    if (
+      gibtAb &&
+      !(await rueckfrage(
+        `„${p.azubi.anzeigename}“ an ${neuer.anzeigename} abgeben?\n\nDanach ist ${neuer.anzeigename} zuständig. Du siehst diesen Azubi dann nicht mehr und kannst die Abgabe nicht selbst zurücknehmen.`,
+        { ja: 'Azubi abgeben' },
+      ))
+    )
+      return;
     try {
       await api('PUT', `/api/azubis/${p.azubi.id}/profil`, wert);
       if (gibtAb) {
@@ -110,7 +152,10 @@ function ProfilFormular({ p, stammdaten, ich, onGespeichert }: { p: ProfilAntwor
       <div className="raster">
         <label>
           Ausbildungsberuf
-          <select value={wert.berufId ?? ''} onChange={(e) => setze('berufId', idOderNull(e.target.value))}>
+          <select
+            value={wert.berufId ?? ''}
+            onChange={(e) => setze('berufId', idOderNull(e.target.value))}
+          >
             <option value="">– noch nicht festgelegt –</option>
             {stammdaten.berufe.map((b) => (
               <option key={b.id} value={b.id}>
@@ -122,7 +167,16 @@ function ProfilFormular({ p, stammdaten, ich, onGespeichert }: { p: ProfilAntwor
         <label>
           Berufsschule
           {/* eine andere Schule hat andere Klassen – die Klasse wird dann neu gewählt */}
-          <select value={wert.berufsschuleId ?? ''} onChange={(e) => setWert((alt) => ({ ...alt, berufsschuleId: idOderNull(e.target.value), klasseId: null }))}>
+          <select
+            value={wert.berufsschuleId ?? ''}
+            onChange={(e) =>
+              setWert((alt) => ({
+                ...alt,
+                berufsschuleId: idOderNull(e.target.value),
+                klasseId: null,
+              }))
+            }
+          >
             <option value="">– noch nicht festgelegt –</option>
             {stammdaten.berufsschulen.map((s) => (
               <option key={s.id} value={s.id}>
@@ -133,8 +187,16 @@ function ProfilFormular({ p, stammdaten, ich, onGespeichert }: { p: ProfilAntwor
         </label>
         <label>
           Klasse
-          <select value={wert.klasseId ?? ''} disabled={!wert.berufsschuleId} onChange={(e) => setze('klasseId', idOderNull(e.target.value))}>
-            <option value="">{wert.berufsschuleId ? '– noch nicht festgelegt –' : '– erst die Berufsschule wählen –'}</option>
+          <select
+            value={wert.klasseId ?? ''}
+            disabled={!wert.berufsschuleId}
+            onChange={(e) => setze('klasseId', idOderNull(e.target.value))}
+          >
+            <option value="">
+              {wert.berufsschuleId
+                ? '– noch nicht festgelegt –'
+                : '– erst die Berufsschule wählen –'}
+            </option>
             {stammdaten.klassen
               .filter((k) => k.berufsschuleId === wert.berufsschuleId)
               .map((k) => (
@@ -143,11 +205,17 @@ function ProfilFormular({ p, stammdaten, ich, onGespeichert }: { p: ProfilAntwor
                 </option>
               ))}
           </select>
-          <span className="leise klein">Die Schulblöcke der Klasse stehen dann im Plan. Klassen legst du unter Stammdaten bei der Berufsschule an.</span>
+          <span className="leise klein">
+            Die Schulblöcke der Klasse stehen dann im Plan. Klassen legst du unter Stammdaten bei
+            der Berufsschule an.
+          </span>
         </label>
         <label>
           Zuständiger Ausbilder
-          <select value={wert.ausbilderId ?? ''} onChange={(e) => setze('ausbilderId', idOderNull(e.target.value))}>
+          <select
+            value={wert.ausbilderId ?? ''}
+            onChange={(e) => setze('ausbilderId', idOderNull(e.target.value))}
+          >
             <option value="">– niemand –</option>
             {stammdaten.ausbilder.map((a) => (
               <option key={a.id} value={a.id}>
@@ -158,23 +226,55 @@ function ProfilFormular({ p, stammdaten, ich, onGespeichert }: { p: ProfilAntwor
         </label>
         <label>
           Wochenstunden
-          <StundenFeld max={60} wert={wert.wochenstunden} onWert={(n) => setze('wochenstunden', n)} required />
+          <StundenFeld
+            max={60}
+            wert={wert.wochenstunden}
+            onWert={(n) => setze('wochenstunden', n)}
+            required
+          />
         </label>
         <label>
           Urlaubstage im Jahr
-          <input type="number" min={0} max={60} step={1} value={wert.urlaubstage ?? ''} onChange={(e) => setze('urlaubstage', e.target.value === '' ? null : Number(e.target.value))} placeholder="z. B. 30" />
+          <input
+            type="number"
+            min={0}
+            max={60}
+            step={1}
+            value={wert.urlaubstage ?? ''}
+            onChange={(e) =>
+              setze('urlaubstage', e.target.value === '' ? null : Number(e.target.value))
+            }
+            placeholder="z. B. 30"
+          />
         </label>
         <label>
           Form des Berichtshefts
-          <select value={wert.berichtForm ?? ''} onChange={(e) => setze('berichtForm', e.target.value === 'tag' || e.target.value === 'woche' ? e.target.value : null)}>
-            <option value="">Wie im Betrieb eingestellt (zurzeit: {BERICHT_FORM[stammdaten.betrieb.berichtForm]})</option>
+          <select
+            value={wert.berichtForm ?? ''}
+            onChange={(e) =>
+              setze(
+                'berichtForm',
+                e.target.value === 'tag' || e.target.value === 'woche' ? e.target.value : null,
+              )
+            }
+          >
+            <option value="">
+              Wie im Betrieb eingestellt (zurzeit: {BERICHT_FORM[stammdaten.betrieb.berichtForm]})
+            </option>
             <option value="woche">{BERICHT_FORM.woche}</option>
             <option value="tag">{BERICHT_FORM.tag}</option>
           </select>
         </label>
         <div className="ganz">
           <label className="haken">
-            <input type="checkbox" checked={wert.wochenende} disabled={!wert.wochenende && (wert.berichtForm ?? stammdaten.betrieb.berichtForm) !== 'tag'} onChange={(e) => setze('wochenende', e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={wert.wochenende}
+              disabled={
+                !wert.wochenende && (wert.berichtForm ?? stammdaten.betrieb.berichtForm) !== 'tag'
+              }
+              onChange={(e) => setze('wochenende', e.target.checked)}
+            />
             Samstag und Sonntag im Berichtsheft freischalten
           </label>
           <p className="leise klein">
@@ -185,40 +285,102 @@ function ProfilFormular({ p, stammdaten, ich, onGespeichert }: { p: ProfilAntwor
         </div>
         <label>
           Ausbildungsbeginn
-          <input type="date" value={wert.ausbildungsbeginn} onChange={(e) => setze('ausbildungsbeginn', e.target.value)} />
+          <input
+            type="date"
+            value={wert.ausbildungsbeginn}
+            onChange={(e) => setze('ausbildungsbeginn', e.target.value)}
+          />
         </label>
         <label>
           Vertragsende (nur wenn es vom berechneten Ende abweicht)
-          <input type="date" value={wert.vertragsende} onChange={(e) => setze('vertragsende', e.target.value)} />
+          <input
+            type="date"
+            value={wert.vertragsende}
+            onChange={(e) => setze('vertragsende', e.target.value)}
+          />
         </label>
         <label>
           Verkürzung in Monaten (höchstens {p.hoechsteVerkuerzung})
-          <input type="number" min={0} max={p.hoechsteVerkuerzung} step={1} value={wert.verkuerzungMonate} onChange={(e) => setze('verkuerzungMonate', Number(e.target.value))} />
+          <input
+            type="number"
+            min={0}
+            max={p.hoechsteVerkuerzung}
+            step={1}
+            value={wert.verkuerzungMonate}
+            onChange={(e) => setze('verkuerzungMonate', Number(e.target.value))}
+          />
         </label>
         <label>
           Art der Verkürzung
-          <select value={wert.verkuerzungArt} onChange={(e) => setze('verkuerzungArt', e.target.value as Profil['verkuerzungArt'])}>
+          <select
+            value={wert.verkuerzungArt}
+            onChange={(e) => setze('verkuerzungArt', e.target.value as Profil['verkuerzungArt'])}
+          >
             <option value="ende">Ausbildung endet früher</option>
             <option value="anfang">Am Anfang angerechnet (Start in höherem Ausbildungsjahr)</option>
           </select>
         </label>
         <label>
           Grund der Verkürzung
-          <input value={wert.verkuerzungGrund} maxLength={200} placeholder="z. B. Abitur" onChange={(e) => setze('verkuerzungGrund', e.target.value)} />
+          <input
+            value={wert.verkuerzungGrund}
+            maxLength={200}
+            placeholder="z. B. Abitur"
+            onChange={(e) => setze('verkuerzungGrund', e.target.value)}
+          />
         </label>
         <label className="haken">
-          <input type="checkbox" checked={wert.vorzeitigeZulassung} onChange={(e) => setze('vorzeitigeZulassung', e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={wert.vorzeitigeZulassung}
+            onChange={(e) => setze('vorzeitigeZulassung', e.target.checked)}
+          />
           Vorzeitige Zulassung zur Abschlussprüfung
         </label>
       </div>
       <fieldset className="abschnitt">
         <legend>Prüfungstermine</legend>
-        <p className="leise klein">Erscheinen im Ausbildungsplan des Azubis. Die Bezeichnung ist frei, z. B. „Abschlussprüfung Teil 1“ oder „Zwischenprüfung“.</p>
+        <p className="leise klein">
+          Erscheinen im Ausbildungsplan des Azubis. Die Bezeichnung ist frei, z. B.
+          „Abschlussprüfung Teil 1“ oder „Zwischenprüfung“.
+        </p>
         {wert.pruefungen.map((x, i) => (
           <div className="zeile drei" key={i}>
-            <input aria-label={`Bezeichnung der Prüfung ${i + 1}`} value={x.bezeichnung} maxLength={80} placeholder="Bezeichnung" onChange={(e) => setze('pruefungen', wert.pruefungen.map((y, j) => (j === i ? { ...y, bezeichnung: e.target.value } : y)))} />
-            <input type="date" aria-label={`Datum der Prüfung ${i + 1}`} value={x.datum} onChange={(e) => setze('pruefungen', wert.pruefungen.map((y, j) => (j === i ? { ...y, datum: e.target.value } : y)))} />
-            <button type="button" className="knopf schlicht" onClick={() => setze('pruefungen', wert.pruefungen.filter((_, j) => j !== i))}>
+            <input
+              aria-label={`Bezeichnung der Prüfung ${i + 1}`}
+              value={x.bezeichnung}
+              maxLength={80}
+              placeholder="Bezeichnung"
+              onChange={(e) =>
+                setze(
+                  'pruefungen',
+                  wert.pruefungen.map((y, j) =>
+                    j === i ? { ...y, bezeichnung: e.target.value } : y,
+                  ),
+                )
+              }
+            />
+            <input
+              type="date"
+              aria-label={`Datum der Prüfung ${i + 1}`}
+              value={x.datum}
+              onChange={(e) =>
+                setze(
+                  'pruefungen',
+                  wert.pruefungen.map((y, j) => (j === i ? { ...y, datum: e.target.value } : y)),
+                )
+              }
+            />
+            <button
+              type="button"
+              className="knopf schlicht"
+              onClick={() =>
+                setze(
+                  'pruefungen',
+                  wert.pruefungen.filter((_, j) => j !== i),
+                )
+              }
+            >
               Entfernen
             </button>
           </div>
@@ -227,7 +389,17 @@ function ProfilFormular({ p, stammdaten, ich, onGespeichert }: { p: ProfilAntwor
           type="button"
           className="knopf schlicht"
           disabled={wert.pruefungen.length >= 8}
-          onClick={() => setze('pruefungen', [...wert.pruefungen, { bezeichnung: ['Abschlussprüfung Teil 1', 'Abschlussprüfung Teil 2'][wert.pruefungen.length] ?? '', datum: '' }])}
+          onClick={() =>
+            setze('pruefungen', [
+              ...wert.pruefungen,
+              {
+                bezeichnung:
+                  ['Abschlussprüfung Teil 1', 'Abschlussprüfung Teil 2'][wert.pruefungen.length] ??
+                  '',
+                datum: '',
+              },
+            ])
+          }
         >
           Prüfungstermin hinzufügen
         </button>
@@ -235,8 +407,17 @@ function ProfilFormular({ p, stammdaten, ich, onGespeichert }: { p: ProfilAntwor
       <fieldset className="abschnitt">
         <legend>Planer für die Prüfung</legend>
         <label className="haken">
-          <input type="checkbox" checked={wert.planerFrei} disabled={!wert.planerFrei && (p.planerTitel === null || wert.berufId !== p.profil.berufId)} onChange={(e) => setze('planerFrei', e.target.checked)} />
-          {p.planerTitel && wert.berufId === p.profil.berufId ? `Planer „${p.planerTitel}“ freischalten` : 'Planer freischalten'}
+          <input
+            type="checkbox"
+            checked={wert.planerFrei}
+            disabled={
+              !wert.planerFrei && (p.planerTitel === null || wert.berufId !== p.profil.berufId)
+            }
+            onChange={(e) => setze('planerFrei', e.target.checked)}
+          />
+          {p.planerTitel && wert.berufId === p.profil.berufId
+            ? `Planer „${p.planerTitel}“ freischalten`
+            : 'Planer freischalten'}
         </label>
         <p className="leise klein">
           {wert.berufId !== p.profil.berufId
@@ -248,7 +429,9 @@ function ProfilFormular({ p, stammdaten, ich, onGespeichert }: { p: ProfilAntwor
         </p>
       </fieldset>
       <p className="leise klein">
-        Fehlen Beruf oder Berufsschule in der Auswahl, lassen sie sich unter <Link zu="/verwaltung/stammdaten/berufe">Stammdaten</Link> anlegen. <HandbuchLink kapitel="profil">Das Profil eines Azubis</HandbuchLink>
+        Fehlen Beruf oder Berufsschule in der Auswahl, lassen sie sich unter{' '}
+        <Link zu="/verwaltung/stammdaten/berufe">Stammdaten</Link> anlegen.{' '}
+        <HandbuchLink kapitel="profil">Das Profil eines Azubis</HandbuchLink>
       </p>
       <MeldungZeile m={meldung} />
       <div>
@@ -282,7 +465,11 @@ function Zuweisungen({ azubiId, darfAendern }: { azubiId: number; darfAendern: b
   useUngespeichert(zeilen !== null && geladen !== '' && JSON.stringify(zeilen) !== geladen);
 
   const lade = useCallback(async () => {
-    const r = await api<{ zuweisungen: ZuweisungZeile[]; ausAbteilungen?: AusAbteilung[]; personen?: Person[] }>('GET', `/api/azubis/${azubiId}/zuweisungen`);
+    const r = await api<{
+      zuweisungen: ZuweisungZeile[];
+      ausAbteilungen?: AusAbteilung[];
+      personen?: Person[];
+    }>('GET', `/api/azubis/${azubiId}/zuweisungen`);
     setPersonen(r.personen ?? []);
     setAuto(r.ausAbteilungen ?? []);
     setZeilen(r.zuweisungen);
@@ -301,7 +488,11 @@ function Zuweisungen({ azubiId, darfAendern }: { azubiId: number; darfAendern: b
   const speichere = async () => {
     try {
       await api('PUT', `/api/azubis/${azubiId}/zuweisungen`, {
-        zuweisungen: (zeilen ?? []).map((z) => ({ beauftragterId: z.beauftragter_id, von: z.von || null, bis: z.bis || null })),
+        zuweisungen: (zeilen ?? []).map((z) => ({
+          beauftragterId: z.beauftragter_id,
+          von: z.von || null,
+          bis: z.bis || null,
+        })),
       });
       await lade();
       setMeldung(null);
@@ -320,11 +511,20 @@ function Zuweisungen({ azubiId, darfAendern }: { azubiId: number; darfAendern: b
         {auto.map((z, i) => (
           <li key={i}>
             <strong>{z.beauftragter}</strong>
-            {z.stellvertretung && ' (Stellvertretung)'} <span className="leise">{z.abteilung ? `${z.abteilung} · ` : ''}{datum(z.von)} bis {datum(z.bis)}</span>
+            {z.stellvertretung && ' (Stellvertretung)'}{' '}
+            <span className="leise">
+              {z.abteilung ? `${z.abteilung} · ` : ''}
+              {datum(z.von)} bis {datum(z.bis)}
+            </span>
           </li>
         ))}
       </ul>
-      {darfAendern && <p className="leise klein">Diese Zuweisungen änderst du im Ausbildungsplan am Einsatz oder in den Stammdaten an der Abteilung.</p>}
+      {darfAendern && (
+        <p className="leise klein">
+          Diese Zuweisungen änderst du im Ausbildungsplan am Einsatz oder in den Stammdaten an der
+          Abteilung.
+        </p>
+      )}
     </div>
   );
 
@@ -335,14 +535,19 @@ function Zuweisungen({ azubiId, darfAendern }: { azubiId: number; darfAendern: b
       <>{ausAbteilungen}</>
     ) : (
       <>
-      <ul className="liste">
-        {zeilen.map((z, i) => (
-          <li key={z.id ?? i}>
-            <strong>{z.beauftragter}</strong>
-            {z.rolle === 'ausbilder' && ' (Vertretung)'} <span className="leise">{z.von || z.bis ? `${z.von ? datum(z.von) : 'Beginn'} bis ${z.bis ? datum(z.bis) : 'Ende'}` : 'ganze Ausbildung'}</span>
-          </li>
-        ))}
-      </ul>
+        <ul className="liste">
+          {zeilen.map((z, i) => (
+            <li key={z.id ?? i}>
+              <strong>{z.beauftragter}</strong>
+              {z.rolle === 'ausbilder' && ' (Vertretung)'}{' '}
+              <span className="leise">
+                {z.von || z.bis
+                  ? `${z.von ? datum(z.von) : 'Beginn'} bis ${z.bis ? datum(z.bis) : 'Ende'}`
+                  : 'ganze Ausbildung'}
+              </span>
+            </li>
+          ))}
+        </ul>
         {ausAbteilungen}
       </>
     );
@@ -352,21 +557,37 @@ function Zuweisungen({ azubiId, darfAendern }: { azubiId: number; darfAendern: b
     <>
       {ausAbteilungen}
       <p className="leise klein">
-        Wer zugewiesen ist, sieht den Azubi ab dem Beginn und zeichnet Berichte der Wochen in seinem Zeitraum ab. Ohne Datum gilt die Zuweisung für die ganze Ausbildung.{' '}
+        Wer zugewiesen ist, sieht den Azubi ab dem Beginn und zeichnet Berichte der Wochen in seinem
+        Zeitraum ab. Ohne Datum gilt die Zuweisung für die ganze Ausbildung.{' '}
         <HandbuchLink kapitel="zustaendig">Zuweisen und Vertretung</HandbuchLink>
       </p>
-      {personen.length === 0 && <p className="hinweis">Es gibt noch kein Konto, das sich zuweisen lässt (Ausbildungsbeauftragte oder ein weiterer Ausbilder).</p>}
+      {personen.length === 0 && (
+        <p className="hinweis">
+          Es gibt noch kein Konto, das sich zuweisen lässt (Ausbildungsbeauftragte oder ein weiterer
+          Ausbilder).
+        </p>
+      )}
       {zeilen.map((z, i) => (
         <div className="reihe zuweisung" key={i}>
           <label>
             Person
-            <select value={z.beauftragter_id || ''} onChange={(e) => aendere(i, { beauftragter_id: Number(e.target.value) })}>
+            <select
+              value={z.beauftragter_id || ''}
+              onChange={(e) => aendere(i, { beauftragter_id: Number(e.target.value) })}
+            >
               <option value="">– bitte wählen –</option>
               {(['beauftragter', 'ausbilder'] as const).map((rolle) => {
                 const gruppe = personen.filter((b) => b.rolle === rolle);
                 return (
                   gruppe.length > 0 && (
-                    <optgroup key={rolle} label={rolle === 'beauftragter' ? 'Ausbildungsbeauftragte' : 'Ausbilder (als Vertretung)'}>
+                    <optgroup
+                      key={rolle}
+                      label={
+                        rolle === 'beauftragter'
+                          ? 'Ausbildungsbeauftragte'
+                          : 'Ausbilder (als Vertretung)'
+                      }
+                    >
                       {gruppe.map((b) => (
                         <option key={b.id} value={b.id}>
                           {b.anzeigename}
@@ -380,23 +601,44 @@ function Zuweisungen({ azubiId, darfAendern }: { azubiId: number; darfAendern: b
           </label>
           <label>
             Von
-            <input type="date" value={z.von ?? ''} onChange={(e) => aendere(i, { von: e.target.value || null })} />
+            <input
+              type="date"
+              value={z.von ?? ''}
+              onChange={(e) => aendere(i, { von: e.target.value || null })}
+            />
           </label>
           <label>
             Bis
-            <input type="date" value={z.bis ?? ''} onChange={(e) => aendere(i, { bis: e.target.value || null })} />
+            <input
+              type="date"
+              value={z.bis ?? ''}
+              onChange={(e) => aendere(i, { bis: e.target.value || null })}
+            />
           </label>
-          <button type="button" className="knopf schlicht gefahr" onClick={() => setZeilen(zeilen.filter((_, j) => j !== i))}>
+          <button
+            type="button"
+            className="knopf schlicht gefahr"
+            onClick={() => setZeilen(zeilen.filter((_, j) => j !== i))}
+          >
             Entfernen
           </button>
         </div>
       ))}
       <MeldungZeile m={meldung} />
       <div className="aktionen links">
-        <button type="button" className="knopf schlicht" onClick={() => setZeilen([...zeilen, { beauftragter_id: 0, von: null, bis: null }])}>
+        <button
+          type="button"
+          className="knopf schlicht"
+          onClick={() => setZeilen([...zeilen, { beauftragter_id: 0, von: null, bis: null }])}
+        >
           Zuweisung hinzufügen
         </button>
-        <button type="button" className="knopf" onClick={() => void speichere()} disabled={zeilen.some((z) => !z.beauftragter_id)}>
+        <button
+          type="button"
+          className="knopf"
+          onClick={() => void speichere()}
+          disabled={zeilen.some((z) => !z.beauftragter_id)}
+        >
           Zuweisungen speichern
         </button>
       </div>
@@ -421,7 +663,13 @@ export function AzubiDetail({ id, ich }: { id: number; ich: Konto }) {
 
   const uebernimm = async () => {
     if (!p) return;
-    if (!(await rueckfrage(`„${p.azubi.anzeigename}“ übernehmen?\n\nDu bist dann zuständig. Andere Ausbilder sehen diesen Azubi nicht mehr – außer als Vertretung oder mit Gesamtsicht.`, { ja: 'Azubi übernehmen' }))) return;
+    if (
+      !(await rueckfrage(
+        `„${p.azubi.anzeigename}“ übernehmen?\n\nDu bist dann zuständig. Andere Ausbilder sehen diesen Azubi nicht mehr – außer als Vertretung oder mit Gesamtsicht.`,
+        { ja: 'Azubi übernehmen' },
+      ))
+    )
+      return;
     try {
       await api('POST', `/api/azubis/${id}/uebernehmen`);
       await lade();
@@ -457,7 +705,8 @@ export function AzubiDetail({ id, ich }: { id: number; ich: Konto }) {
       {p.betreuung === 'ohne' && (
         <div className="hinweis">
           <p>
-            <strong>Dieser Azubi hat noch keinen zuständigen Ausbilder.</strong> Bis jemand übernimmt, sehen und bearbeiten ihn alle Ausbilder.
+            <strong>Dieser Azubi hat noch keinen zuständigen Ausbilder.</strong> Bis jemand
+            übernimmt, sehen und bearbeiten ihn alle Ausbilder.
           </p>
           <div className="aktionen links">
             <button type="button" className="knopf" onClick={() => void uebernimm()}>
@@ -469,13 +718,16 @@ export function AzubiDetail({ id, ich }: { id: number; ich: Konto }) {
       )}
       {p.betreuung === 'gesamt' && (
         <p className="hinweis">
-          Zuständig ist {p.ausbilder?.anzeigename ?? 'ein anderer Ausbilder'}. Du siehst diesen Azubi, weil dein Konto die Gesamtsicht über alle Azubis hat.
+          Zuständig ist {p.ausbilder?.anzeigename ?? 'ein anderer Ausbilder'}. Du siehst diesen
+          Azubi, weil dein Konto die Gesamtsicht über alle Azubis hat.
         </p>
       )}
       {p.betreuung === 'vertretung' && (
         <p className="hinweis">
-          <strong>Vertretung:</strong> Zuständig ist {p.ausbilder?.anzeigename ?? 'ein anderer Ausbilder'}. Du zeichnest Berichte der Wochen in deinem Zeitraum ab und trägst Aufgaben und Notizen ein. Profil, Einsätze
-          und Zuweisungen ändert der zuständige Ausbilder.
+          <strong>Vertretung:</strong> Zuständig ist{' '}
+          {p.ausbilder?.anzeigename ?? 'ein anderer Ausbilder'}. Du zeichnest Berichte der Wochen in
+          deinem Zeitraum ab und trägst Aufgaben und Notizen ein. Profil, Einsätze und Zuweisungen
+          ändert der zuständige Ausbilder.
         </p>
       )}
 
@@ -487,7 +739,13 @@ export function AzubiDetail({ id, ich }: { id: number; ich: Konto }) {
       {p.bearbeitbar && stammdaten && (
         <section className="karte">
           <h2>Profil bearbeiten</h2>
-          <ProfilFormular key={p.azubi.id + ':' + (p.profil.ausbilderId ?? 0)} p={p} stammdaten={stammdaten} ich={ich} onGespeichert={lade} />
+          <ProfilFormular
+            key={p.azubi.id + ':' + (p.profil.ausbilderId ?? 0)}
+            p={p}
+            stammdaten={stammdaten}
+            ich={ich}
+            onGespeichert={lade}
+          />
         </section>
       )}
 

@@ -18,7 +18,11 @@
   var params = new URLSearchParams(location.search);
 
   function sicher(ziel) {
-    return typeof ziel === 'string' && /^\/[a-z0-9/-]{0,100}$/.test(ziel) && ziel.indexOf('//') === -1 ? ziel : '/';
+    return typeof ziel === 'string' &&
+      /^\/[a-z0-9/-]{0,100}$/.test(ziel) &&
+      ziel.indexOf('//') === -1
+      ? ziel
+      : '/';
   }
   function zeige(el, an) {
     el.className = an ? '' : 'aus';
@@ -36,7 +40,11 @@
     microsoftTeams.authentication
       .getAuthToken()
       .then(function (token) {
-        return fetch('/api/auth/teams', { method: 'POST', credentials: 'include', headers: { Authorization: 'Bearer ' + token } });
+        return fetch('/api/auth/teams', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { Authorization: 'Bearer ' + token },
+        });
       })
       .then(function (r) {
         if (r.ok) {
@@ -58,7 +66,9 @@
         );
       })
       .catch(function () {
-        fehler('Teams konnte dich nicht anmelden. Versuch es noch einmal oder öffne das Portal im Browser.');
+        fehler(
+          'Teams konnte dich nicht anmelden. Versuch es noch einmal oder öffne das Portal im Browser.',
+        );
       });
   }
 
@@ -72,7 +82,9 @@
           ? pages.currentApp.navigateTo({ pageId: REITER, subPageId: ziel })
           : pages.navigateToApp({ appId: String(ctx.app.appId), pageId: REITER, subPageId: ziel });
       Promise.resolve(weiter).catch(function () {
-        fehler('Teams konnte nicht in die App wechseln. Öffne links in Teams die App „Ausbildungsportal“ oder das Portal im Browser.');
+        fehler(
+          'Teams konnte nicht in die App wechseln. Öffne links in Teams die App „Ausbildungsportal“ oder das Portal im Browser.',
+        );
         zeige(erneut, false);
       });
     });
