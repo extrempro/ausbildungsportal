@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht
 
+- Einheitlicher Code: Prettier setzt Programmcode und Stylesheets (`npm run format`, prüfen mit `npm run format:pruefen`), Zeilen bis 100 Zeichen. Der ganze Code ist einmal neu formatiert; am Verhalten ändert sich nichts.
+- Handbuch-Kapitel dürfen im Quelltext jetzt 200 statt 100 Zeilen haben, weil der Formatter dieselben Texte auf mehr Zeilen verteilt.
 - E2E-Test zur abgelaufenen Anmeldung stabil: Der zweite Tab wird erst geschlossen, wenn die Anmeldung dort wirklich durch ist.
 - `CLAUDE.md` nennt die Node-Version passend zu `package.json` (ab 26.15.1).
 - Bildschirmfotos neu (Version 0.101.0); der Schulblock im Beispiel beginnt und endet mitten in der Woche.

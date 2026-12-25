@@ -82,7 +82,7 @@ const GRUPPEN = [
   ...(/const GRUPPEN = \[([^\]]+)\]/.exec(handbuch)?.[1] ?? '').matchAll(/'([^']+)'/g),
 ].map((m) => m[1]);
 const STANDARD = ["So geht's", 'Begriffe', 'Gut zu wissen'];
-const MAX_ZEILEN = 100;
+const MAX_ZEILEN = 200;
 const MAX_TITEL = 70;
 
 test('Handbuch: jedes Kapitel hat eine Gruppe, einen brauchbaren Titel und bleibt überschaubar', () => {

@@ -11,7 +11,7 @@ Das Handbuch (`src/pages/Handbuch.tsx`) wächst mit jeder Funktion. Diese Regeln
 - [ ] Die Abschnitte heißen **„So geht's“**, **„Begriffe“**, **„Gut zu wissen“** und stehen in dieser Reihenfolge. **(Test)**
 - [ ] Keine Liste ohne Überschrift davor. **(Test)**
 - [ ] Der **Titel** folgt dem Muster unten und hat höchstens 70 Zeichen. **(Test: Länge, kein Punkt am Ende)**
-- [ ] Das Kapitel hat höchstens **100 Zeilen** im Quelltext. Längere werden geteilt. **(Test)**
+- [ ] Das Kapitel hat höchstens **200 Zeilen** im Quelltext (formatiert mit `npm run format`). Längere werden geteilt. **(Test)**
 - [ ] Die Kennung (`id`) ist je Handbuch eindeutig; Verweise (`<HandbuchLink>`) zeigen auf vorhandene Kapitel. **(Test)**
 - [ ] Im Browser angesehen: PC (Inhaltsverzeichnis links) und 390 px (Inhaltsverzeichnis zum Aufklappen), die Suche findet das Kapitel.
 
@@ -74,7 +74,7 @@ Wird ein Titel geändert, werden die Stellen mitgeändert, die ihn im Text nenne
 
 ## Länge und Teilen
 
-Höchstens 100 Zeilen Quelltext je Kapitel. Wird ein Kapitel länger, wird es geteilt – meist so:
+Höchstens 200 Zeilen Quelltext je Kapitel, formatiert mit `npm run format`. Wird ein Kapitel länger, wird es geteilt – meist so:
 
 - **Wie gehe ich vor?** bleibt im Kapitel der Funktion (Gruppe der Funktion).
 - **Wie ist die Datei aufgebaut?** wird ein eigenes Kapitel in „Dateien und Formate“.
