@@ -67,10 +67,10 @@ test('Führung: jede Station zeigt auf eine Seite und auf Stellen, die es im Por
 test('Führung: jede Station hat Titel und Text, kurz genug für die Karte', () => {
   const stationen = [
     ...fuehrung.matchAll(
-      /titel: (?:'([^']+)'|[^,]+),\s*text: (?:'((?:[^'\\]|\\.)*)'|rolle === [^?]+\? '((?:[^'\\]|\\.)*)' : '((?:[^'\\]|\\.)*)')/g,
+      /titel: (?:'([^']+)'|[^,]+),\s*text:\s*(?:'((?:[^'\\]|\\.)*)'|rolle === [^?]+\?\s*'((?:[^'\\]|\\.)*)'\s*:\s*'((?:[^'\\]|\\.)*)')/g,
     ),
   ];
-  assert.ok(stationen.length >= 25, `nur ${stationen.length} Stationen gefunden`);
+  assert.ok(stationen.length >= 31, `nur ${stationen.length} Stationen gefunden`);
   for (const m of stationen) {
     for (const text of [m[2], m[3], m[4]].filter(Boolean)) {
       assert.ok(
