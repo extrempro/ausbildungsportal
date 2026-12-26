@@ -27,6 +27,7 @@ Die Regeln für Menschen stehen in [CONTRIBUTING.md](CONTRIBUTING.md). Diese Dat
 
 ```
 npm run dev         # Entwicklung
+npm run format      # Code einheitlich setzen (Prettier) – vor jedem Commit
 npm run typecheck   # Typen
 npm test            # alle Tests (dauert einige Minuten)
 npm run e2e         # Abläufe im Browser (Playwright); einmalig vorher: npx playwright install chromium
@@ -86,7 +87,7 @@ Technik: `node:http` und `node:sqlite` ohne Server-Framework, React 19, reines C
 6. **Führung mitziehen** (`src/fuehrung.tsx`): Kommt ein Bereich dazu, den jemand am ersten Tag kennen sollte, oder ändert sich eine Stelle, auf die eine Station zeigt? Dann Station ergänzen oder anpassen – für jede Rolle – und die Führung im Browser durchklicken. Wenn nicht, im Pull Request kurz begründen.
 7. **Benachrichtigungen mitdenken:** Erfährt durch die Änderung eine andere Person etwas Neues? Dann gehört das Ereignis in die Glocke (`merkeAktivitaet`) – Teams und E-Mail gehen von selbst mit; neue Arten brauchen Texte in `src/glocke.tsx` und `server/benachrichtigung.ts`. Wenn nicht, im Pull Request kurz begründen. Einzelheiten in `docs/bedienregeln.md`.
 8. **Neue Route:** `wer` setzen, in die Rechte-Tabelle in `server/test/api.test.ts` eintragen, den verbotenen Zugriff testen. Fremde Kennung → 404, falsche Rolle → 403.
-9. **Prüfen:** `npm run typecheck`, `npm test`, `npm run build`, `npm run e2e` – und die Änderung **im Browser durchspielen**: PC und 390 px, hell und dunkel, ohne waagerechten Überlauf, ohne Fehler in der Konsole. Ändert sich ein Ablauf, den ein E2E-Test abdeckt, den Test anpassen; kommt ein wichtiger Ablauf oder eine Seite dazu, den Test ergänzen (neue Seiten in die Liste in `e2e/06-handy.test.ts`). Die E2E-Tests ersetzen das Durchspielen nicht.
+9. **Prüfen:** `npm run format` (die CI lässt anders gesetzten Code nicht durch), `npm run typecheck`, `npm test`, `npm run build`, `npm run e2e` – und die Änderung **im Browser durchspielen**: PC und 390 px, hell und dunkel, ohne waagerechten Überlauf, ohne Fehler in der Konsole. Ändert sich ein Ablauf, den ein E2E-Test abdeckt, den Test anpassen; kommt ein wichtiger Ablauf oder eine Seite dazu, den Test ergänzen (neue Seiten in die Liste in `e2e/06-handy.test.ts`). Die E2E-Tests ersetzen das Durchspielen nicht.
 10. **Bildschirmfotos:** Sieht eine fotografierte Ansicht danach merklich anders aus oder kommt ein Bereich dazu, im Abschlussbericht daran erinnern, dass die Bilder in `docs/bilder/` veraltet sind. Neu erzeugt (`npm run bilder`, neue Ansichten in `e2e/bilder.ts` ergänzen) wird gesammelt, wenn der Nutzer es sagt – nicht bei jeder kleinen Änderung, die Bilder sind groß. In den Bildern stehen nur erfundene Namen und Inhalte.
 11. **`docs/spec.md` mitziehen:** Kommt eine Funktion, Tabelle, Spalte, Seite oder Routengruppe dazu, ändert sich oder fällt weg, die Spezifikation im selben Pull Request anpassen; „Stand: Version …“ oben mitführen. Zahlen (Tabellen, Routen) aus dem Code auslesen, nicht schätzen.
 12. **Neue Daten über Personen oder neue Rechte:** im Pull Request ausdrücklich nennen (für die Leistungsbeschreibung an den Betriebsrat).

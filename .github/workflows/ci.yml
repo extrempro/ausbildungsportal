@@ -1,4 +1,4 @@
-# Prüft jeden Push und Pull Request: Typen, Tests (inkl. Rechte- und Anmeldetests), Build, bekannte Sicherheitslücken in Paketen – und die wichtigsten Abläufe im Browser (E2E).
+# Prüft jeden Push und Pull Request: Format, Typen, Tests (inkl. Rechte- und Anmeldetests), Build, bekannte Sicherheitslücken in Paketen – und die wichtigsten Abläufe im Browser (E2E).
 name: CI
 
 on:
@@ -44,6 +44,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      # einheitlich gesetzter Code (Prettier), zuletzt, damit die Tests auch dann laufen; scheitert es: npm run format ausführen und mit einchecken
+      - run: npm run format:pruefen
 
   abhaengigkeiten:
     # Bekannte Sicherheitslücken in den Paketen, die im Betrieb laufen (OWASP A03:2025, Lieferkette) – geprüft wird der Stand
