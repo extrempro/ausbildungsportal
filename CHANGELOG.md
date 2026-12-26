@@ -22,6 +22,13 @@
 - Neue Ausnahme-Kommentare für Scanner im Code (z. B. `nosemgrep`, `gitleaks:allow`, `@ts-ignore`) brauchen wie sicherheitskritische Pfade eine Nachprüfung; die CI meldet sie.
 - Weitere Pfade gelten als sicherheitskritisch (Änderungen brauchen eine Nachprüfung): die Ausnahmen der Scanner, `.dockerignore`, `.gitignore`, `scripts/`, `import/`, `docker-compose.build.yml` und die Rechte-Tests.
 
+## [0.101.1] – 2026-12-26
+
+### Behoben
+
+- Nach dem Abmelden oder einer abgelaufenen Anmeldung bleibt im Browser-Tab nicht mehr der Titel der letzten Seite stehen, sondern nur „Ausbildungsportal“. Bei Ausbildern und Ausbildungsbeauftragten stand dort bisher zum Beispiel „Hallo“ mit ihrem Namen.
+- Nach einer Weiterleitung nennt der Browser-Tab gleich die richtige Seite, zum Beispiel beim Super-Admin nach der Anmeldung oder bei Lesezeichen mit einer alten Adresse. Bisher stand dort bis zum nächsten Neuladen nur „Ausbildungsportal“.
+
 ## [0.101.0] – 2026-12-22
 
 ### Neu

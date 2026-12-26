@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import {
+  ADMIN,
   ANNA,
   HANDY,
   inTagen,
   mitFoto,
   montagVon,
   oeffne,
+  PETRA,
   startePortal,
   text,
   ueberlauf,
@@ -178,6 +180,48 @@ test(
       await nochmal.locator('#geraete .geraete-liste li').first().waitFor();
       assert.equal(await ueberlauf(nochmal), 0);
       assert.deepEqual(p.probleme, [], 'keine Fehler in der Konsole');
+    },
+  ),
+);
+
+test(
+  'Seitentitel: folgt der Seite gleich nach der Anmeldung; danach bleibt kein Name im Tab stehen',
+  mitFoto(
+    () => p,
+    'seitentitel-abmelden',
+    async () => {
+      const titel = (s: Page, soll: string) =>
+        s.waitForFunction((t) => document.title === t, soll, { timeout: 5000 });
+      const abmelden = async (s: Page) => {
+        await s.click('.menue.ich > button');
+        await s.click('#menue-ich button:has-text("Abmelden")');
+        await s.waitForSelector('.haupt-nav', { state: 'detached' });
+      };
+
+      // die Startseite begrüßt mit Namen – nach dem Abmelden steht er nicht mehr im Tab
+      const petra = await p.seite(PETRA);
+      await titel(petra, 'Hallo Petra Lang – Ausbildungsportal');
+      await abmelden(petra);
+      await titel(petra, 'Ausbildungsportal');
+      await petra.context().close();
+
+      // ebenso, wenn die Anmeldung abläuft (hier: Cookie weg) und der nächste Seitenwechsel es merkt
+      const zweite = await p.seite(PETRA);
+      await titel(zweite, 'Hallo Petra Lang – Ausbildungsportal');
+      await zweite.context().clearCookies();
+      await zweite.click('.fuss a[href="/versionen"]');
+      await zweite.waitForSelector('.haupt-nav', { state: 'detached' });
+      await titel(zweite, 'Ausbildungsportal');
+      await zweite.context().close();
+
+      // Super-Admin: Die Anmeldung leitet weiter – der Titel folgt trotzdem von der ersten Seite an
+      const admin = await p.seite(ADMIN.name);
+      await titel(admin, 'Konten – Ausbildungsportal');
+      await admin.click('.haupt-nav a[href="/verwaltung/protokoll"]');
+      await titel(admin, 'Protokoll – Ausbildungsportal');
+      await abmelden(admin);
+      await titel(admin, 'Ausbildungsportal');
+      assert.deepEqual(p.probleme, []);
     },
   ),
 );

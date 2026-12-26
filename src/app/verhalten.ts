@@ -3,9 +3,13 @@ import { LESESEITE, setzeLesemodus, useAnsicht } from '../ansicht';
 import { pruefeAufNeueVersion } from '../api';
 import type { Konto } from '../api';
 import { halteFokusFrei, halteRueckmeldungSichtbar, halteTastaturFrei } from '../fokusFrei';
+import { umleitung } from './adressen';
 
 /** Was auf jeder Seite gleich funktioniert und selbst nichts anzeigt: Titel, Fokus, Höhe der Kopfzeile, neue Version. */
 export function useSeitenverhalten(pfad: string, konto: Konto | null | undefined): void {
+  // Kopfzeile und Inhalt stehen erst nach der Anmeldung da – und nicht, solange eine Adresse weiterleitet
+  const steht = !!konto && !konto.passwortWechsel && umleitung(pfad, konto.rolle) === null;
+
   // neue Version gleich bemerken, wenn man in die App zurückkehrt – am Handy liegt sie oft lange im Hintergrund
   // (auch ohne Glocke, also beim Super-Admin); „pageshow“: Rückkehr aus dem Zwischenspeicher des Browsers
   useEffect(() => {
@@ -32,10 +36,14 @@ export function useSeitenverhalten(pfad: string, konto: Konto | null | undefined
     if (lesen && !LESESEITE.test(pfad)) setzeLesemodus(false);
   }, [pfad, lesen]);
 
-  // Seitentitel folgt der Überschrift der Seite (Verlauf, Lesezeichen, Bildschirmleser, App-Umschalter)
+  // Seitentitel folgt der Überschrift der Seite (Verlauf, Lesezeichen, Bildschirmleser, App-Umschalter);
+  // nach dem Abmelden bleibt nichts davon stehen – die Überschrift kann einen Namen enthalten
   useEffect(() => {
-    const inhalt = document.getElementById('inhalt');
-    if (!inhalt) return;
+    const inhalt = steht ? document.getElementById('inhalt') : null;
+    if (!inhalt) {
+      document.title = 'Ausbildungsportal';
+      return;
+    }
     const setze = () => {
       const h1 = inhalt.querySelector('h1');
       const text = [...(h1?.childNodes ?? [])]
@@ -49,7 +57,7 @@ export function useSeitenverhalten(pfad: string, konto: Konto | null | undefined
     const beobachter = new MutationObserver(setze);
     beobachter.observe(inhalt, { childList: true, subtree: true, characterData: true });
     return () => beobachter.disconnect();
-  }, [konto?.id, konto?.passwortWechsel]);
+  }, [konto?.id, steht]);
 
   // Nach einem Seitenwechsel steht der Fokus am Anfang des Inhalts, nicht mehr im Menü
   const ersterPfad = useRef(pfad);
@@ -61,7 +69,7 @@ export function useSeitenverhalten(pfad: string, konto: Konto | null | undefined
 
   // Höhe der festen Kopfzeile als CSS-Variable – daran richten sich Seitenleisten und Sprungziele aus
   useEffect(() => {
-    const leiste = document.querySelector('.leiste');
+    const leiste = steht ? document.querySelector('.leiste') : null;
     if (!leiste) return;
     const setze = () =>
       document.documentElement.style.setProperty(
@@ -72,7 +80,7 @@ export function useSeitenverhalten(pfad: string, konto: Konto | null | undefined
     const beobachter = new ResizeObserver(setze);
     beobachter.observe(leiste);
     return () => beobachter.disconnect();
-  }, [konto?.id, konto?.passwortWechsel]);
+  }, [konto?.id, steht]);
 }
 
 /**
