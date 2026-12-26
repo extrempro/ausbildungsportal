@@ -57,7 +57,8 @@ Node ab 26.15.1. Lokal ohne Microsoft anmelden: `DEV_ANMELDUNG=true` (nie im Ech
 | `server/begleiter.ts`, `src/begleiter.tsx`, `src/begleiter/figuren.tsx` | Begleiter der Azubis: selbst gezeichnete Figur mit Zubehör, das sich über die Ausbildungszeit verteilt – freiwillig, privat, ohne Punkte; Schalter für das ganze Portal beim Super-Admin |
 | `server/begleiter-erinnerung.ts` | woran der Begleiter erinnert (fehlender Bericht, Berufsschule, Firmentermin, Prüfung, Urlaub, Unterschrift) – bei jeder Abfrage neu errechnet, nichts gespeichert, nie ans Lernen; neue Arten dort, in `ERINNERUNGEN` in `src/begleiter.tsx` und im Handbuch |
 | `src/fuehrung.tsx` | die Führung beim ersten Anmelden, je Rolle eine Folge von Stationen; `server/test/fuehrung.test.ts` prüft, dass jede Station auf etwas zeigt, das es gibt |
-| `src/App.tsx`, `src/router.tsx` | Seiten und eigener Router (`geheZu`, `<Link>`, `useUngespeichert`) |
+| `src/App.tsx`, `src/app/` | setzt das Portal zusammen; je Teil eine Datei, z. B. `seite.tsx` (welche Seite zu welcher Adresse und Rolle), `navigation.ts` (Menüpunkte je Rolle), `useKonto.ts` (Konto laden, abmelden) |
+| `src/router.tsx` | eigener Router (`geheZu`, `<Link>`, `useUngespeichert`) |
 | `src/pages/` | je Seite eine Datei; `Handbuch.tsx` ist das Handbuch für alle Rollen |
 | `src/dialoge.tsx` | `rueckfrage()`, `melde()`, `<Ladefehler>` |
 | `src/index.css` | das eine Stylesheet |
@@ -103,7 +104,7 @@ Vollständig in `docs/bedienregeln.md` (Verhalten) und `docs/gestaltung.md` (Aus
 - **Ungespeichertes:** `useUngespeichert()`; Seitenwechsel nur über `geheZu` oder `<Link>`.
 - **Knöpfe:** Tätigkeit + Gegenstand. Hauptknopf `.knopf`, Nebenknopf `.knopf.schlicht`. Gefüllter roter Knopf ist `knopf rot`; `.gefahr` ist nur rote Schrift für schlichte Knöpfe.
 - **Aufklappen:** `details.karte` oder `details.klapp` – keine eigene Bauform.
-- **Navigation überall gleich** (jede Rolle, PC, Tablet, Handy): Punkte nur in `src/App.tsx` pflegen, gleiche Seitenart in derselben Gruppe, Zahlen auch in Menüs und am Knopf davor, eine Grenze bei 1024 px, Seiten-Navigation heißt „Inhalt“, Reiter nur zwischen gleichrangigen Seiten, eine Ebene tiefer der Pfad (`<Pfad>` aus `src/pfad.tsx`) statt Zurück-Links. `e2e/10-navigation.test.ts` prüft es. Einzelheiten in `docs/bedienregeln.md`.
+- **Navigation überall gleich** (jede Rolle, PC, Tablet, Handy): Punkte nur in `src/app/navigation.ts` pflegen, gleiche Seitenart in derselben Gruppe, Zahlen auch in Menüs und am Knopf davor, eine Grenze bei 1024 px, Seiten-Navigation heißt „Inhalt“, Reiter nur zwischen gleichrangigen Seiten, eine Ebene tiefer der Pfad (`<Pfad>` aus `src/pfad.tsx`) statt Zurück-Links. `e2e/10-navigation.test.ts` prüft es. Einzelheiten in `docs/bedienregeln.md`.
 - **Plan-Einträge:** immer über `EintragFelder` (`src/eintragFelder.tsx`).
 - **Personen:** `<Avatar>` aus `src/avatar.tsx`.
 - **Farben:** nur über die Variablen `--c-…` in `src/index.css` (hell und dunkel sind dort festgelegt). Keine festen Farbwerte in neuen Regeln. Einzige Ausnahme: die Figuren des Begleiters haben eigene Farben `--bf-…`.
