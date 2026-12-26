@@ -10,7 +10,6 @@ import { test } from 'node:test';
  */
 const src = join(import.meta.dirname, '..', '..', 'src');
 const fuehrung = readFileSync(join(src, 'fuehrung.tsx'), 'utf8');
-const app = readFileSync(join(src, 'App.tsx'), 'utf8');
 
 function quelltext(dir: string): string {
   let out = '';
@@ -22,6 +21,8 @@ function quelltext(dir: string): string {
   return out;
 }
 const rest = quelltext(src);
+// Navigation und Seitenwahl
+const app = readFileSync(join(src, 'App.tsx'), 'utf8') + quelltext(join(src, 'app'));
 
 test('Führung: jede Station zeigt auf eine Seite und auf Stellen, die es im Portal gibt', () => {
   const pfade = [...fuehrung.matchAll(/pfad: '([^']+)'/g)].map((m) => m[1]);

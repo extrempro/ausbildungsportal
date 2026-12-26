@@ -225,7 +225,7 @@ Dazu, nicht privat: `lern_paket_stand` (Prüfsumme je Unterthema, für „Lernin
 
 ## 4. Screens
 
-Pfade des eigenen Routers (`src/App.tsx`). Navigation: ab 1024 px Kopfzeile mit Gruppen, darunter Leiste unten mit „Mehr“. Rechts in der Kopfzeile auf jeder Seite: „Volle Breite“ (ab 1300 px), „Rückmeldung geben“, Glocke, Menü am Namen. Die Kopfzeile ist in beiden Darstellungen dunkles Indigo wie die Anmeldeseite (aktiver Bereich mit gelbem Strich); Akzentfarbe Indigo (`docs/gestaltung.md`).
+Pfade des eigenen Routers (`src/router.tsx`); welche Seite zu welchem Pfad gehört, steht je Rolle in `src/app/seite.tsx`. Navigation: ab 1024 px Kopfzeile mit Gruppen, darunter Leiste unten mit „Mehr“. Rechts in der Kopfzeile auf jeder Seite: „Volle Breite“ (ab 1300 px), „Rückmeldung geben“, Glocke, Menü am Namen. Die Kopfzeile ist in beiden Darstellungen dunkles Indigo wie die Anmeldeseite (aktiver Bereich mit gelbem Strich); Akzentfarbe Indigo (`docs/gestaltung.md`).
 
 Gleichrangige Seiten eines Bereichs haben Reiter; Seiten weiter innen zeigen über der Überschrift den Pfad mit den Ebenen darüber (`src/pfad.tsx`), z. B. „Azubis › Anna Azubi › Berichtsheft“. Alle Bedienflächen sind mindestens 44 × 44 px.
 
