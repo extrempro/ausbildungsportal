@@ -69,3 +69,4 @@ export function useZahlen(konto: Konto | null | undefined, pfad: string, melden:
     ladeUrlaub,
   };
 }
+export type Zahlen = ReturnType<typeof useZahlen>;
