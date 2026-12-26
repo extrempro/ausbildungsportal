@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Die E2E-Tests laufen mit vier Testdateien gleichzeitig statt nacheinander (`npm run e2e`); die Prüfungen am Pull Request werden dadurch deutlich schneller. Kein Test fällt weg.
 - `CLAUDE.md` nennt den neuen Ort der Seitenwahl und der Menüpunkte (`src/app/`).
 - Welche Seite zu welcher Adresse und Rolle gehört, steht jetzt in `src/app/` statt in der großen Funktion `App()`: je Rolle eine eigene Liste, dazu die Weiterleitungen alter Adressen. Konto laden, Darstellung, Menüs, Führung und die Zahlen an den Menüpunkten liegen dort je in einer eigenen Datei. Die Menüpunkte aller Rollen stehen in `src/app/navigation.ts`, Kopfzeile und Leiste unten daneben. An Verhalten und Aussehen ändert sich nichts.
 - Der Code des Ausbildungsplans ist in kleinere Teile zerlegt (`src/plan/`): Laden, Rechnen, Anzeige und die Bausteine der Seite liegen je in einer eigenen Datei. An Verhalten und Aussehen ändert sich nichts.
