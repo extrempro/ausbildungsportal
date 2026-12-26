@@ -435,3 +435,13 @@ Unabhängiger Prüfer:
 - **Ohne Fund geprüft:** Herkunft und Prüfsumme von Prettier, älter als 7 Tage, keine eigenen Abhängigkeiten, keine Install-Skripte, nicht im fertigen Abbild (`npm ci --omit=dev`); keine neuen Ausnahme-Kommentare; `.github/`, `.npmrc` und `Dockerfile` unberührt; `.git-blame-ignore-revs` wirkt nur auf `git blame`, nicht auf Diffs.
 - **Nicht geprüft:** der Quellcode von Prettier selbst.
 - **Daten und Rechte:** keine Änderung.
+
+## Nachprüfung 26.12.2026: Format-Prüfung in der CI
+
+- **Anlass:** Der Job `pruefen` führt am Ende `npm run format:pruefen` aus (Prettier, nur lesend). Ist der Code nicht einheitlich gesetzt, scheitert der Lauf.
+- **Berührte kritische Pfade:** `.github/workflows/ci.yml` (ein Schritt, ein Kommentar).
+- **Vorgehen:** Ein unabhängiger Prüfer, der nur den Diff und das Repository kannte, hat versucht, die Prüfung zu umgehen und eine Schwächung der übrigen Schritte zu finden.
+- **Umgesetzt aus seinen Hinweisen:** Der Schritt steht hinter Typen, Tests und Build, damit deren Ergebnisse auch bei falschem Format da sind. Die Ordner in `.prettierignore` gelten nur noch im Wurzelordner; ein Ordner wie `server/data/` wird mitgeprüft.
+- **Ohne Fund geprüft:** kein Schritt entfernt, Rechte (`contents: read`) und Auslöser unverändert, keine Geheimnisse; eine Prettier-Konfiguration aus dem Pull Request kann Code ausführen, das können `npm ci` und `npm test` im selben Job aber auch; alle 238 Dateien erfasst, eine falsch gesetzte Datei lässt die Prüfung scheitern.
+- **Grenzen:** Die Prüfung betrifft nur den Stil und lässt sich umgehen (z. B. `prettier-ignore`); sie ersetzt keine Sicherheitsprüfung. Setzt eine neue Version von Prettier Code anders, scheitert der Pull Request von Dependabot, bis `npm run format` dort gelaufen ist.
+- **Daten und Rechte:** keine Änderung.

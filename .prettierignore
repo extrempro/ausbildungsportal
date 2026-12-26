@@ -6,10 +6,10 @@
 *.json
 *.html
 *.webmanifest
-.github/
-content/
-data/
-dist/
-docs/
-import/
-lerninhalte/
+/.github/
+/content/
+/data/
+/dist/
+/docs/
+/import/
+/lerninhalte/
