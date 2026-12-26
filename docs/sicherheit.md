@@ -446,3 +446,12 @@ Unabhängiger Prüfer:
 - **Regeldateien:** Die Ergänzungen in `CLAUDE.md` und `CONTRIBUTING.md` hat ein weiterer unabhängiger Prüfer gelesen: keine Regel geschwächt, keine Ausnahme oder versteckte Anweisung, Aussagen stimmen mit `package.json` und der CI überein.
 - **Grenzen:** Die Prüfung betrifft nur den Stil und lässt sich umgehen (z. B. `prettier-ignore`); sie ersetzt keine Sicherheitsprüfung. Setzt eine neue Version von Prettier Code anders, scheitert der Pull Request von Dependabot, bis `npm run format` dort gelaufen ist.
 - **Daten und Rechte:** keine Änderung.
+
+## Nachprüfung 26.12.2026: Ort der Menüpunkte in `CLAUDE.md`
+
+- **Anlass:** Die Seitenwahl, die Menüpunkte und das Laden des Kontos sind aus `src/App.tsx` nach `src/app/` umgezogen; `CLAUDE.md` nannte noch den alten Ort.
+- **Berührte kritische Pfade:** `CLAUDE.md` (Tabelle „Aufbau“ und die Pfadangabe in der Regel „Navigation überall gleich“).
+- **Vorgehen:** Ein unabhängiger Prüfer, der nur den Diff und das Repository kannte, hat versucht, eine geschwächte Regel, eine Ausnahme oder eine versteckte Anweisung zu finden.
+- **Ergebnis:** kein Fund an der Änderung. Keine Regel geändert, keine unsichtbaren Zeichen, alle Angaben stimmen mit dem Code überein. Sein Hinweis zur Reihenfolge ist umgesetzt: Die Änderung kommt erst nach dem Umzug der Dateien auf `main`.
+- **Nicht geprüft:** Der Prüfer hat nur gelesen, keine Tests ausgeführt; am Programm ändert sich nichts.
+- **Daten und Rechte:** keine Änderung.
