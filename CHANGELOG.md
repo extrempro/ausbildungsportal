@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Der Code des Ausbildungsplans ist in kleinere Teile zerlegt (`src/plan/`): Laden, Rechnen, Anzeige und die Bausteine der Seite liegen je in einer eigenen Datei. An Verhalten und Aussehen ändert sich nichts.
 - Die CI prüft bei jedem Pull Request, ob der Code einheitlich gesetzt ist (`npm run format:pruefen`); `CLAUDE.md` und `CONTRIBUTING.md` nennen den Befehl `npm run format`.
 - Einheitlicher Code: Prettier setzt Programmcode und Stylesheets (`npm run format`, prüfen mit `npm run format:pruefen`), Zeilen bis 100 Zeichen. Der ganze Code ist einmal neu formatiert; am Verhalten ändert sich nichts.
 - Handbuch-Kapitel dürfen im Quelltext jetzt 200 statt 100 Zeilen haben, weil der Formatter dieselben Texte auf mehr Zeilen verteilt.
