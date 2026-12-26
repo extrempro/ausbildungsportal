@@ -3,45 +3,12 @@ import type { ReactNode } from 'react';
 import { api, eingebettet, pruefeAufNeueVersion, ROLLE_TEXT, setzeAbmeldung } from './api';
 import type { Konto, Logos, Theme } from './api';
 import { Anmelden } from './pages/Anmelden';
-import { AzubiDetail } from './pages/AzubiDetail';
-import { Azubis } from './pages/Azubis';
-import { BerichtSeite } from './pages/Bericht';
-import { Abzeichnen } from './pages/Abzeichnen';
-import { BerichteDruck, Berichtsheft } from './pages/Berichtsheft';
-import { BerichteEinlesen } from './pages/BerichteEinlesen';
-import { Konten } from './pages/Konten';
-import { PlanSeite } from './pages/Plan';
-import { Sammelplanung } from './pages/Sammelplanung';
-import { Schulbloecke } from './pages/Schulbloecke';
-import { SchulplanEinlesen } from './pages/SchulplanEinlesen';
-import { Versionen } from './pages/Versionen';
-import { Vorlagen } from './pages/Vorlagen';
-import { KontoSeite, PasswortFormular } from './pages/Konto';
-import { Jahreskalender } from './pages/Jahreskalender';
-import { Gaertnerei, GameVault, PflanzenRegal, VaultTropfen } from './pages/GameVault';
-import { Lernen } from './pages/Lernen';
-import { BegriffeMemory, ZeitSprint } from './pages/Lernspiele';
-import { DuellSpielen, Duelle } from './pages/Duelle';
-import { LerninhalteListe, LerninhalteUebersicht } from './pages/Lerninhalte';
-import { LernEinreichungen } from './pages/LernEinreichungen';
+import { startseite, umleitung } from './app/adressen';
+import { waehleSeite } from './app/seite';
 import { useBegleiter } from './begleiter';
-import { Anleitungen, LernAzubi, Leseansicht } from './lernen/basis';
-import { Planer } from './pages/Planer';
-import { LernKompendium } from './pages/LernKompendium';
-import { LernThema } from './pages/LernThema';
-import { LernKarten, LernQuiz, LernUeben } from './pages/LernUeben';
-import { Protokoll } from './pages/Protokoll';
-import { Stammdaten, STAMMDATEN_ABSCHNITTE } from './pages/Stammdaten';
-import type { StammdatenAbschnitt } from './pages/Stammdaten';
-import { Start } from './pages/Start';
-import { UrlaubAzubi, UrlaubListe } from './pages/Urlaub';
+import { LernAzubi } from './lernen/basis';
+import { PasswortFormular } from './pages/Konto';
 import { merkeRolle } from './azubiReiter';
-import { WuenscheAzubi, WuenscheListe } from './pages/Einsatzwuensche';
-import { Erinnerungen } from './pages/Erinnerungen';
-import { Zeitleiste } from './pages/Zeitleiste';
-import { Einrichtung, EINRICHTUNG_ABSCHNITTE } from './pages/Erscheinungsbild';
-import type { EinrichtungAbschnitt } from './pages/Erscheinungsbild';
-import { Handbuch } from './pages/Handbuch';
 import { Fuehrung } from './fuehrung';
 import { Dialoge, melde, useFensterFokus } from './dialoge';
 import { halteFokusFrei, halteRueckmeldungSichtbar, halteTastaturFrei } from './fokusFrei';
@@ -54,10 +21,7 @@ import {
   useAnsicht,
   useBreitesFenster,
 } from './ansicht';
-import { Rueckmeldungen } from './pages/Rueckmeldungen';
 import { Glocke } from './glocke';
-import { Meldungen } from './pages/Meldungen';
-import { MeineMeldungen } from './pages/MeineMeldungen';
 import { Avatar } from './avatar';
 import { Icon } from './icons';
 import type { IconName } from './icons';
@@ -94,39 +58,6 @@ function wendeThemeAn(theme: Theme): boolean {
     // ohne Speicher gilt das Schema erst nach dem Laden des Kontos
   }
   return dunkel;
-}
-
-/**
- * Planer, Lernen und Anleitungen gibt es nur, wenn sie für den Azubi freigeschaltet sind – das erfährt die App beim Laden.
- * Wird etwas freigeschaltet, während das Portal offen ist (die Glocke meldet es und führt hierher), fragt die Seite
- * einmal nach, bevor sie „nicht gefunden“ sagt. Gibt es die Seite jetzt, zeigt die App sie von selbst.
- */
-function NichtGefunden({
-  start,
-  nachfragen,
-}: {
-  start: string;
-  nachfragen: (() => Promise<void>) | null;
-}) {
-  const [fertig, setFertig] = useState(nachfragen === null);
-  useEffect(() => {
-    if (!nachfragen) return;
-    let da = true;
-    void nachfragen().then(() => da && setFertig(true));
-    return () => {
-      da = false;
-    };
-    // nur einmal je Seite – `nachfragen` ist bei jedem Zeichnen eine neue Funktion
-  }, []);
-  if (!fertig) return <p className="leise">Lädt …</p>;
-  return (
-    <>
-      <h1>Seite nicht gefunden</h1>
-      <p>
-        <Link zu={start}>Zur Startseite</Link>
-      </p>
-    </>
-  );
 }
 
 export function App() {
@@ -439,198 +370,36 @@ export function App() {
     );
   }
 
-  const verwaltet = konto.rolle === 'admin' || konto.rolle === 'ausbilder';
-  // der Super-Admin hat nur die Kontenverwaltung
-  const start = konto.rolle === 'admin' ? '/verwaltung/konten' : '/';
-  if (pfad === '/anmelden' || pfad === '/super' || (konto.rolle === 'admin' && pfad === '/')) {
-    queueMicrotask(() => geheZu(start));
+  const start = startseite(konto.rolle);
+  const ziel = umleitung(pfad, konto.rolle);
+  if (ziel !== null) {
+    queueMicrotask(() => geheZu(ziel));
     return null;
   }
 
-  const betreut = konto.rolle === 'ausbilder' || konto.rolle === 'beauftragter';
-  const azubiId = /^\/azubis\/(\d{1,12})$/.exec(pfad)?.[1];
-  // Berichtsheft: das eigene (/berichtsheft…) oder das eines betreuten Azubis (/azubis/12/berichtsheft…)
-  const heft = /^(?:\/azubis\/(\d{1,12}))?\/berichtsheft(?:\/(druck|\d{4}-\d{2}-\d{2}))?$/.exec(
-    pfad,
-  );
-  const heftAzubi = heft
-    ? heft[1]
-      ? betreut
-        ? Number(heft[1])
-        : null
-      : konto.rolle === 'azubi'
-        ? konto.id
-        : null
-    : null;
-
-  // Plan eines betreuten Azubis; der eigene Plan des Azubis ist seine Startseite
-  const plan = /^\/azubis\/(\d{1,12})\/plan$/.exec(pfad);
-  const planAzubi = plan && betreut ? Number(plan[1]) : null;
-  // alte Adressen
-  const ALT: Record<string, string> = {
-    '/hilfe': '/handbuch',
-    '/sammelplanung': '/planung/sammelplanung',
-    '/verwaltung/vorlagen': '/planung/bausteine',
-  };
-  if ((pfad === '/plan' && konto.rolle === 'azubi') || ALT[pfad]) {
-    queueMicrotask(() => geheZu(ALT[pfad] ?? '/'));
-    return null;
-  }
-
-  const jahrAzubi = /^\/jahreskalender\/(\d{1,12})$/.exec(pfad)?.[1];
-  const urlaubAzubi = /^\/azubis\/(\d{1,12})\/urlaub$/.exec(pfad)?.[1];
-  const zeitleisteAzubi = /^\/azubis\/(\d{1,12})\/zeitleiste$/.exec(pfad)?.[1];
   // die Reiter eines Azubis zeigen die Zeitleiste nur Ausbildern
   merkeRolle(konto.rolle);
-  // Leseansicht der Lerninhalte für Ausbilder und Beauftragte: /lerninhalte/<paket>[/kompendium|/<themenfeld>]
-  const lesePfad = /^\/lerninhalte\/([a-z0-9][a-z0-9-]{0,30})(?:\/([a-z0-9-]{1,40}))?$/.exec(pfad);
-  const anleitung = /^\/anleitungen\/([a-z0-9-]{1,40})$/.exec(pfad)?.[1];
-  const duellId = /^\/lernen\/vault\/duelle\/(\d{1,12})$/.exec(pfad)?.[1];
-  const lernThema = /^\/lernen\/(?!ueben$|vault$)([a-z0-9-]{1,40})$/.exec(pfad)?.[1];
-  const lernKarten = /^\/lernen\/ueben\/karten\/([a-z0-9-]{1,40})$/.exec(pfad)?.[1];
-  const lernQuiz = /^\/lernen\/ueben\/quiz\/([a-z0-9-]{1,40}\.[a-z0-9-]{1,60})$/.exec(pfad)?.[1];
-
-  let seite;
-  if (pfad === '/' && konto.rolle === 'azubi')
-    seite = <PlanSeite key={konto.id} azubiId={konto.id} />;
-  else if (pfad === '/' && konto.rolle !== 'admin') seite = <Start konto={konto} />;
-  else if (pfad === '/berichtsheft/einlesen' && konto.rolle === 'azubi')
-    seite = <BerichteEinlesen key={konto.id} azubiId={konto.id} />;
-  else if (heft && heftAzubi !== null && heft[2] === 'druck')
-    seite = <BerichteDruck key={heftAzubi} azubiId={heftAzubi} />;
-  else if (heft && heftAzubi !== null && heft[2])
-    seite = (
-      <BerichtSeite
-        key={`${heftAzubi}-${heft[2]}`}
-        azubiId={heftAzubi}
-        montag={heft[2]}
-        eigenes={!heft[1]}
-      />
-    );
-  else if (heft && heftAzubi !== null) seite = <Berichtsheft key={heftAzubi} azubiId={heftAzubi} />;
-  else if (plan && planAzubi !== null) seite = <PlanSeite key={planAzubi} azubiId={planAzubi} />;
-  else if (pfad === '/jahreskalender' && (betreut || konto.rolle === 'azubi'))
-    seite = <Jahreskalender />;
-  else if (jahrAzubi && betreut)
-    seite = <Jahreskalender key={jahrAzubi} azubiId={Number(jahrAzubi)} />;
-  else if (pfad === '/urlaub' && konto.rolle === 'azubi')
-    seite = <UrlaubAzubi key={konto.id} azubiId={konto.id} />;
-  else if (pfad === '/urlaub' && betreut)
-    seite = <UrlaubListe konto={konto} onGeaendert={ladeUrlaubZuTun} />;
-  else if (urlaubAzubi && betreut)
-    seite = <UrlaubAzubi key={urlaubAzubi} azubiId={Number(urlaubAzubi)} />;
-  else if (zeitleisteAzubi && konto.rolle === 'ausbilder')
-    seite = <Zeitleiste key={zeitleisteAzubi} azubiId={Number(zeitleisteAzubi)} />;
-  else if (pfad === '/einsatzwuensche' && konto.rolle === 'azubi')
-    seite = <WuenscheAzubi key={konto.id} azubiId={konto.id} />;
-  else if (pfad === '/planung/einsatzwuensche' && konto.rolle === 'ausbilder')
-    seite = <WuenscheListe onGeaendert={setOffeneEinsatzwuensche} />;
-  else if (pfad === '/erinnerungen' && betreut)
-    seite = <Erinnerungen rolle={konto.rolle} onGeaendert={setFaelligeErinnerungen} />;
-  else if (pfad === '/planung/sammelplanung' && konto.rolle === 'ausbilder')
-    seite = <Sammelplanung />;
-  else if (pfad === '/planung/schulbloecke' && konto.rolle === 'ausbilder')
-    seite = <Schulbloecke />;
-  else if (pfad === '/planung/schulbloecke/einlesen' && konto.rolle === 'ausbilder')
-    seite = <SchulplanEinlesen />;
-  else if (pfad === '/planung/bausteine' && konto.rolle === 'ausbilder') seite = <Vorlagen />;
-  else if (pfad === '/versionen') seite = <Versionen />;
-  else if (pfad === '/handbuch')
-    seite = <Handbuch rolle={konto.rolle} onFuehrung={starteFuehrung} />;
-  else if (pfad === '/verwaltung/einrichtung' && konto.rolle === 'admin')
-    seite = <Einrichtung logos={logos} onGeaendert={setLogos} />;
-  else if (
-    konto.rolle === 'admin' &&
-    pfad.startsWith('/verwaltung/einrichtung/') &&
-    (EINRICHTUNG_ABSCHNITTE as readonly string[]).includes(pfad.slice(24))
-  )
-    seite = (
-      <Einrichtung
-        abschnitt={pfad.slice(24) as EinrichtungAbschnitt}
-        logos={logos}
-        onGeaendert={setLogos}
-      />
-    );
-  // alte Adresse (bis 0.99): Lesezeichen und Verweise landen beim Logo
-  else if (pfad === '/verwaltung/erscheinungsbild' && konto.rolle === 'admin')
-    seite = <Einrichtung abschnitt="logo" logos={logos} onGeaendert={setLogos} />;
-  else if (pfad === '/abzeichnen' && betreut) seite = <Abzeichnen />;
-  else if (pfad === '/azubis' && betreut) seite = <Azubis ich={konto} />;
-  else if (azubiId && betreut)
-    seite = <AzubiDetail key={azubiId} id={Number(azubiId)} ich={konto} />;
-  else if (pfad === '/verwaltung/stammdaten' && konto.rolle === 'ausbilder') seite = <Stammdaten />;
-  else if (
-    konto.rolle === 'ausbilder' &&
-    pfad.startsWith('/verwaltung/stammdaten/') &&
-    (STAMMDATEN_ABSCHNITTE as readonly string[]).includes(pfad.slice(23))
-  )
-    seite = <Stammdaten abschnitt={pfad.slice(23) as StammdatenAbschnitt} />;
-  else if (pfad === '/verwaltung/konten' && verwaltet) seite = <Konten ich={konto} />;
-  else if (pfad === '/verwaltung/protokoll' && konto.rolle === 'admin') seite = <Protokoll />;
-  else if (pfad === '/verwaltung/lerninhalte' && konto.rolle === 'admin')
-    seite = <LernEinreichungen onGeaendert={setOffeneEinreichungen} />;
-  else if (pfad === '/verwaltung/meldungen' && konto.rolle === 'admin')
-    seite = <Meldungen onGeaendert={setOffeneMeldungen} />;
-  else if (pfad === '/rueckmeldungen' && konto.rolle === 'ausbilder')
-    seite = <Rueckmeldungen onGeaendert={setOffeneWuensche} />;
-  else if (pfad === '/lerninhalte' && betreut)
-    seite = <LerninhalteListe ausbilder={konto.rolle === 'ausbilder'} />;
-  else if (lesePfad && betreut)
-    seite = (
-      <Leseansicht paket={lesePfad[1]}>
-        {!lesePfad[2] ? (
-          <LerninhalteUebersicht />
-        ) : lesePfad[2] === 'kompendium' ? (
-          <LernKompendium />
-        ) : (
-          <LernThema key={lesePfad[2]} id={lesePfad[2]} />
-        )}
-      </Leseansicht>
-    );
-  else if (pfad === '/planer' && planer) seite = <Planer />;
-  // Paket für alle Berufe: jeder Azubi liest es – auch ohne eigenes Lernmodul
-  else if (pfad === '/anleitungen' && anleitungen)
-    seite = (
-      <Anleitungen>
-        <LerninhalteUebersicht />
-      </Anleitungen>
-    );
-  else if (anleitung && anleitungen)
-    seite = (
-      <Anleitungen>
-        <LernThema key={anleitung} id={anleitung} />
-      </Anleitungen>
-    );
-  else if (pfad === '/lernen' && lernen) seite = <Lernen />;
-  else if (pfad === '/lernen/kompendium' && lernen) seite = <LernKompendium />;
-  else if (pfad === '/lernen/ueben' && lernen) seite = <LernUeben />;
-  else if (pfad === '/lernen/vault' && lernen && vault) seite = <GameVault />;
-  else if (pfad === '/lernen/vault/regal' && lernen && vault) seite = <PflanzenRegal />;
-  else if (pfad === '/lernen/vault/gaertnerei' && lernen && vault) seite = <Gaertnerei />;
-  else if (pfad === '/lernen/vault/tropfen' && lernen && vault) seite = <VaultTropfen />;
-  else if (pfad === '/lernen/vault/memory' && lernen && vault) seite = <BegriffeMemory />;
-  else if (pfad === '/lernen/vault/sprint' && lernen && vault) seite = <ZeitSprint />;
-  else if (pfad === '/lernen/vault/duelle' && lernen && vault) seite = <Duelle />;
-  else if (duellId && lernen && vault) seite = <DuellSpielen id={duellId} />;
-  else if (lernKarten && lernen) seite = <LernKarten key={lernKarten} feld={lernKarten} />;
-  else if (lernQuiz && lernen) seite = <LernQuiz key={lernQuiz} id={lernQuiz} />;
-  else if (lernThema && lernen) seite = <LernThema id={lernThema} />;
-  else if (pfad === '/meine-meldungen')
-    seite = <MeineMeldungen onGeaendert={(neu) => setMeine({ da: true, neu })} />;
-  else if (pfad === '/konto')
-    seite = <KontoSeite konto={konto} profilbild={profilbild} onGeaendert={lade} />;
-  else
-    seite = (
-      <NichtGefunden
-        key={pfad}
-        start={start}
-        nachfragen={
-          konto.rolle === 'azubi' && /^\/(planer|lernen|anleitungen)(\/|$)/.test(pfad)
-            ? () => hole(true)
-            : null
-        }
-      />
-    );
+  const seite = waehleSeite({
+    pfad,
+    konto,
+    lernen,
+    vault,
+    anleitungen,
+    planer,
+    profilbild,
+    logos,
+    onKonto: lade,
+    onNachfragen: () => hole(true),
+    onFuehrung: starteFuehrung,
+    onLogos: setLogos,
+    onUrlaub: ladeUrlaubZuTun,
+    onEinsatzwuensche: setOffeneEinsatzwuensche,
+    onErinnerungen: setFaelligeErinnerungen,
+    onWuensche: setOffeneWuensche,
+    onEinreichungen: setOffeneEinreichungen,
+    onMeldungen: setOffeneMeldungen,
+    onMeineMeldungen: (neu) => setMeine({ da: true, neu }),
+  });
 
   // ---------- Navigation je Rolle ----------
   const haupt: Punkt[] =
