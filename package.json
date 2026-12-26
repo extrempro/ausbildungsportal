@@ -17,7 +17,7 @@
     "format": "prettier --write \"{src,server,e2e,scripts,public}/**/*.{ts,tsx,js,css}\"",
     "format:pruefen": "prettier --check \"{src,server,e2e,scripts,public}/**/*.{ts,tsx,js,css}\"",
     "bilder": "tsx scripts/build.ts && tsx e2e/bilder.ts",
-    "e2e": "tsx scripts/build.ts && tsx --test --test-concurrency=1 \"e2e/*.test.ts\"",
+    "e2e": "tsx scripts/build.ts && tsx --test --test-concurrency=4 \"e2e/*.test.ts\"",
     "backup": "tsx scripts/backup.ts",
     "admin-reset": "tsx scripts/admin-reset.ts"
   },
