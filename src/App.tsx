@@ -1,31 +1,29 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { api, eingebettet, pruefeAufNeueVersion, ROLLE_TEXT, setzeAbmeldung } from './api';
-import type { Konto, Logos, Theme } from './api';
-import { Anmelden } from './pages/Anmelden';
+import { LesemodusEnde, setzeBreit, useAnsicht, useBreitesFenster } from './ansicht';
+import { api, eingebettet, ROLLE_TEXT } from './api';
+import type { Logos } from './api';
 import { startseite, umleitung } from './app/adressen';
 import { waehleSeite } from './app/seite';
-import { useBegleiter } from './begleiter';
-import { LernAzubi } from './lernen/basis';
-import { PasswortFormular } from './pages/Konto';
-import { merkeRolle } from './azubiReiter';
-import { Fuehrung } from './fuehrung';
-import { Dialoge, melde, useFensterFokus } from './dialoge';
-import { halteFokusFrei, halteRueckmeldungSichtbar, halteTastaturFrei } from './fokusFrei';
-import { RueckmeldungFenster } from './fehler';
-import {
-  LESESEITE,
-  LesemodusEnde,
-  setzeBreit,
-  setzeLesemodus,
-  useAnsicht,
-  useBreitesFenster,
-} from './ansicht';
-import { Glocke } from './glocke';
+import { useDarstellung } from './app/useDarstellung';
+import { useFuehrung } from './app/useFuehrung';
+import { useKonto } from './app/useKonto';
+import { useMenue } from './app/useMenue';
+import { useZahlen } from './app/useZahlen';
+import { useInstallation, useSeitenverhalten, useWeitUnten } from './app/verhalten';
 import { Avatar } from './avatar';
+import { merkeRolle } from './azubiReiter';
+import { useBegleiter } from './begleiter';
+import { Dialoge, melde, useFensterFokus } from './dialoge';
+import { RueckmeldungFenster } from './fehler';
+import { Fuehrung } from './fuehrung';
+import { Glocke } from './glocke';
 import { Icon } from './icons';
 import type { IconName } from './icons';
-import { geheZu, hatUngespeichertes, Link, usePfad } from './router';
+import { LernAzubi } from './lernen/basis';
+import { Anmelden } from './pages/Anmelden';
+import { PasswortFormular } from './pages/Konto';
+import { geheZu, Link, usePfad } from './router';
 import { AbgemeldetFenster, SitzungsWarnung } from './sitzung';
 
 interface Punkt {
@@ -42,284 +40,38 @@ interface Punkt {
   /** Zahl am Menüpunkt, z. B. offene Fehlermeldungen */
   zahl?: number;
 }
-type Menue = 'verwaltung' | 'planung' | 'ich' | 'mehr' | 'glocke' | null;
-
-function wendeThemeAn(theme: Theme): boolean {
-  const dunkel =
-    theme === 'dark' ||
-    (theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-  document.documentElement.classList.toggle('dark', dunkel);
-  // Farbe der Browser- und Statusleiste (Android) passend zur Kopfzeile – die ist hell und dunkel Indigo (--c-kopf)
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#1e1b4b');
-  // fürs nächste Laden merken, damit die Seite nicht erst hell aufblitzt (siehe main.tsx)
-  try {
-    localStorage.setItem('theme', theme);
-  } catch {
-    // ohne Speicher gilt das Schema erst nach dem Laden des Kontos
-  }
-  return dunkel;
-}
 
 export function App() {
   const pfad = usePfad();
-  const [konto, setKonto] = useState<Konto | null | undefined>(undefined); // undefined = lädt
-  // Lernmodul: nur für Azubis, deren Ausbildungsberuf ein Inhaltspaket hat
-  const [lernen, setLernen] = useState(false);
-  // Game Vault (Pflanzenregal): nur Azubis mit Lernmodul, wenn der Super-Admin ihn eingeschaltet hat
-  const [vault, setVault] = useState(false);
-  // Titel des Lernpakets für alle Berufe (Anleitungen) – null, wenn es keins gibt; nur Azubis
-  const [anleitungen, setAnleitungen] = useState<string | null>(null);
-  // Titel des Planers für das Prüfungsvorhaben (z. B. „Abschlussprojekt“) – null, solange er für den Azubi nicht freigeschaltet ist
-  const [planer, setPlaner] = useState<string | null>(null);
-  const [version, setVersion] = useState('');
-  const [dunkel, setDunkel] = useState(false);
-  const [menue, setMenue] = useState<Menue>(null);
-  // interaktive Führung: läuft gerade / wird beim ersten Besuch einmal angeboten
-  const [fuehrung, setFuehrung] = useState(false);
-  const [angebot, setAngebot] = useState(false);
-  // Fenster „Rückmeldung geben“ und (Super-Admin) Zahl der offenen Fehler und Ideen
-  const [melden, setMelden] = useState(false);
-  // holt das Portal Profilbilder aus Microsoft? (Schalter unter „Konto“)
-  const [profilbild, setProfilbild] = useState(false);
-  const [offeneMeldungen, setOffeneMeldungen] = useState(0);
-  // Super-Admin: eingereichte Lerninhalte, die auf die Prüfung warten
-  const [offeneEinreichungen, setOffeneEinreichungen] = useState(0);
-  // Ausbilder: offene Wünsche der Azubis zu den Lerninhalten
-  const [offeneWuensche, setOffeneWuensche] = useState(0);
-  const schliesseMelden = useCallback(() => setMelden(false), []);
-  // eigene Fehlermeldungen und Ideen: ob es welche gibt (dann „Meine Meldungen“ im Menü) und wie viele neue Antworten
-  const [meine, setMeine] = useState<{ da: boolean; neu: number }>({ da: false, neu: 0 });
-  // Ausbilder und Beauftragte: Urlaubsanträge, bei denen sie selbst etwas tun müssen
-  const [urlaubZuTun, setUrlaubZuTun] = useState(0);
-  const ladeUrlaubZuTun = useCallback(() => {
-    api<{ zuTun: number }>('GET', '/api/urlaub').then(
-      (r) => setUrlaubZuTun(r.zuTun),
-      () => {},
-    );
-  }, []);
-  // Ausbilder: offene Einsatzwünsche; Ausbilder und Beauftragte: fällige eigene Erinnerungen
-  const [offeneEinsatzwuensche, setOffeneEinsatzwuensche] = useState(0);
-  const [faelligeErinnerungen, setFaelligeErinnerungen] = useState(0);
-  // Knopf „Nach oben“ erscheint erst, wenn man ein Stück gescrollt hat
-  const [weitUnten, setWeitUnten] = useState(false);
-  useEffect(() => {
-    const pruefe = () => setWeitUnten(window.scrollY > 700);
-    pruefe();
-    window.addEventListener('scroll', pruefe, { passive: true });
-    return () => window.removeEventListener('scroll', pruefe);
-  }, []);
+  const { konto, freigaben, abgemeldet, abgelaufen, lade, frageNach, abmelden, wiederDa, verwirf } =
+    useKonto();
+  const { lernen, vault, anleitungen, planer, profilbild, version } = freigaben;
   const [logos, setLogos] = useState<Logos>({ logo: null, logoDunkel: null });
-  // Android/Chrome meldet, wenn sich das Portal als App installieren lässt; iOS kennt das nicht (dort über „Teilen“)
-  const [installation, setInstallation] = useState<{ prompt: () => Promise<unknown> } | null>(null);
   useEffect(() => {
-    const merke = (e: Event) => {
-      e.preventDefault();
-      setInstallation(e as unknown as { prompt: () => Promise<unknown> });
-    };
-    const fertig = () => setInstallation(null);
-    window.addEventListener('beforeinstallprompt', merke);
-    window.addEventListener('appinstalled', fertig);
-    return () => {
-      window.removeEventListener('beforeinstallprompt', merke);
-      window.removeEventListener('appinstalled', fertig);
-    };
-  }, []);
-
-  // `still`: Nachfragen im laufenden Betrieb – ein Fehler (z. B. kurz kein Netz) meldet dabei niemanden ab
-  // abgelaufen, während ungespeicherte Eingaben auf der Seite stehen: Seite stehen lassen, nicht gleich zur Anmeldung
-  const [abgemeldet, setAbgemeldet] = useState(false);
-  // Sitzung abgelaufen, während das Portal offen war: Die Anmeldeseite sagt es dazu
-  const [abgelaufen, setAbgelaufen] = useState(false);
-  const kontoDa = useRef(false);
-  const hole = useCallback(async (still: boolean) => {
-    try {
-      const r = await api<{
-        konto: Konto;
-        version: string;
-        lernen?: boolean;
-        vault?: boolean;
-        anleitungen?: string | null;
-        planer?: string | null;
-        profilbild?: boolean;
-      }>('GET', '/api/ich');
-      setKonto(r.konto);
-      kontoDa.current = true;
-      setAbgelaufen(false);
-      setProfilbild(r.profilbild === true);
-      setLernen(r.lernen === true);
-      setVault(r.vault === true);
-      setAnleitungen(r.anleitungen ?? null);
-      setPlaner(r.planer ?? null);
-      setVersion(r.version);
-    } catch {
-      if (!still) setKonto(null);
-    }
-  }, []);
-  const lade = useCallback(() => hole(false), [hole]);
-
-  useEffect(() => {
-    setzeAbmeldung(() => {
-      if (hatUngespeichertes()) return setAbgemeldet(true);
-      if (kontoDa.current) setAbgelaufen(true);
-      setKonto(null);
-    });
-    void lade();
     api<Logos>('GET', '/api/branding').then(setLogos, () => {});
-  }, [lade]);
-
-  useEffect(() => {
-    if (konto) setDunkel(wendeThemeAn(konto.theme));
-  }, [konto]);
-
-  // Führung einmal je Konto und Browser anbieten
-  useEffect(() => {
-    if (!konto || konto.passwortWechsel) return;
-    try {
-      setAngebot(localStorage.getItem(`fuehrung-${konto.id}`) === null);
-    } catch {
-      // ohne Speicher kein Angebot – die Führung bleibt über das Menü erreichbar
-    }
-  }, [konto?.id, konto?.passwortWechsel]);
-  const merkeFuehrung = () => {
-    setAngebot(false);
-    try {
-      if (konto) localStorage.setItem(`fuehrung-${konto.id}`, '1');
-    } catch {
-      // siehe oben
-    }
-  };
-  const starteFuehrung = () => {
-    merkeFuehrung();
-    setMenue(null);
-    setFuehrung(true);
-  };
-  const beendeFuehrung = useCallback(() => setFuehrung(false), []);
-
-  useEffect(() => {
-    if (konto?.rolle !== 'admin' || konto.passwortWechsel) return;
-    api<{ offen: number }>('GET', '/api/fehlermeldungen').then(
-      (r) => setOffeneMeldungen(r.offen),
-      () => {},
-    );
-    api<{ offen: number }>('GET', '/api/lernpakete/einreichungen').then(
-      (r) => setOffeneEinreichungen(r.offen),
-      () => {},
-    );
-  }, [konto?.rolle, konto?.passwortWechsel, pfad]);
-  useEffect(() => {
-    if (!konto || konto.passwortWechsel || melden) return;
-    api<{ meldungen: unknown[]; neu: number }>('GET', '/api/meine-meldungen').then(
-      (r) => setMeine({ da: r.meldungen.length > 0, neu: r.neu }),
-      () => {},
-    );
-  }, [konto, pfad, melden]);
-  useEffect(() => {
-    if (konto?.rolle === 'ausbilder' || konto?.rolle === 'beauftragter') ladeUrlaubZuTun();
-    if (konto?.rolle === 'ausbilder')
-      api<{ offen: number }>('GET', '/api/rueckmeldungen').then(
-        (r) => setOffeneWuensche(r.offen),
-        () => {},
-      );
-    if (konto?.rolle === 'ausbilder')
-      api<{ offen: number }>('GET', '/api/wuensche').then(
-        (r) => setOffeneEinsatzwuensche(r.offen),
-        () => {},
-      );
-    if (konto?.rolle === 'ausbilder' || konto?.rolle === 'beauftragter')
-      api<{ faellig: number }>('GET', '/api/erinnerungen').then(
-        (r) => setFaelligeErinnerungen(r.faellig),
-        () => {},
-      );
-  }, [konto?.rolle, pfad, ladeUrlaubZuTun]);
-
-  // neue Version gleich bemerken, wenn man in die App zurückkehrt – am Handy liegt sie oft lange im Hintergrund
-  // (auch ohne Glocke, also beim Super-Admin); „pageshow“: Rückkehr aus dem Zwischenspeicher des Browsers
-  useEffect(() => {
-    const sichtbar = () => document.visibilityState === 'visible' && pruefeAufNeueVersion();
-    document.addEventListener('visibilitychange', sichtbar);
-    window.addEventListener('pageshow', sichtbar);
-    window.addEventListener('online', sichtbar);
-    return () => {
-      document.removeEventListener('visibilitychange', sichtbar);
-      window.removeEventListener('pageshow', sichtbar);
-      window.removeEventListener('online', sichtbar);
-    };
   }, []);
-
-  // angeheftete Leisten verdecken nie das Element mit dem Fokus (WCAG 2.4.11)
-  useEffect(() => halteFokusFrei(), []);
-  // Rückmeldungen an der Stelle rollen ins Bild, feste Meldungen stehen über der Tastatur – PC, Tablet, Handy
-  useEffect(() => halteRueckmeldungSichtbar(), []);
-  useEffect(() => halteTastaturFrei(), []);
-
-  // Menüs schließen sich beim Seitenwechsel, mit Escape und bei einem Klick daneben
-  useEffect(() => setMenue(null), [pfad]);
-  // Ansicht: volle Breite (alle Seiten) und Lesemodus (nur Leseseiten – auf anderen Seiten endet er)
+  const darstellung = useDarstellung(konto, lade);
+  // Fenster „Rückmeldung geben“
+  const [melden, setMelden] = useState(false);
+  const schliesseMelden = useCallback(() => setMelden(false), []);
+  const zahlen = useZahlen(konto, pfad, melden);
+  const { menue, schalte, schliesse } = useMenue(pfad);
+  const fuehrung = useFuehrung(konto);
+  const starteFuehrung = () => {
+    schliesse();
+    fuehrung.starte();
+  };
+  // volle Breite: der Schalter erscheint nur, wo es etwas zu gewinnen gibt
   const ansicht = useAnsicht();
   const grossesFenster = useBreitesFenster();
-  useEffect(() => {
-    if (ansicht.lesen && !LESESEITE.test(pfad)) setzeLesemodus(false);
-  }, [pfad, ansicht.lesen]);
-  useEffect(() => {
-    if (!menue) return;
-    const taste = (e: KeyboardEvent) => e.key === 'Escape' && setMenue(null);
-    const klick = (e: MouseEvent) => {
-      if (!(e.target as Element).closest('.menue, .tabs, .bogen')) setMenue(null);
-    };
-    window.addEventListener('keydown', taste);
-    window.addEventListener('mousedown', klick);
-    return () => {
-      window.removeEventListener('keydown', taste);
-      window.removeEventListener('mousedown', klick);
-    };
-  }, [menue]);
-
-  // Seitentitel folgt der Überschrift der Seite (Verlauf, Lesezeichen, Bildschirmleser, App-Umschalter)
-  useEffect(() => {
-    const inhalt = document.getElementById('inhalt');
-    if (!inhalt) return;
-    const setze = () => {
-      const h1 = inhalt.querySelector('h1');
-      const text = [...(h1?.childNodes ?? [])]
-        .filter((n) => n.nodeType === Node.TEXT_NODE)
-        .map((n) => n.textContent)
-        .join('')
-        .trim();
-      document.title = text ? `${text} – Ausbildungsportal` : 'Ausbildungsportal';
-    };
-    setze();
-    const beobachter = new MutationObserver(setze);
-    beobachter.observe(inhalt, { childList: true, subtree: true, characterData: true });
-    return () => beobachter.disconnect();
-  }, [konto?.id, konto?.passwortWechsel]);
-
-  // Nach einem Seitenwechsel steht der Fokus am Anfang des Inhalts, nicht mehr im Menü
-  const ersterPfad = useRef(pfad);
-  useEffect(() => {
-    if (ersterPfad.current === pfad) return;
-    ersterPfad.current = pfad;
-    document.getElementById('inhalt')?.focus({ preventScroll: true });
-  }, [pfad]);
-
-  // Höhe der festen Kopfzeile als CSS-Variable – daran richten sich Seitenleisten und Sprungziele aus
-  useEffect(() => {
-    const leiste = document.querySelector('.leiste');
-    if (!leiste) return;
-    const setze = () =>
-      document.documentElement.style.setProperty(
-        '--kopf',
-        `${Math.round(leiste.getBoundingClientRect().height)}px`,
-      );
-    setze();
-    const beobachter = new ResizeObserver(setze);
-    beobachter.observe(leiste);
-    return () => beobachter.disconnect();
-  }, [konto?.id, konto?.passwortWechsel]);
+  const weitUnten = useWeitUnten();
+  const installiere = useInstallation();
+  useSeitenverhalten(pfad, konto);
 
   // Begleiter der Azubis: wartet, solange die Führung läuft oder angeboten wird (steht vor den frühen Rückgaben – Hooks brauchen eine feste Reihenfolge)
   const begleiter = useBegleiter(
     konto?.rolle === 'azubi' && !konto.passwortWechsel,
-    !fuehrung && !angebot,
+    !fuehrung.laeuft && !fuehrung.angebot,
   );
 
   if (konto === undefined) return <p className="mitte leise">Lädt …</p>;
@@ -331,26 +83,6 @@ export function App() {
     }
     return <Anmelden superAdmin={pfad === '/super'} abgelaufen={abgelaufen} />;
   }
-
-  // Schalter in der Kopfzeile: wechselt fest auf hell oder dunkel; „automatisch“ gibt es unter Konto
-  const wechsleTheme = async () => {
-    const theme: Theme = dunkel ? 'light' : 'dark';
-    setMenue(null);
-    setDunkel(wendeThemeAn(theme));
-    await api('PUT', '/api/ich/theme', { theme }).catch(() => {});
-    await lade();
-  };
-
-  const abmelden = async () => {
-    await api('POST', '/api/auth/abmelden').catch(() => {});
-    // in der Teams-App zurück zum Einstieg – dort steht „Wieder anmelden“
-    if (eingebettet()) return window.location.replace('/teams/app?abgemeldet=1');
-    const ziel = konto.rolle === 'admin' ? '/super' : '/anmelden';
-    kontoDa.current = false;
-    setAbgelaufen(false);
-    setKonto(null);
-    geheZu(`${ziel}?abgemeldet=1`);
-  };
 
   if (konto.passwortWechsel) {
     return (
@@ -389,16 +121,16 @@ export function App() {
     profilbild,
     logos,
     onKonto: lade,
-    onNachfragen: () => hole(true),
+    onNachfragen: frageNach,
     onFuehrung: starteFuehrung,
     onLogos: setLogos,
-    onUrlaub: ladeUrlaubZuTun,
-    onEinsatzwuensche: setOffeneEinsatzwuensche,
-    onErinnerungen: setFaelligeErinnerungen,
-    onWuensche: setOffeneWuensche,
-    onEinreichungen: setOffeneEinreichungen,
-    onMeldungen: setOffeneMeldungen,
-    onMeineMeldungen: (neu) => setMeine({ da: true, neu }),
+    onUrlaub: zahlen.ladeUrlaub,
+    onEinsatzwuensche: zahlen.setzeEinsatzwuensche,
+    onErinnerungen: zahlen.setzeErinnerungen,
+    onWuensche: zahlen.setzeLernwuensche,
+    onEinreichungen: zahlen.setzeEinreichungen,
+    onMeldungen: zahlen.setzeMeldungen,
+    onMeineMeldungen: zahlen.setzeMeine,
   });
 
   // ---------- Navigation je Rolle ----------
@@ -412,13 +144,13 @@ export function App() {
             text: 'Rückmeldungen',
             kurz: 'Meldungen',
             icon: 'ruf',
-            zahl: offeneMeldungen,
+            zahl: zahlen.meldungen,
           },
           {
             zu: '/verwaltung/lerninhalte',
             text: 'Lerninhalte',
             icon: 'lernen',
-            zahl: offeneEinreichungen,
+            zahl: zahlen.einreichungen,
           },
           // selten gebraucht – am Handy unter „Mehr“
           {
@@ -477,7 +209,7 @@ export function App() {
               icon: 'uebersicht',
               aktivAb: '/jahreskalender',
             },
-            { zu: '/urlaub', text: 'Urlaub', icon: 'urlaub', mehr: true, zahl: urlaubZuTun },
+            { zu: '/urlaub', text: 'Urlaub', icon: 'urlaub', mehr: true, zahl: zahlen.urlaub },
             // Ausbilder finden die Erinnerungen unter „Planung“
             ...(konto.rolle === 'beauftragter'
               ? [
@@ -486,7 +218,7 @@ export function App() {
                     text: 'Erinnerungen',
                     icon: 'glocke',
                     mehr: true,
-                    zahl: faelligeErinnerungen,
+                    zahl: zahlen.erinnerungen,
                   } as Punkt,
                 ]
               : []),
@@ -513,14 +245,21 @@ export function App() {
             icon: 'stammdaten',
             aktivAb: '/verwaltung/stammdaten',
           },
-          { zu: '/rueckmeldungen', text: 'Rückmeldungen', icon: 'ruf', zahl: offeneWuensche },
+          { zu: '/rueckmeldungen', text: 'Rückmeldungen', icon: 'ruf', zahl: zahlen.lernwuensche },
         ]
       : [];
   const persoenlich: Punkt[] = [
     { zu: '/konto', text: 'Konto', icon: 'konto' },
     // erst, wenn man selbst etwas gemeldet hat – die Zahl sind neue Antworten darauf
-    ...(meine.da || pfad === '/meine-meldungen'
-      ? [{ zu: '/meine-meldungen', text: 'Meine Meldungen', icon: 'ruf', zahl: meine.neu } as Punkt]
+    ...(zahlen.meine.da || pfad === '/meine-meldungen'
+      ? [
+          {
+            zu: '/meine-meldungen',
+            text: 'Meine Meldungen',
+            icon: 'ruf',
+            zahl: zahlen.meine.neu,
+          } as Punkt,
+        ]
       : []),
     { zu: '/handbuch', text: 'Handbuch', icon: 'hilfe' },
     { zu: '/versionen', text: 'Versionshinweise', icon: 'versionen' },
@@ -533,9 +272,9 @@ export function App() {
             zu: '/planung/einsatzwuensche',
             text: 'Einsatzwünsche',
             icon: 'plan',
-            zahl: offeneEinsatzwuensche,
+            zahl: zahlen.einsatzwuensche,
           },
-          { zu: '/erinnerungen', text: 'Erinnerungen', icon: 'glocke', zahl: faelligeErinnerungen },
+          { zu: '/erinnerungen', text: 'Erinnerungen', icon: 'glocke', zahl: zahlen.erinnerungen },
           { zu: '/planung/sammelplanung', text: 'Sammelplanung', icon: 'sammel' },
           {
             zu: '/planung/schulbloecke',
@@ -561,7 +300,6 @@ export function App() {
   // die Kopfzeile ist immer dunkel: das Logo für dunklen Grund – gibt es nur das helle, steht es auf einem weißen Schild
   const logo = logos.logoDunkel ?? logos.logo;
   const logoAufHell = !logos.logoDunkel;
-  const schalte = (m: Menue) => setMenue((alt) => (alt === m ? null : m));
   // Was in einem Menü offen ist, zeigt der Knopf davor als Summe – sonst merkt man es erst beim Aufklappen
   const summe = (punkte: Punkt[]) => punkte.reduce((n, p) => n + (p.zahl ?? 0), 0);
   const zahlKnopf = (n: number) =>
@@ -595,14 +333,13 @@ export function App() {
           Führung starten
         </button>
       </li>
-      {installation && (
+      {installiere && (
         <li>
           <button
             type="button"
             onClick={() => {
-              void installation.prompt();
-              setInstallation(null);
-              setMenue(null);
+              installiere();
+              schliesse();
             }}
           >
             <Icon name="laden" />
@@ -623,9 +360,15 @@ export function App() {
         </li>
       )}
       <li>
-        <button type="button" onClick={() => void wechsleTheme()}>
-          <Icon name={dunkel ? 'sonne' : 'mond'} />
-          {dunkel ? 'Helle Darstellung' : 'Dunkle Darstellung'}
+        <button
+          type="button"
+          onClick={() => {
+            schliesse();
+            void darstellung.wechsle();
+          }}
+        >
+          <Icon name={darstellung.dunkel ? 'sonne' : 'mond'} />
+          {darstellung.dunkel ? 'Helle Darstellung' : 'Dunkle Darstellung'}
         </button>
       </li>
       <li>
@@ -729,7 +472,7 @@ export function App() {
               title="Rückmeldung geben: Fehler, Idee oder Wunsch zu den Lerninhalten"
               aria-haspopup="dialog"
               onClick={() => {
-                setMenue(null);
+                schliesse();
                 setMelden(true);
               }}
             >
@@ -778,7 +521,7 @@ export function App() {
       </header>
 
       <main id="inhalt" tabIndex={-1}>
-        {angebot && !fuehrung && (
+        {fuehrung.angebot && !fuehrung.laeuft && (
           <aside
             className="hinweis fuehrung-angebot nicht-drucken"
             aria-label="Führung durch das Portal"
@@ -791,7 +534,7 @@ export function App() {
               <button type="button" className="knopf klein" onClick={starteFuehrung}>
                 Führung starten
               </button>
-              <button type="button" className="knopf schlicht klein" onClick={merkeFuehrung}>
+              <button type="button" className="knopf schlicht klein" onClick={fuehrung.spaeter}>
                 Später
               </button>
             </span>
@@ -806,8 +549,8 @@ export function App() {
           seite
         )}
       </main>
-      {!fuehrung && begleiter.rest}
-      {weitUnten && !fuehrung && (
+      {!fuehrung.laeuft && begleiter.rest}
+      {weitUnten && !fuehrung.laeuft && (
         <button
           type="button"
           className="nach-oben nicht-drucken"
@@ -826,14 +569,14 @@ export function App() {
           <Icon name="oben" groesse={22} />
         </button>
       )}
-      {fuehrung && (
+      {fuehrung.laeuft && (
         <Fuehrung
           rolle={konto.rolle}
           bereiche={[
             ...(lernen ? ['lernen' as const] : anleitungen ? ['anleitungen' as const] : []),
             ...(planer ? ['planer' as const] : []),
           ]}
-          onEnde={beendeFuehrung}
+          onEnde={fuehrung.beende}
         />
       )}
       {melden && (
@@ -845,14 +588,10 @@ export function App() {
         <AbgemeldetFenster
           anmeldeSeite={konto.rolle === 'admin' ? '/super' : '/'}
           onWieder={() => {
-            setAbgemeldet(false);
+            wiederDa();
             melde('Du bist wieder angemeldet. Speichere jetzt deine Eingaben.');
           }}
-          onVerwerfen={() => {
-            setAbgemeldet(false);
-            setAbgelaufen(true);
-            setKonto(null);
-          }}
+          onVerwerfen={verwirf}
         />
       )}
       <Dialoge versionshinweis={konto.versionshinweis !== false} />
@@ -894,7 +633,7 @@ export function App() {
         </button>
       </nav>
       {menue === 'mehr' && (
-        <Bogen onZu={() => setMenue(null)}>
+        <Bogen onZu={schliesse}>
           <div className="bogen-kopf">
             <Avatar name={konto.anzeigename} bild={konto.bild} />
             <span className="ich-name">
@@ -905,7 +644,7 @@ export function App() {
               type="button"
               className="knopf schlicht symbol"
               aria-label="Menü schließen"
-              onClick={() => setMenue(null)}
+              onClick={schliesse}
             >
               <Icon name="zu" />
             </button>

@@ -2,7 +2,7 @@
 
 ## Unveröffentlicht
 
-- Welche Seite zu welcher Adresse und Rolle gehört, steht jetzt in `src/app/` statt in der großen Funktion `App()`: je Rolle eine eigene Liste, dazu die Weiterleitungen alter Adressen. An Verhalten und Aussehen ändert sich nichts.
+- Welche Seite zu welcher Adresse und Rolle gehört, steht jetzt in `src/app/` statt in der großen Funktion `App()`: je Rolle eine eigene Liste, dazu die Weiterleitungen alter Adressen. Konto laden, Darstellung, Menüs, Führung und die Zahlen an den Menüpunkten liegen dort je in einer eigenen Datei. An Verhalten und Aussehen ändert sich nichts.
 - Der Code des Ausbildungsplans ist in kleinere Teile zerlegt (`src/plan/`): Laden, Rechnen, Anzeige und die Bausteine der Seite liegen je in einer eigenen Datei. An Verhalten und Aussehen ändert sich nichts.
 - Die CI prüft bei jedem Pull Request, ob der Code einheitlich gesetzt ist (`npm run format:pruefen`); `CLAUDE.md` und `CONTRIBUTING.md` nennen den Befehl `npm run format`.
 - Einheitlicher Code: Prettier setzt Programmcode und Stylesheets (`npm run format`, prüfen mit `npm run format:pruefen`), Zeilen bis 100 Zeichen. Der ganze Code ist einmal neu formatiert; am Verhalten ändert sich nichts.
