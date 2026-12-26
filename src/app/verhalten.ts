@@ -75,18 +75,6 @@ export function useSeitenverhalten(pfad: string, konto: Konto | null | undefined
   }, [konto?.id, konto?.passwortWechsel]);
 }
 
-/** Ist man ein Stück gescrollt? Erst dann erscheint der Knopf „Nach oben“. */
-export function useWeitUnten(): boolean {
-  const [weitUnten, setWeitUnten] = useState(false);
-  useEffect(() => {
-    const pruefe = () => setWeitUnten(window.scrollY > 700);
-    pruefe();
-    window.addEventListener('scroll', pruefe, { passive: true });
-    return () => window.removeEventListener('scroll', pruefe);
-  }, []);
-  return weitUnten;
-}
-
 /**
  * Android/Chrome meldet, wenn sich das Portal als App installieren lässt; iOS kennt das nicht (dort über „Teilen“).
  * Gibt die Funktion zum Installieren – oder null, solange es nicht geht.
