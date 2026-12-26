@@ -17,11 +17,13 @@ Wer mit Claude Code arbeitet: Dieselben Regeln stehen als Arbeitsanweisung in [C
 4. **`CHANGELOG.md` ergänzen:** oben ein Abschnitt `## [x.y.z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert` oder `### Behoben`. In Worten, die ein Nutzer versteht – das Portal zeigt den Text unter „Versionshinweise“. Änderungen nur am Repository stehen darüber unter `## Unveröffentlicht` (ohne Klammern) und erscheinen nicht in der App.
 5. **Prüfen:**
    ```
+   npm run format
    npm run typecheck
    npm test
    npm run build
    npm run e2e
    ```
+   `npm run format` setzt den Code einheitlich (Prettier) – die geänderten Dateien mit einchecken; die CI lässt anders gesetzten Code nicht durch.
    Danach die Änderung **im Browser durchspielen**, am PC und in Handybreite (390 px), hell und dunkel. Tests allein genügen nicht.
 6. **Pull Request gegen `main`.** Die Vorlage mit der Checkliste erscheint von selbst. In die Beschreibung gehören: was sich ändert, was geprüft wurde, was **nicht** geprüft wurde, und ob neue Daten über Personen gespeichert werden.
 7. **Mergen** tut der Betreiber des Repositorys, wenn die Pflicht-Prüfungen `pruefen`, `docker` und `e2e` grün sind. `abhaengigkeiten` (`npm audit`) und CodeQL laufen mit; ihre Funde bitte ansehen.
