@@ -27,7 +27,8 @@ function meinPaket(c: Ctx): Paket {
 
 function spielAus(c: Ctx): Spiel {
   const s = c.p.id;
-  if (!(SPIELE as readonly string[]).includes(s)) throw new Fehler(404, 'Dieses Spiel gibt es nicht');
+  if (!(SPIELE as readonly string[]).includes(s))
+    throw new Fehler(404, 'Dieses Spiel gibt es nicht');
   return s as Spiel;
 }
 
@@ -37,8 +38,17 @@ function auswahl(c: Ctx, p: Paket, feld: string) {
   if (feld === 'alle') return { titel: 'Alle Themenfelder', karten: begriffe };
   if (feld === 'heute') {
     const heute = c.k.jetzt().toISOString().slice(0, 10);
-    const stand = new Map((c.k.db.prepare('SELECT karte_id, faellig FROM lern_karte WHERE azubi_id = ? AND paket = ?').all(c.b.id, p.id) as unknown as { karte_id: string; faellig: string }[]).map((z) => [z.karte_id, z.faellig]));
-    return { titel: 'Heute dran', karten: begriffe.filter((k) => (stand.get(k.id) ?? '') <= heute) };
+    const stand = new Map(
+      (
+        c.k.db
+          .prepare('SELECT karte_id, faellig FROM lern_karte WHERE azubi_id = ? AND paket = ?')
+          .all(c.b.id, p.id) as unknown as { karte_id: string; faellig: string }[]
+      ).map((z) => [z.karte_id, z.faellig]),
+    );
+    return {
+      titel: 'Heute dran',
+      karten: begriffe.filter((k) => (stand.get(k.id) ?? '') <= heute),
+    };
   }
   const f = p.inhalte.themenfelder.find((x) => x.id === feld);
   if (!f) throw new Fehler(404, 'Dieses Themenfeld gibt es nicht');
@@ -46,7 +56,13 @@ function auswahl(c: Ctx, p: Paket, feld: string) {
 }
 
 function regalAn(c: Ctx): { spiele: string } | null {
-  return (c.k.db.prepare("SELECT spiele FROM regal WHERE azubi_id = ? AND an = 1 AND EXISTS (SELECT 1 FROM einstellungen WHERE schluessel = 'vault_an' AND wert = '1')").get(c.b.id) as { spiele: string } | undefined) ?? null;
+  return (
+    (c.k.db
+      .prepare(
+        "SELECT spiele FROM regal WHERE azubi_id = ? AND an = 1 AND EXISTS (SELECT 1 FROM einstellungen WHERE schluessel = 'vault_an' AND wert = '1')",
+      )
+      .get(c.b.id) as { spiele: string } | undefined) ?? null
+  );
 }
 
 export const LERNSPIEL_ROUTEN: Route[] = [
@@ -62,20 +78,41 @@ export const LERNSPIEL_ROUTEN: Route[] = [
       const { titel, karten } = auswahl(c, p, feld);
       const r = zufall(c.k.jetzt().getTime());
       // ein Begriff nur einmal, Erklärung nicht leer
-      const eindeutig = mische(karten, r).filter((k, i, l) => k.hinten[0] && l.findIndex((x) => x.vorne.toLowerCase() === k.vorne.toLowerCase()) === i);
+      const eindeutig = mische(karten, r).filter(
+        (k, i, l) =>
+          k.hinten[0] && l.findIndex((x) => x.vorne.toLowerCase() === k.vorne.toLowerCase()) === i,
+      );
       const regal = regalAn(c);
       const zaehlt = !!regal && !regal.spiele.split(',').includes(`${spiel}:${feld}`);
       const felder = p.inhalte.themenfelder.map((f) => ({ id: f.id, titel: f.titel }));
       if (spiel === 'memory') {
-        const paare = eindeutig.slice(0, PAARE).map((k) => ({ id: k.id, begriff: k.vorne, erklaerung: k.hinten[0] }));
-        return { status: 200, body: { spiel, feld, titel, felder, zaehlt, tropfen: SPIEL_TROPFEN, paare } };
+        const paare = eindeutig
+          .slice(0, PAARE)
+          .map((k) => ({ id: k.id, begriff: k.vorne, erklaerung: k.hinten[0] }));
+        return {
+          status: 200,
+          body: { spiel, feld, titel, felder, zaehlt, tropfen: SPIEL_TROPFEN, paare },
+        };
       }
-      const alleBegriffe = kartenVon(p.inhalte).filter((k) => k.art === 'begriff').map((k) => k.vorne);
+      const alleBegriffe = kartenVon(p.inhalte)
+        .filter((k) => k.art === 'begriff')
+        .map((k) => k.vorne);
       const fragen = eindeutig.slice(0, SPRINT_FRAGEN).map((k) => {
-        const falsch = mische([...new Set(alleBegriffe.filter((b) => b.toLowerCase() !== k.vorne.toLowerCase()))], r).slice(0, 3);
-        return { id: k.id, erklaerung: k.hinten[0], optionen: mische([k.vorne, ...falsch], r), richtig: k.vorne };
+        const falsch = mische(
+          [...new Set(alleBegriffe.filter((b) => b.toLowerCase() !== k.vorne.toLowerCase()))],
+          r,
+        ).slice(0, 3);
+        return {
+          id: k.id,
+          erklaerung: k.hinten[0],
+          optionen: mische([k.vorne, ...falsch], r),
+          richtig: k.vorne,
+        };
       });
-      return { status: 200, body: { spiel, feld, titel, felder, zaehlt, tropfen: SPIEL_TROPFEN, fragen } };
+      return {
+        status: 200,
+        body: { spiel, feld, titel, felder, zaehlt, tropfen: SPIEL_TROPFEN, fragen },
+      };
     },
   },
   {
@@ -91,7 +128,8 @@ export const LERNSPIEL_ROUTEN: Route[] = [
       auswahl(c, p, feld);
       const regal = regalAn(c);
       const schluessel = `${spiel}:${feld}`;
-      if (!regal || regal.spiele.split(',').includes(schluessel)) return { status: 200, body: { regalTropfen: 0 } };
+      if (!regal || regal.spiele.split(',').includes(schluessel))
+        return { status: 200, body: { regalTropfen: 0 } };
       const neu = regal.spiele.split(',').filter(Boolean).concat(schluessel).join(',');
       c.k.db.prepare('UPDATE regal SET spiele = ? WHERE azubi_id = ?').run(neu, c.b.id);
       return { status: 200, body: { regalTropfen: SPIEL_TROPFEN } };

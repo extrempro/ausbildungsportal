@@ -25,7 +25,10 @@ export function darfRolleVergeben(wer: Wer, rolle: Rolle): boolean {
 
 /** Hat das Ausbilder-Konto die Gesamtsicht über alle Azubis? */
 export function hatGesamtsicht(db: DB, wer: Wer): boolean {
-  return wer.rolle === 'ausbilder' && !!db.prepare('SELECT 1 FROM benutzer WHERE id = ? AND alle_azubis = 1').get(wer.id);
+  return (
+    wer.rolle === 'ausbilder' &&
+    !!db.prepare('SELECT 1 FROM benutzer WHERE id = ? AND alle_azubis = 1').get(wer.id)
+  );
 }
 
 /**
@@ -34,7 +37,9 @@ export function hatGesamtsicht(db: DB, wer: Wer): boolean {
  */
 export function zustaendiger(db: DB, azubiId: number): number | null {
   const z = db
-    .prepare("SELECT a.id FROM azubi_profil p JOIN benutzer a ON a.id = p.ausbilder_id AND a.rolle = 'ausbilder' AND a.status = 'aktiv' WHERE p.benutzer_id = ?")
+    .prepare(
+      "SELECT a.id FROM azubi_profil p JOIN benutzer a ON a.id = p.ausbilder_id AND a.rolle = 'ausbilder' AND a.status = 'aktiv' WHERE p.benutzer_id = ?",
+    )
     .get(azubiId) as { id: number } | undefined;
   return z?.id ?? null;
 }
@@ -50,8 +55,16 @@ function istEigener(db: DB, wer: Wer, azubiId: number): boolean {
 function zugewiesen(db: DB, wer: Wer, azubiId: number, ab: string, bis: string | null): boolean {
   if (wer.rolle !== 'beauftragter' && wer.rolle !== 'ausbilder') return false;
   return bis === null
-    ? !!db.prepare('SELECT 1 FROM zuweisung WHERE azubi_id = ? AND beauftragter_id = ? AND (von IS NULL OR von <= ?)').get(azubiId, wer.id, ab)
-    : !!db.prepare('SELECT 1 FROM zuweisung WHERE azubi_id = ? AND beauftragter_id = ? AND (von IS NULL OR von <= ?) AND (bis IS NULL OR bis >= ?)').get(azubiId, wer.id, ab, bis);
+    ? !!db
+        .prepare(
+          'SELECT 1 FROM zuweisung WHERE azubi_id = ? AND beauftragter_id = ? AND (von IS NULL OR von <= ?)',
+        )
+        .get(azubiId, wer.id, ab)
+    : !!db
+        .prepare(
+          'SELECT 1 FROM zuweisung WHERE azubi_id = ? AND beauftragter_id = ? AND (von IS NULL OR von <= ?) AND (bis IS NULL OR bis >= ?)',
+        )
+        .get(azubiId, wer.id, ab, bis);
 }
 
 function istAzubi(db: DB, id: number): boolean {
@@ -59,14 +72,22 @@ function istAzubi(db: DB, id: number): boolean {
 }
 
 /** Darf das Konto in der Kontenliste sehen. Ausbilder: Ausbilder, Beauftragte und die Azubis, bei denen sie volle Rechte haben. */
-export function darfKontoSehen(db: DB, wer: Wer, ziel: Pick<BenutzerZeile, 'id' | 'rolle'>): boolean {
+export function darfKontoSehen(
+  db: DB,
+  wer: Wer,
+  ziel: Pick<BenutzerZeile, 'id' | 'rolle'>,
+): boolean {
   if (wer.rolle === 'admin') return true;
   if (wer.rolle !== 'ausbilder' || ziel.rolle === 'admin') return false;
   return ziel.rolle !== 'azubi' || istEigener(db, wer, ziel.id);
 }
 
 /** Darf das Konto ändern, sperren oder die Entra-Verknüpfung lösen. */
-export function darfKontoVerwalten(db: DB, wer: Wer, ziel: Pick<BenutzerZeile, 'id' | 'rolle'>): boolean {
+export function darfKontoVerwalten(
+  db: DB,
+  wer: Wer,
+  ziel: Pick<BenutzerZeile, 'id' | 'rolle'>,
+): boolean {
   if (wer.rolle === 'admin') return true;
   if (wer.rolle !== 'ausbilder') return false;
   if (ziel.rolle === 'azubi') return istEigener(db, wer, ziel.id);
@@ -82,13 +103,26 @@ export function darfKontoVerwalten(db: DB, wer: Wer, ziel: Pick<BenutzerZeile, '
  * Einzige Ausnahme: Bei einem eigenen Azubi, der sich noch nie angemeldet hat, korrigiert der Ausbilder einen Tippfehler im
  * Anmeldenamen selbst – in dem Konto steht dann noch nichts, was dem Azubi gehört.
  */
-export function darfMicrosoftBindungAendern(db: DB, wer: Wer, ziel: Pick<BenutzerZeile, 'id' | 'rolle' | 'entra_oid' | 'letzte_anmeldung'>): boolean {
+export function darfMicrosoftBindungAendern(
+  db: DB,
+  wer: Wer,
+  ziel: Pick<BenutzerZeile, 'id' | 'rolle' | 'entra_oid' | 'letzte_anmeldung'>,
+): boolean {
   if (wer.rolle === 'admin') return true;
-  return ziel.rolle === 'azubi' && !ziel.entra_oid && !ziel.letzte_anmeldung && darfKontoVerwalten(db, wer, ziel);
+  return (
+    ziel.rolle === 'azubi' &&
+    !ziel.entra_oid &&
+    !ziel.letzte_anmeldung &&
+    darfKontoVerwalten(db, wer, ziel)
+  );
 }
 
 /** Darf das Konto löschen: Super-Admin alle, Ausbilder die Konten, die sie verwalten dürfen. */
-export function darfKontoLoeschen(db: DB, wer: Wer, ziel: Pick<BenutzerZeile, 'id' | 'rolle'>): boolean {
+export function darfKontoLoeschen(
+  db: DB,
+  wer: Wer,
+  ziel: Pick<BenutzerZeile, 'id' | 'rolle'>,
+): boolean {
   return darfKontoVerwalten(db, wer, ziel);
 }
 
@@ -111,9 +145,16 @@ const frueher = (a: string, b: string) => (a < b ? a : b);
  * Darf den Bericht der Woche (montag) lesen: wer den Azubi sieht, jeden. Beauftragte und vertretende Ausbilder nach dem
  * Ende ihrer Zuweisung nur noch die Wochen, die in ihrem Zeitraum lagen – dieselben, die sie abzeichnen dürfen.
  */
-export function darfBerichtSehen(db: DB, wer: Wer, azubiId: number, montag: string, heute: string): boolean {
+export function darfBerichtSehen(
+  db: DB,
+  wer: Wer,
+  azubiId: number,
+  montag: string,
+  heute: string,
+): boolean {
   if (darfAzubiSehen(db, wer, azubiId, heute)) return true;
-  if (!Number.isInteger(azubiId) || !istAzubi(db, azubiId) || !/^\d{4}-\d{2}-\d{2}$/.test(montag)) return false;
+  if (!Number.isInteger(azubiId) || !istAzubi(db, azubiId) || !/^\d{4}-\d{2}-\d{2}$/.test(montag))
+    return false;
   return zugewiesen(db, wer, azubiId, frueher(plusTage(montag, 6), heute), montag);
 }
 
@@ -137,9 +178,21 @@ export function fruehereAzubis(db: DB, wer: Wer, heute: string): { id: number; b
  * Sieht das Konto diese Aktivität (Glocke, Teams, E-Mail)? Wer den Azubi sieht: ja. Nach dem Ende einer Zuweisung nur noch,
  * was einen Bericht aus dem eigenen Zeitraum betrifft – sonst erführe niemand, dass die letzte Woche eingereicht wurde.
  */
-export function siehtAktivitaet(db: DB, wer: Wer, azubiId: number, art: string, montag: string | null, heute: string): boolean {
+export function siehtAktivitaet(
+  db: DB,
+  wer: Wer,
+  azubiId: number,
+  art: string,
+  montag: string | null,
+  heute: string,
+): boolean {
   if (sichtbareAzubis(db, wer, heute).includes(azubiId)) return true;
-  return art.startsWith('bericht_') && montag !== null && wer.rolle !== 'azubi' && darfBerichtSehen(db, wer, azubiId, montag, heute);
+  return (
+    art.startsWith('bericht_') &&
+    montag !== null &&
+    wer.rolle !== 'azubi' &&
+    darfBerichtSehen(db, wer, azubiId, montag, heute)
+  );
 }
 
 /** Darf Azubi-Stammdaten, Plan und Zuweisungen dieses Azubis bearbeiten (volle Rechte). */
@@ -148,7 +201,11 @@ export function darfAzubiVerwalten(db: DB, wer: Wer, azubiId: number): boolean {
 }
 
 /** Wie der Ausbilder zu diesem Azubi steht – für Hinweise in der Oberfläche. */
-export function betreuung(db: DB, wer: Wer, azubiId: number): 'eigen' | 'ohne' | 'gesamt' | 'vertretung' | null {
+export function betreuung(
+  db: DB,
+  wer: Wer,
+  azubiId: number,
+): 'eigen' | 'ohne' | 'gesamt' | 'vertretung' | null {
   if (wer.rolle !== 'ausbilder') return null;
   const a = zustaendiger(db, azubiId);
   if (a === wer.id) return 'eigen';
@@ -167,7 +224,8 @@ function plusTage(datum: string, tage: number): string {
  * Ausbilder bei eigenen Azubis: immer. Beauftragte und vertretende Ausbilder: nur, wenn die Woche im Zeitraum ihrer Zuweisung liegt.
  */
 export function darfAbzeichnen(db: DB, wer: Wer, azubiId: number, montag: string): boolean {
-  if (!Number.isInteger(azubiId) || !istAzubi(db, azubiId) || !/^\d{4}-\d{2}-\d{2}$/.test(montag)) return false;
+  if (!Number.isInteger(azubiId) || !istAzubi(db, azubiId) || !/^\d{4}-\d{2}-\d{2}$/.test(montag))
+    return false;
   return istEigener(db, wer, azubiId) || zugewiesen(db, wer, azubiId, plusTage(montag, 6), montag);
 }
 
@@ -178,7 +236,13 @@ export function darfAbzeichnen(db: DB, wer: Wer, azubiId: number, montag: string
  * Termine sind einzelne Tage, die nur der Azubi selbst einträgt – und nur er sieht sie (plan.ts lässt sie für alle anderen aus).
  * Ändern und Löschen: siehe darfPlanEintragAendern.
  */
-export function darfPlanBearbeiten(db: DB, wer: Wer, azubiId: number, art: string, heute: string): boolean {
+export function darfPlanBearbeiten(
+  db: DB,
+  wer: Wer,
+  azubiId: number,
+  art: string,
+  heute: string,
+): boolean {
   if (!Number.isInteger(azubiId) || !istAzubi(db, azubiId)) return false;
   // Termine (z. B. JAV-Sitzung) sind privat: Nur der Azubi selbst trägt sie ein, ändert und sieht sie
   if (art === 'termin') return wer.rolle === 'azubi' && wer.id === azubiId;
@@ -192,7 +256,12 @@ export function darfPlanBearbeiten(db: DB, wer: Wer, azubiId: number, art: strin
  * Wie beim Anlegen – Azubis aber nur Einträge, die sie selbst angelegt haben
  * (was Ausbilder oder Beauftragte eingetragen haben, können sie nur abhaken).
  */
-export function darfPlanEintragAendern(db: DB, wer: Wer, eintrag: { azubi_id: number; art: string; erstellt_von: number | null }, heute: string): boolean {
+export function darfPlanEintragAendern(
+  db: DB,
+  wer: Wer,
+  eintrag: { azubi_id: number; art: string; erstellt_von: number | null },
+  heute: string,
+): boolean {
   if (!darfPlanBearbeiten(db, wer, eintrag.azubi_id, eintrag.art, heute)) return false;
   return wer.rolle !== 'azubi' || eintrag.erstellt_von === wer.id;
 }
@@ -201,7 +270,9 @@ export function darfPlanEintragAendern(db: DB, wer: Wer, eintrag: { azubi_id: nu
 export function sichtbareAzubis(db: DB, wer: Wer, heute: string): number[] {
   let zeilen: { id: number }[] = [];
   if (wer.rolle === 'ausbilder' && hatGesamtsicht(db, wer)) {
-    zeilen = db.prepare("SELECT id FROM benutzer WHERE rolle = 'azubi' ORDER BY anzeigename").all() as unknown as { id: number }[];
+    zeilen = db
+      .prepare("SELECT id FROM benutzer WHERE rolle = 'azubi' ORDER BY anzeigename")
+      .all() as unknown as { id: number }[];
   } else if (wer.rolle === 'ausbilder' || wer.rolle === 'beauftragter') {
     // Ausbilder: zuständig oder niemand zuständig; dazu – wie bei Beauftragten – alles, was zugewiesen ist
     zeilen = db

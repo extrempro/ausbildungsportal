@@ -33,19 +33,37 @@ interface Regal {
   an: boolean;
   tropfen?: number;
   funken?: number;
-  herkunft?: { berichte: number; lernen: number; karten: number; spiele: number; duelle: number; funken: number };
+  herkunft?: {
+    berichte: number;
+    lernen: number;
+    karten: number;
+    spiele: number;
+    duelle: number;
+    funken: number;
+  };
   pokale?: { sprint: number; memory: number };
   plaetze?: number;
   pflanzen?: PflanzeDaten[];
   gewaechse?: { jahr: number; blaetter: number; luecken: number }[];
   vorrat?: Record<string, number>;
-  gadgets?: { id: string; name: string; text: string; meilensteinName: string | null; hat: boolean }[];
+  gadgets?: {
+    id: string;
+    name: string;
+    text: string;
+    meilensteinName: string | null;
+    hat: boolean;
+  }[];
   booster?: { id: string; name: string; preis: number; text: string }[];
   pakete?: number;
   meilensteine?: { id: string; name: string; am: string | null; erreicht: boolean }[];
   naechster?: { id: string; name: string; am: string } | null;
   ohneZeit?: boolean;
-  regeln?: { tropfen: Record<string, number>; funken: Record<string, number>; preis: Record<string, number>; giessenAb: number };
+  regeln?: {
+    tropfen: Record<string, number>;
+    funken: Record<string, number>;
+    preis: Record<string, number>;
+    giessenAb: number;
+  };
   gewachsen?: boolean;
   neu?: { id: number; art: string; name: string; seltenheit: string };
 }
@@ -53,7 +71,11 @@ type Voll = Required<Omit<Regal, 'gewachsen' | 'neu'>> & Pick<Regal, 'gewachsen'
 const istVoll = (r: Regal | null): r is Voll => !!r && r.angelegt && r.pflanzen !== undefined;
 
 const STUFE = ['Keimling', 'Jungpflanze', 'Kräftig', 'Prachtstück'];
-const BOOSTER_NAME: Record<string, string> = { lampe: 'Pflanzenlampe', nebel: 'Luftbefeuchter', duenger: 'Dünger' };
+const BOOSTER_NAME: Record<string, string> = {
+  lampe: 'Pflanzenlampe',
+  nebel: 'Luftbefeuchter',
+  duenger: 'Dünger',
+};
 const SORTEN = [
   { id: 'gruen', name: 'Grünpflanzen', text: 'Kräftige Blätter, wächst gut' },
   { id: 'bluete', name: 'Blühpflanzen', text: 'Blüht, wenn sie groß ist' },
@@ -63,7 +85,10 @@ const SORTEN = [
 function useRegal() {
   const [regal, setRegal] = useState<Regal | null>(null);
   const [fehler, setFehler] = useState('');
-  const lade = useCallback(() => api<Regal>('GET', '/api/regal').then(setRegal, (e: Error) => setFehler(e.message)), []);
+  const lade = useCallback(
+    () => api<Regal>('GET', '/api/regal').then(setRegal, (e: Error) => setFehler(e.message)),
+    [],
+  );
   useEffect(() => {
     void lade();
   }, [lade]);
@@ -80,7 +105,10 @@ function Tropfen() {
 function Funke() {
   return (
     <svg className="vault-muenze" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-      <path className="vault-funke" d="M12 2l2.2 7.2 7.3.4-5.7 4.5 2.1 7.1L12 17l-5.9 4.2 2.1-7.1-5.7-4.5 7.3-.4z" />
+      <path
+        className="vault-funke"
+        d="M12 2l2.2 7.2 7.3.4-5.7 4.5 2.1 7.1L12 17l-5.9 4.2 2.1-7.1-5.7-4.5 7.3-.4z"
+      />
     </svg>
   );
 }
@@ -111,13 +139,15 @@ export function GameVault() {
   const aendere = (methode: string, body: unknown, text: string) => {
     setLaeuft(true);
     setFehlerAktion('');
-    api<Regal>(methode, '/api/regal', body).then(
-      (r) => {
-        setRegal(r);
-        melde(text);
-      },
-      (e: Error) => setFehlerAktion(e.message),
-    ).finally(() => setLaeuft(false));
+    api<Regal>(methode, '/api/regal', body)
+      .then(
+        (r) => {
+          setRegal(r);
+          melde(text);
+        },
+        (e: Error) => setFehlerAktion(e.message),
+      )
+      .finally(() => setLaeuft(false));
   };
   const durst = istVoll(regal) ? regal.pflanzen.filter((p) => p.feuchte < 50).length : 0;
   return (
@@ -125,7 +155,8 @@ export function GameVault() {
       <h1>Game Vault</h1>
       <LernReiter />
       <p className="leise">
-        Spiele zum Lernen und zum Abschalten zwischendurch. Freiwillig und nur für dich – <strong>niemand sieht, ob oder wie viel du spielst.</strong>{' '}
+        Spiele zum Lernen und zum Abschalten zwischendurch. Freiwillig und nur für dich –{' '}
+        <strong>niemand sieht, ob oder wie viel du spielst.</strong>{' '}
         <HandbuchLink kapitel="game-vault">Game Vault und Pflanzenregal</HandbuchLink>
       </p>
       {fehlerAktion && (
@@ -141,10 +172,20 @@ export function GameVault() {
             <Pflanze art="orchidee" seltenheit="selten" wuchs={2.4} feuchte={80} groesse={72} />
             <div>
               <h2>Pflanzenregal</h2>
-              <p className="leise">Gieß deine Pflanzen mit Tropfen aus Berichten und Lernen. Bei jedem Meilenstein deiner Ausbildung gibt es ein Samenpaket.</p>
+              <p className="leise">
+                Gieß deine Pflanzen mit Tropfen aus Berichten und Lernen. Bei jedem Meilenstein
+                deiner Ausbildung gibt es ein Samenpaket.
+              </p>
               {!regal.angelegt ? (
                 <p className="aktionen links">
-                  <button type="button" className="knopf" disabled={laeuft} onClick={() => aendere('POST', {}, 'Dein Regal steht. Such dir dein erstes Samenpaket aus.')}>
+                  <button
+                    type="button"
+                    className="knopf"
+                    disabled={laeuft}
+                    onClick={() =>
+                      aendere('POST', {}, 'Dein Regal steht. Such dir dein erstes Samenpaket aus.')
+                    }
+                  >
                     Regal anlegen
                   </button>
                 </p>
@@ -152,7 +193,12 @@ export function GameVault() {
                 <>
                   <p className="leise klein">Dein Regal ist ausgeblendet. Es bleibt gespeichert.</p>
                   <p className="aktionen links">
-                    <button type="button" className="knopf" disabled={laeuft} onClick={() => aendere('PUT', { an: true }, 'Dein Regal ist wieder da.')}>
+                    <button
+                      type="button"
+                      className="knopf"
+                      disabled={laeuft}
+                      onClick={() => aendere('PUT', { an: true }, 'Dein Regal ist wieder da.')}
+                    >
                       Regal wieder zeigen
                     </button>
                   </p>
@@ -161,8 +207,16 @@ export function GameVault() {
                 <>
                   {istVoll(regal) && (
                     <p className="vault-marken">
-                      <span className="pille gruen">{regal.pflanzen.length === 1 ? '1 Pflanze' : `${regal.pflanzen.length} Pflanzen`}</span>
-                      {durst > 0 && <span className="pille gelb">{durst === 1 ? '1 hat Durst' : `${durst} haben Durst`}</span>}
+                      <span className="pille gruen">
+                        {regal.pflanzen.length === 1
+                          ? '1 Pflanze'
+                          : `${regal.pflanzen.length} Pflanzen`}
+                      </span>
+                      {durst > 0 && (
+                        <span className="pille gelb">
+                          {durst === 1 ? '1 hat Durst' : `${durst} haben Durst`}
+                        </span>
+                      )}
                       {regal.pakete > 0 && <span className="pille blau">Samenpaket wartet</span>}
                     </p>
                   )}
@@ -176,14 +230,23 @@ export function GameVault() {
             </div>
           </section>
           <section className="karte vault-kachel">
-            <svg className="vault-spiel-bild" viewBox="0 0 64 64" width="72" height="72" aria-hidden="true">
+            <svg
+              className="vault-spiel-bild"
+              viewBox="0 0 64 64"
+              width="72"
+              height="72"
+              aria-hidden="true"
+            >
               <rect x="6" y="12" width="22" height="28" rx="4" className="vault-karte-zu" />
               <rect x="34" y="12" width="22" height="28" rx="4" className="vault-karte-auf" />
               <rect x="20" y="30" width="22" height="26" rx="4" className="vault-karte-paar" />
             </svg>
             <div>
               <h2>Begriffe-Memory</h2>
-              <p className="leise">Begriff und Erklärung als Paar finden – je Themenfeld oder mit den Karteikarten, die heute dran sind.</p>
+              <p className="leise">
+                Begriff und Erklärung als Paar finden – je Themenfeld oder mit den Karteikarten, die
+                heute dran sind.
+              </p>
               <p className="aktionen links">
                 <Link zu="/lernen/vault/memory" className="knopf schlicht">
                   Memory spielen
@@ -192,13 +255,21 @@ export function GameVault() {
             </div>
           </section>
           <section className="karte vault-kachel">
-            <svg className="vault-spiel-bild" viewBox="0 0 64 64" width="72" height="72" aria-hidden="true">
+            <svg
+              className="vault-spiel-bild"
+              viewBox="0 0 64 64"
+              width="72"
+              height="72"
+              aria-hidden="true"
+            >
               <circle cx="32" cy="35" r="20" className="vault-uhr" />
               <path d="M32 35V22M26 8h12M32 8v7" className="vault-uhr" />
             </svg>
             <div>
               <h2>Zeit-Sprint</h2>
-              <p className="leise">60 Sekunden, so viele Begriffe wie möglich. Nur gegen dich selbst.</p>
+              <p className="leise">
+                60 Sekunden, so viele Begriffe wie möglich. Nur gegen dich selbst.
+              </p>
               <p className="aktionen links">
                 <Link zu="/lernen/vault/sprint" className="knopf schlicht">
                   Sprint starten
@@ -210,7 +281,10 @@ export function GameVault() {
             <Pokal spiel="sprint" groesse={64} />
             <div>
               <h2>Duelle</h2>
-              <p className="leise">Fordere jemanden aus deinem Beruf zu einem Sprint oder Memory heraus. Freiwillig – nur wer mitmacht, sieht andere. Wer gewinnt, bekommt einen Pokal fürs Regal.</p>
+              <p className="leise">
+                Fordere jemanden aus deinem Beruf zu einem Sprint oder Memory heraus. Freiwillig –
+                nur wer mitmacht, sieht andere. Wer gewinnt, bekommt einen Pokal fürs Regal.
+              </p>
               <p className="aktionen links">
                 <Link zu="/lernen/vault/duelle" className="knopf schlicht">
                   Zu den Duellen
@@ -220,14 +294,27 @@ export function GameVault() {
           </section>
         </div>
       )}
-      {regal.erlaubt && <p className="leise klein">Die Lernspiele nehmen die Begriffe aus deinem Lernpaket. Nichts davon wird gespeichert, und nichts zählt für Lernstand oder Abzeichen.</p>}
+      {regal.erlaubt && (
+        <p className="leise klein">
+          Die Lernspiele nehmen die Begriffe aus deinem Lernpaket. Nichts davon wird gespeichert,
+          und nichts zählt für Lernstand oder Abzeichen.
+        </p>
+      )}
     </>
   );
 }
 
 // ---------- Regal ----------
 
-function Samenpaket({ r, onFertig, onZu }: { r: Voll; onFertig: (r: Voll) => void; onZu: () => void }) {
+function Samenpaket({
+  r,
+  onFertig,
+  onZu,
+}: {
+  r: Voll;
+  onFertig: (r: Voll) => void;
+  onZu: () => void;
+}) {
   const flaeche = useRef<HTMLElement>(null);
   useFensterFokus(flaeche, onZu);
   const [sorte, setSorte] = useState('gruen');
@@ -236,35 +323,56 @@ function Samenpaket({ r, onFertig, onZu }: { r: Voll; onFertig: (r: Voll) => voi
   const [fehler, setFehler] = useState('');
   const [laeuft, setLaeuft] = useState(false);
   const kauf = r.pakete < 1;
-  const preis = (kauf ? r.regeln.preis.extraPaket : 0) + (selten ? r.regeln.preis.seltenesPaket : 0);
+  const preis =
+    (kauf ? r.regeln.preis.extraPaket : 0) + (selten ? r.regeln.preis.seltenesPaket : 0);
   const frei = r.plaetze - r.pflanzen.length;
   const oeffne = () => {
     setLaeuft(true);
     setFehler('');
-    api<Voll>('POST', '/api/regal/paket', { sorte, selten, kauf }).then(
-      (x) => {
-        setNeu(x.neu);
-        onFertig(x);
-      },
-      (e: Error) => setFehler(e.message),
-    ).finally(() => setLaeuft(false));
+    api<Voll>('POST', '/api/regal/paket', { sorte, selten, kauf })
+      .then(
+        (x) => {
+          setNeu(x.neu);
+          onFertig(x);
+        },
+        (e: Error) => setFehler(e.message),
+      )
+      .finally(() => setLaeuft(false));
   };
   const meilenstein = [...r.meilensteine].filter((m) => m.erreicht).slice(-r.pakete)[0];
   return (
     <div className="dialog-hintergrund" onMouseDown={(e) => e.target === e.currentTarget && onZu()}>
-      <section ref={flaeche} className="karte dialog vault-paket" role="dialog" aria-modal="true" aria-labelledby="paket-kopf">
+      <section
+        ref={flaeche}
+        className="karte dialog vault-paket"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="paket-kopf"
+      >
         <div className="dialog-kopf">
-          <h2 id="paket-kopf">{neu ? 'Aus deinem Samenpaket' : kauf ? 'Samenpaket kaufen' : 'Ein Samenpaket wartet'}</h2>
+          <h2 id="paket-kopf">
+            {neu ? 'Aus deinem Samenpaket' : kauf ? 'Samenpaket kaufen' : 'Ein Samenpaket wartet'}
+          </h2>
           <button type="button" className="knopf schlicht klein" onClick={onZu}>
             Schließen
           </button>
         </div>
         {neu ? (
           <div className="vault-neu" role="status">
-            <Pflanze art={neu.art} seltenheit={neu.seltenheit} wuchs={0.4} feuchte={100} groesse={150} />
-            <span className={`pille ${neu.seltenheit === 'gewoehnlich' ? 'grau' : 'blau'}`}>{SELTENHEIT[neu.seltenheit]}</span>
+            <Pflanze
+              art={neu.art}
+              seltenheit={neu.seltenheit}
+              wuchs={0.4}
+              feuchte={100}
+              groesse={150}
+            />
+            <span className={`pille ${neu.seltenheit === 'gewoehnlich' ? 'grau' : 'blau'}`}>
+              {SELTENHEIT[neu.seltenheit]}
+            </span>
             <h3>{neu.name}</h3>
-            <p className="leise">Steht jetzt als Keimling in deinem Regal. Gieß sie, wenn die Erde trocken ist.</p>
+            <p className="leise">
+              Steht jetzt als Keimling in deinem Regal. Gieß sie, wenn die Erde trocken ist.
+            </p>
             <p className="aktionen">
               <button type="button" className="knopf" onClick={onZu}>
                 Zum Regal
@@ -281,8 +389,17 @@ function Samenpaket({ r, onFertig, onZu }: { r: Voll; onFertig: (r: Voll) => voi
             <fieldset className="vault-sorten">
               <legend className="nur-vorleser">Sorte</legend>
               {SORTEN.map((s) => (
-                <label key={s.id} className={`vault-sorte${sorte === s.id && !selten ? ' an' : ''}`}>
-                  <input type="radio" name="sorte" value={s.id} checked={sorte === s.id && !selten} onChange={() => (setSorte(s.id), setSelten(false))} />
+                <label
+                  key={s.id}
+                  className={`vault-sorte${sorte === s.id && !selten ? ' an' : ''}`}
+                >
+                  <input
+                    type="radio"
+                    name="sorte"
+                    value={s.id}
+                    checked={sorte === s.id && !selten}
+                    onChange={() => (setSorte(s.id), setSelten(false))}
+                  />
                   <span>
                     <strong>{s.name}</strong>
                     <span className="leise klein">{s.text}</span>
@@ -290,16 +407,26 @@ function Samenpaket({ r, onFertig, onZu }: { r: Voll; onFertig: (r: Voll) => voi
                 </label>
               ))}
               <label className={`vault-sorte${selten ? ' an' : ''}`}>
-                <input type="radio" name="sorte" value="selten" checked={selten} onChange={() => setSelten(true)} />
+                <input
+                  type="radio"
+                  name="sorte"
+                  value="selten"
+                  checked={selten}
+                  onChange={() => setSelten(true)}
+                />
                 <span>
                   <strong>Seltenes Paket</strong>
-                  <span className="leise klein">+{r.regeln.preis.seltenesPaket} Tropfen – selten, besonders oder mit Glück legendär</span>
+                  <span className="leise klein">
+                    +{r.regeln.preis.seltenesPaket} Tropfen – selten, besonders oder mit Glück
+                    legendär
+                  </span>
                 </span>
               </label>
             </fieldset>
             {frei < 1 && (
               <p className="hinweis" role="status">
-                Im Regal ist kein Platz frei. Gib zuerst eine Pflanze weg – oder hol dir das vierte Regalbrett.
+                Im Regal ist kein Platz frei. Gib zuerst eine Pflanze weg – oder hol dir das vierte
+                Regalbrett.
               </p>
             )}
             {fehler && (
@@ -308,11 +435,18 @@ function Samenpaket({ r, onFertig, onZu }: { r: Voll; onFertig: (r: Voll) => voi
               </p>
             )}
             <p className="aktionen">
-              <button type="button" className="knopf" disabled={laeuft || frei < 1 || r.tropfen < preis} onClick={oeffne}>
+              <button
+                type="button"
+                className="knopf"
+                disabled={laeuft || frei < 1 || r.tropfen < preis}
+                onClick={oeffne}
+              >
                 {preis ? `Paket öffnen · ${preis} Tropfen` : 'Paket öffnen'}
               </button>
             </p>
-            {r.tropfen < preis && <p className="leise klein">Dafür fehlen dir noch {preis - r.tropfen} Tropfen.</p>}
+            {r.tropfen < preis && (
+              <p className="leise klein">Dafür fehlen dir noch {preis - r.tropfen} Tropfen.</p>
+            )}
           </>
         )}
       </section>
@@ -330,7 +464,11 @@ function Brett({ children }: { children: ReactNode }) {
 }
 
 function zustandVon(p: { feuchte: number }) {
-  return p.feuchte < 20 ? { text: 'Lässt die Blätter hängen', farbe: 'rot' } : p.feuchte < 50 ? { text: 'Durstig', farbe: 'gelb' } : { text: 'Gut versorgt', farbe: 'gruen' };
+  return p.feuchte < 20
+    ? { text: 'Lässt die Blätter hängen', farbe: 'rot' }
+    : p.feuchte < 50
+      ? { text: 'Durstig', farbe: 'gelb' }
+      : { text: 'Gut versorgt', farbe: 'gruen' };
 }
 
 export function PflanzenRegal() {
@@ -346,9 +484,18 @@ export function PflanzenRegal() {
   if (!istVoll(regal) || !regal.an || !regal.erlaubt)
     return (
       <>
-        <Pfad schritte={[{ zu: '/lernen', text: 'Lernen' }, { zu: '/lernen/vault', text: 'Game Vault' }]} />
+        <Pfad
+          schritte={[
+            { zu: '/lernen', text: 'Lernen' },
+            { zu: '/lernen/vault', text: 'Game Vault' },
+          ]}
+        />
         <h1>Pflanzenregal</h1>
-        <p className="hinweis">{!regal.erlaubt ? 'Der Game Vault ist im Moment ausgeschaltet.' : 'Leg dein Regal im Game Vault an.'}</p>
+        <p className="hinweis">
+          {!regal.erlaubt
+            ? 'Der Game Vault ist im Moment ausgeschaltet.'
+            : 'Leg dein Regal im Game Vault an.'}
+        </p>
       </>
     );
   const r = regal;
@@ -357,13 +504,15 @@ export function PflanzenRegal() {
     setLaeuft(true);
     setFehlerAktion('');
     setMeldung('');
-    api<Voll>(methode, pfad, body).then(
-      (x) => {
-        setRegal(x);
-        setMeldung(text(x));
-      },
-      (e: Error) => setFehlerAktion(e.message),
-    ).finally(() => setLaeuft(false));
+    api<Voll>(methode, pfad, body)
+      .then(
+        (x) => {
+          setRegal(x);
+          setMeldung(text(x));
+        },
+        (e: Error) => setFehlerAktion(e.message),
+      )
+      .finally(() => setLaeuft(false));
   };
   // am Handy und Tablet steht die Pflanze unter dem Regal – nach dem Antippen dorthin, damit Gießen und Rückmeldung im Bild sind
   const waehle = (id: number) => {
@@ -372,7 +521,9 @@ export function PflanzenRegal() {
     setFehlerAktion('');
     if (window.matchMedia('(max-width: 1023px)').matches) {
       const ruhig = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      requestAnimationFrame(() => detail.current?.scrollIntoView({ block: 'start', behavior: ruhig ? 'auto' : 'smooth' }));
+      requestAnimationFrame(() =>
+        detail.current?.scrollIntoView({ block: 'start', behavior: ruhig ? 'auto' : 'smooth' }),
+      );
     }
   };
   const weg = (methode: string, body: unknown, text: string) => {
@@ -389,18 +540,26 @@ export function PflanzenRegal() {
     );
   };
   const reihen: (PflanzeDaten | number)[][] = [];
-  for (let i = 0; i < r.plaetze; i += 3) reihen.push([0, 1, 2].map((j) => r.pflanzen.find((x) => x.platz === i + j) ?? i + j));
+  for (let i = 0; i < r.plaetze; i += 3)
+    reihen.push([0, 1, 2].map((j) => r.pflanzen.find((x) => x.platz === i + j) ?? i + j));
   const vorrat = Object.entries(r.vorrat).filter(([, n]) => n > 0);
   const zustand = p ? zustandVon(p) : null;
 
   return (
     <>
-      <Pfad schritte={[{ zu: '/lernen', text: 'Lernen' }, { zu: '/lernen/vault', text: 'Game Vault' }]} />
+      <Pfad
+        schritte={[
+          { zu: '/lernen', text: 'Lernen' },
+          { zu: '/lernen/vault', text: 'Game Vault' },
+        ]}
+      />
       <div className="vault-kopf">
         <div>
           <h1>Dein Pflanzenregal</h1>
           <p className="leise">
-            Gieß deine Pflanzen mit Tropfen, wenn die Erde trocken ist – etwa alle drei Arbeitstage. Tropfen gibt es für Berichte und fürs <Link zu="/lernen/ueben">Üben</Link>. Nur du siehst dein Regal. <HandbuchLink kapitel="game-vault">Pflanzenregal</HandbuchLink>
+            Gieß deine Pflanzen mit Tropfen, wenn die Erde trocken ist – etwa alle drei Arbeitstage.
+            Tropfen gibt es für Berichte und fürs <Link zu="/lernen/ueben">Üben</Link>. Nur du
+            siehst dein Regal. <HandbuchLink kapitel="game-vault">Pflanzenregal</HandbuchLink>
           </p>
         </div>
         <div className="vault-kopf-rechts">
@@ -413,7 +572,11 @@ export function PflanzenRegal() {
 
       {r.pakete > 0 && (
         <section className="hinweis gut vault-wartet" aria-label="Samenpaket">
-          <span>{r.pakete === 1 ? 'Ein Samenpaket wartet auf dich.' : `${r.pakete} Samenpakete warten auf dich.`}</span>
+          <span>
+            {r.pakete === 1
+              ? 'Ein Samenpaket wartet auf dich.'
+              : `${r.pakete} Samenpakete warten auf dich.`}
+          </span>
           <button type="button" className="knopf klein" onClick={() => setPaket(true)}>
             Samenpaket öffnen
           </button>
@@ -426,7 +589,13 @@ export function PflanzenRegal() {
             <Brett>
               {r.gewaechse.map((g) => (
                 <div key={g.jahr} className="vault-platz vault-gewaechs">
-                  <Pflanze art="bericht" seltenheit="bericht" wuchs={Math.min(3, g.blaetter / 15)} feuchte={100} groesse={96} />
+                  <Pflanze
+                    art="bericht"
+                    seltenheit="bericht"
+                    wuchs={Math.min(3, g.blaetter / 15)}
+                    feuchte={100}
+                    groesse={96}
+                  />
                   <strong>Berichtsheft {g.jahr}. Jahr</strong>
                   <span className="pille gruen">
                     {g.blaetter} {g.blaetter === 1 ? 'Blatt' : 'Blätter'}
@@ -459,8 +628,20 @@ export function PflanzenRegal() {
                     Freier Platz
                   </div>
                 ) : (
-                  <button key={x.id} type="button" className={`vault-platz vault-pflanze${p?.id === x.id ? ' an' : ''}`} aria-pressed={p?.id === x.id} onClick={() => waehle(x.id)}>
-                    <Pflanze art={x.art} seltenheit={x.seltenheit} wuchs={wuchsVon(x.stufe, x.wuchs)} feuchte={x.feuchte} groesse={96} />
+                  <button
+                    key={x.id}
+                    type="button"
+                    className={`vault-platz vault-pflanze${p?.id === x.id ? ' an' : ''}`}
+                    aria-pressed={p?.id === x.id}
+                    onClick={() => waehle(x.id)}
+                  >
+                    <Pflanze
+                      art={x.art}
+                      seltenheit={x.seltenheit}
+                      wuchs={wuchsVon(x.stufe, x.wuchs)}
+                      feuchte={x.feuchte}
+                      groesse={96}
+                    />
                     <strong>{x.name}</strong>
                     <span className={`pille ${zustandVon(x).farbe}`}>{zustandVon(x).text}</span>
                   </button>
@@ -468,14 +649,20 @@ export function PflanzenRegal() {
               )}
             </Brett>
           ))}
-          <p className="leise klein">Das Berichtsheft-Gewächs bekommt ein Blatt für jeden eingereichten Bericht – auch für nachgeholte. Es braucht kein Wasser.</p>
+          <p className="leise klein">
+            Das Berichtsheft-Gewächs bekommt ein Blatt für jeden eingereichten Bericht – auch für
+            nachgeholte. Es braucht kein Wasser.
+          </p>
         </section>
 
         <aside className="vault-seite">
           {p && zustand ? (
             <section ref={detail} className="karte vault-detail" aria-label={p.name}>
               <h2 className="vault-name">
-                {p.name} <span className={`pille ${p.seltenheit === 'gewoehnlich' ? 'grau' : 'blau'}`}>{SELTENHEIT[p.seltenheit]}</span>
+                {p.name}{' '}
+                <span className={`pille ${p.seltenheit === 'gewoehnlich' ? 'grau' : 'blau'}`}>
+                  {SELTENHEIT[p.seltenheit]}
+                </span>
               </h2>
               <p className="leise klein">
                 Stufe {p.stufe} von 4 · {STUFE[p.stufe - 1]}
@@ -506,15 +693,25 @@ export function PflanzenRegal() {
                   type="button"
                   className="knopf"
                   disabled={laeuft || !p.giessbar || r.tropfen < r.regeln.preis.giessen}
-                  onClick={() => tu(`/api/regal/pflanzen/${p.id}/giessen`, {}, (x) => (x.gewachsen ? `${p.name} ist gewachsen!` : `${p.name} ist gegossen.`))}
+                  onClick={() =>
+                    tu(`/api/regal/pflanzen/${p.id}/giessen`, {}, (x) =>
+                      x.gewachsen ? `${p.name} ist gewachsen!` : `${p.name} ist gegossen.`,
+                    )
+                  }
                 >
                   Pflanze gießen · {r.regeln.preis.giessen} Tropfen
                 </button>
               </p>
-              {!p.giessbar && <p className="leise klein">Die Erde ist noch feucht genug. Gießen geht ab {r.regeln.giessenAb} %.</p>}
+              {!p.giessbar && (
+                <p className="leise klein">
+                  Die Erde ist noch feucht genug. Gießen geht ab {r.regeln.giessenAb} %.
+                </p>
+              )}
               {p.giessbar && r.tropfen < r.regeln.preis.giessen && (
                 <p className="hinweis klein" role="status">
-                  Dir fehlen Tropfen. Neue gibt es für jeden Bericht und fürs Üben: <Link zu="/lernen/ueben">Karteikarten und Quiz</Link> · <Link zu="/berichtsheft">Berichtsheft</Link>
+                  Dir fehlen Tropfen. Neue gibt es für jeden Bericht und fürs Üben:{' '}
+                  <Link zu="/lernen/ueben">Karteikarten und Quiz</Link> ·{' '}
+                  <Link zu="/berichtsheft">Berichtsheft</Link>
                 </p>
               )}
               {vorrat.length > 0 && (
@@ -522,7 +719,19 @@ export function PflanzenRegal() {
                   <summary>Booster geben</summary>
                   <p className="aktionen links">
                     {vorrat.map(([art, n]) => (
-                      <button key={art} type="button" className="knopf schlicht klein" disabled={laeuft} onClick={() => tu(`/api/regal/pflanzen/${p.id}/booster`, { art }, (x) => (x.gewachsen ? `${p.name} ist gewachsen!` : `${BOOSTER_NAME[art]} gegeben.`))}>
+                      <button
+                        key={art}
+                        type="button"
+                        className="knopf schlicht klein"
+                        disabled={laeuft}
+                        onClick={() =>
+                          tu(`/api/regal/pflanzen/${p.id}/booster`, { art }, (x) =>
+                            x.gewachsen
+                              ? `${p.name} ist gewachsen!`
+                              : `${BOOSTER_NAME[art]} gegeben.`,
+                          )
+                        }
+                      >
                         {BOOSTER_NAME[art]} ({n})
                       </button>
                     ))}
@@ -545,7 +754,13 @@ export function PflanzenRegal() {
                   className="knopf schlicht klein gefahr"
                   disabled={laeuft}
                   onClick={async () => {
-                    if (await rueckfrage(`${p.name} weggeben? Der Platz im Regal wird frei.`, { ja: 'Pflanze weggeben', gefahr: true })) tu(`/api/regal/pflanzen/${p.id}`, null, () => `${p.name} ist weg.`, 'DELETE');
+                    if (
+                      await rueckfrage(`${p.name} weggeben? Der Platz im Regal wird frei.`, {
+                        ja: 'Pflanze weggeben',
+                        gefahr: true,
+                      })
+                    )
+                      tu(`/api/regal/pflanzen/${p.id}`, null, () => `${p.name} ist weg.`, 'DELETE');
                   }}
                 >
                   Pflanze weggeben
@@ -555,7 +770,9 @@ export function PflanzenRegal() {
           ) : (
             <section className="karte">
               <h2>Noch keine Pflanze</h2>
-              <p className="leise">Öffne dein erstes Samenpaket – dann steht hier deine erste Pflanze.</p>
+              <p className="leise">
+                Öffne dein erstes Samenpaket – dann steht hier deine erste Pflanze.
+              </p>
               {fehlerAktion && (
                 <p className="hinweis fehler" role="alert">
                   {fehlerAktion}
@@ -567,10 +784,14 @@ export function PflanzenRegal() {
           <section className="karte">
             <h2>Meilensteine</h2>
             {r.ohneZeit ? (
-              <p className="leise">In deinem Profil fehlt noch der Ausbildungsbeginn. Sobald dein Ausbilder ihn einträgt, gibt es Meilensteine.</p>
+              <p className="leise">
+                In deinem Profil fehlt noch der Ausbildungsbeginn. Sobald dein Ausbilder ihn
+                einträgt, gibt es Meilensteine.
+              </p>
             ) : r.naechster ? (
               <p>
-                Nächster: <strong>{r.naechster.name}</strong> am {datum(r.naechster.am)}. Dann gibt es ein Samenpaket.
+                Nächster: <strong>{r.naechster.name}</strong> am {datum(r.naechster.am)}. Dann gibt
+                es ein Samenpaket.
               </p>
             ) : (
               <p>Alle Meilensteine geschafft. Herzlichen Glückwunsch!</p>
@@ -580,7 +801,10 @@ export function PflanzenRegal() {
               <ul className="vault-liste">
                 {r.meilensteine.map((m) => (
                   <li key={m.id}>
-                    <span className={`pille ${m.erreicht ? 'gruen' : 'grau'}`}>{m.erreicht ? 'geschafft' : 'kommt'}</span> {m.name}
+                    <span className={`pille ${m.erreicht ? 'gruen' : 'grau'}`}>
+                      {m.erreicht ? 'geschafft' : 'kommt'}
+                    </span>{' '}
+                    {m.name}
                     {m.am && ` · ${datum(m.am)}`}
                   </li>
                 ))}
@@ -588,7 +812,11 @@ export function PflanzenRegal() {
             </details>
             {r.pakete < 1 && (
               <p className="aktionen links">
-                <button type="button" className="knopf schlicht klein" onClick={() => setPaket(true)}>
+                <button
+                  type="button"
+                  className="knopf schlicht klein"
+                  onClick={() => setPaket(true)}
+                >
                   Samenpaket kaufen · {r.regeln.preis.extraPaket} Tropfen
                 </button>
               </p>
@@ -597,9 +825,19 @@ export function PflanzenRegal() {
 
           <details className="karte">
             <summary>Regal ausblenden oder löschen</summary>
-            <p className="leise">Ausgeblendet bleibt alles gespeichert. Löschen entfernt Regal, Pflanzen und Vorrat – deine Berichte und dein Lernstand bleiben, daraus gibt es die Tropfen wieder.</p>
+            <p className="leise">
+              Ausgeblendet bleibt alles gespeichert. Löschen entfernt Regal, Pflanzen und Vorrat –
+              deine Berichte und dein Lernstand bleiben, daraus gibt es die Tropfen wieder.
+            </p>
             <p className="aktionen links">
-              <button type="button" className="knopf schlicht" disabled={laeuft} onClick={() => weg('PUT', { an: false }, 'Regal ausgeblendet. Im Game Vault holst du es zurück.')}>
+              <button
+                type="button"
+                className="knopf schlicht"
+                disabled={laeuft}
+                onClick={() =>
+                  weg('PUT', { an: false }, 'Regal ausgeblendet. Im Game Vault holst du es zurück.')
+                }
+              >
                 Regal ausblenden
               </button>
               <button
@@ -607,7 +845,13 @@ export function PflanzenRegal() {
                 className="knopf schlicht gefahr"
                 disabled={laeuft}
                 onClick={async () => {
-                  if (await rueckfrage('Regal mit allen Pflanzen löschen? Das lässt sich nicht rückgängig machen.', { ja: 'Regal löschen', gefahr: true })) weg('DELETE', null, 'Regal gelöscht.');
+                  if (
+                    await rueckfrage(
+                      'Regal mit allen Pflanzen löschen? Das lässt sich nicht rückgängig machen.',
+                      { ja: 'Regal löschen', gefahr: true },
+                    )
+                  )
+                    weg('DELETE', null, 'Regal gelöscht.');
                 }}
               >
                 Regal löschen
@@ -633,9 +877,18 @@ export function Gaertnerei() {
   if (!istVoll(regal) || !regal.an || !regal.erlaubt)
     return (
       <>
-        <Pfad schritte={[{ zu: '/lernen', text: 'Lernen' }, { zu: '/lernen/vault', text: 'Game Vault' }]} />
+        <Pfad
+          schritte={[
+            { zu: '/lernen', text: 'Lernen' },
+            { zu: '/lernen/vault', text: 'Game Vault' },
+          ]}
+        />
         <h1>Gärtnerei</h1>
-        <p className="hinweis">{!regal.erlaubt ? 'Der Game Vault ist im Moment ausgeschaltet.' : 'Leg dein Regal im Game Vault an.'}</p>
+        <p className="hinweis">
+          {!regal.erlaubt
+            ? 'Der Game Vault ist im Moment ausgeschaltet.'
+            : 'Leg dein Regal im Game Vault an.'}
+        </p>
       </>
     );
   const r = regal;
@@ -643,26 +896,39 @@ export function Gaertnerei() {
     setLaeuft(true);
     setFehlerAktion('');
     setMeldung('');
-    api<Voll>('POST', '/api/regal/kaufen', { was }).then(
-      (x) => {
-        setRegal(x);
-        setMeldung(text);
-      },
-      (e: Error) => setFehlerAktion(e.message),
-    ).finally(() => setLaeuft(false));
+    api<Voll>('POST', '/api/regal/kaufen', { was })
+      .then(
+        (x) => {
+          setRegal(x);
+          setMeldung(text);
+        },
+        (e: Error) => setFehlerAktion(e.message),
+      )
+      .finally(() => setLaeuft(false));
   };
   return (
     <>
-      <Pfad schritte={[{ zu: '/lernen', text: 'Lernen' }, { zu: '/lernen/vault', text: 'Game Vault' }, { zu: '/lernen/vault/regal', text: 'Pflanzenregal' }]} />
+      <Pfad
+        schritte={[
+          { zu: '/lernen', text: 'Lernen' },
+          { zu: '/lernen/vault', text: 'Game Vault' },
+          { zu: '/lernen/vault/regal', text: 'Pflanzenregal' },
+        ]}
+      />
       <div className="vault-kopf">
         <div>
           <h1>Gärtnerei</h1>
-          <p className="leise">Booster kaufst du mit Funken. Gadgets bekommst du bei Meilensteinen – oder für Tropfen.</p>
+          <p className="leise">
+            Booster kaufst du mit Funken. Gadgets bekommst du bei Meilensteinen – oder für Tropfen.
+          </p>
         </div>
         <Guthaben r={r} />
       </div>
       {(meldung || fehlerAktion) && (
-        <p className={`hinweis ${fehlerAktion ? 'fehler' : 'gut'}`} role={fehlerAktion ? 'alert' : 'status'}>
+        <p
+          className={`hinweis ${fehlerAktion ? 'fehler' : 'gut'}`}
+          role={fehlerAktion ? 'alert' : 'status'}
+        >
           {fehlerAktion || meldung}
         </p>
       )}
@@ -674,7 +940,14 @@ export function Gaertnerei() {
             <p className="leise">{b.text}</p>
             <p className="leise klein">Im Vorrat: {r.vorrat[b.id] ?? 0}</p>
             <p className="aktionen links">
-              <button type="button" className="knopf" disabled={laeuft || r.funken < b.preis} onClick={() => kaufe(b.id, `${b.name} liegt im Vorrat. Im Regal gibst du ihn einer Pflanze.`)}>
+              <button
+                type="button"
+                className="knopf"
+                disabled={laeuft || r.funken < b.preis}
+                onClick={() =>
+                  kaufe(b.id, `${b.name} liegt im Vorrat. Im Regal gibst du ihn einer Pflanze.`)
+                }
+              >
                 {b.name} kaufen · {b.preis} {b.preis === 1 ? 'Funke' : 'Funken'}
               </button>
             </p>
@@ -693,9 +966,16 @@ export function Gaertnerei() {
               </p>
             ) : (
               <>
-                <p className="leise klein">Kommt mit dem Meilenstein „{g.meilensteinName ?? '–'}“.</p>
+                <p className="leise klein">
+                  Kommt mit dem Meilenstein „{g.meilensteinName ?? '–'}“.
+                </p>
                 <p className="aktionen links">
-                  <button type="button" className="knopf schlicht" disabled={laeuft || r.tropfen < r.regeln.preis.gadget} onClick={() => kaufe(g.id, `${g.name} gehört jetzt dir.`)}>
+                  <button
+                    type="button"
+                    className="knopf schlicht"
+                    disabled={laeuft || r.tropfen < r.regeln.preis.gadget}
+                    onClick={() => kaufe(g.id, `${g.name} gehört jetzt dir.`)}
+                  >
                     {g.name} kaufen · {r.regeln.preis.gadget} Tropfen
                   </button>
                 </p>
@@ -718,10 +998,25 @@ export function VaultTropfen() {
   const t = r?.regeln.tropfen;
   return (
     <>
-      <Pfad schritte={r ? [{ zu: '/lernen', text: 'Lernen' }, { zu: '/lernen/vault', text: 'Game Vault' }, { zu: '/lernen/vault/regal', text: 'Pflanzenregal' }] : [{ zu: '/lernen', text: 'Lernen' }, { zu: '/lernen/vault', text: 'Game Vault' }]} />
+      <Pfad
+        schritte={
+          r
+            ? [
+                { zu: '/lernen', text: 'Lernen' },
+                { zu: '/lernen/vault', text: 'Game Vault' },
+                { zu: '/lernen/vault/regal', text: 'Pflanzenregal' },
+              ]
+            : [
+                { zu: '/lernen', text: 'Lernen' },
+                { zu: '/lernen/vault', text: 'Game Vault' },
+              ]
+        }
+      />
       <h1>So bekommst du Tropfen und Funken</h1>
       <p className="leise">
-        Tropfen sind für die Pflege, Funken für Booster. Beides gibt es nur für dich – es zählt nirgends, niemand sieht deinen Stand, und es gibt keine Fristen. <HandbuchLink kapitel="game-vault">Game Vault</HandbuchLink>
+        Tropfen sind für die Pflege, Funken für Booster. Beides gibt es nur für dich – es zählt
+        nirgends, niemand sieht deinen Stand, und es gibt keine Fristen.{' '}
+        <HandbuchLink kapitel="game-vault">Game Vault</HandbuchLink>
       </p>
       <section className="karte">
         <h2 className="vault-name">
@@ -764,7 +1059,9 @@ export function VaultTropfen() {
             <tr>
               <td data-label="Wofür">Bei einem Duell mitgespielt</td>
               <td data-label="Tropfen">+3</td>
-              <td data-label="Wie oft">je Duell, sobald beide gespielt haben – egal, wie es ausgeht</td>
+              <td data-label="Wie oft">
+                je Duell, sobald beide gespielt haben – egal, wie es ausgeht
+              </td>
             </tr>
             <tr>
               <td data-label="Wofür">Fällige Karteikarte wiederholt</td>
@@ -775,7 +1072,9 @@ export function VaultTropfen() {
         </table>
         {r && (
           <p className="leise klein">
-            Bei dir bisher: {r.herkunft.berichte} aus Berichten, {r.herkunft.lernen} aus Lernstand und Quiz, {r.herkunft.karten} aus Karteikarten, {r.herkunft.spiele} aus Lernspielen, {r.herkunft.duelle} aus Duellen.
+            Bei dir bisher: {r.herkunft.berichte} aus Berichten, {r.herkunft.lernen} aus Lernstand
+            und Quiz, {r.herkunft.karten} aus Karteikarten, {r.herkunft.spiele} aus Lernspielen,{' '}
+            {r.herkunft.duelle} aus Duellen.
           </p>
         )}
       </section>
@@ -793,16 +1092,21 @@ export function VaultTropfen() {
         <h2>Damit es fair bleibt</h2>
         <ul className="punkte">
           <li>
-            <strong>Nichts wird mitgeschrieben.</strong> Das Portal rechnet dein Guthaben jedes Mal neu aus deinem Berichtsheft und deinem Lernstand aus – minus das, was du ausgegeben hast. Stellst du ein Thema zurück auf Gelb, bleiben die Tropfen.
+            <strong>Nichts wird mitgeschrieben.</strong> Das Portal rechnet dein Guthaben jedes Mal
+            neu aus deinem Berichtsheft und deinem Lernstand aus – minus das, was du ausgegeben
+            hast. Stellst du ein Thema zurück auf Gelb, bleiben die Tropfen.
           </li>
           <li>
-            <strong>Urlaub, Berufsschule, Abwesenheit:</strong> Dann trocknet nichts aus. Die Erde trocknet nur an Arbeitstagen im Betrieb.
+            <strong>Urlaub, Berufsschule, Abwesenheit:</strong> Dann trocknet nichts aus. Die Erde
+            trocknet nur an Arbeitstagen im Betrieb.
           </li>
           <li>
-            <strong>Nichts geht verloren:</strong> Pflanzen lassen höchstens die Blätter hängen. Nach dem Gießen erholen sie sich.
+            <strong>Nichts geht verloren:</strong> Pflanzen lassen höchstens die Blätter hängen.
+            Nach dem Gießen erholen sie sich.
           </li>
           <li>
-            <strong>Nur für dich:</strong> Ausbilder, Beauftragte und Admin sehen weder Regal noch Tropfen. Es gibt keine Rangliste.
+            <strong>Nur für dich:</strong> Ausbilder, Beauftragte und Admin sehen weder Regal noch
+            Tropfen. Es gibt keine Rangliste.
           </li>
         </ul>
       </section>
@@ -817,13 +1121,18 @@ export function VaultSchalter() {
   const [an, setAn] = useState<boolean | null>(null);
   const [fehler, setFehler] = useState('');
   useEffect(() => {
-    api<{ an: boolean }>('GET', '/api/regal/einstellung').then((r) => setAn(r.an), (e: Error) => setFehler(e.message));
+    api<{ an: boolean }>('GET', '/api/regal/einstellung').then(
+      (r) => setAn(r.an),
+      (e: Error) => setFehler(e.message),
+    );
   }, []);
   return (
     <section className="karte">
       <h2>Game Vault für Azubis</h2>
       <p className="leise">
-        Ein freiwilliges Spiel unter „Lernen“: ein Pflanzenregal, das Azubis mit Tropfen aus Berichten und Lernen pflegen. Ohne Fristen, ohne Rangliste – was ein Azubi dort tut, siehst du nicht und sieht auch sonst niemand.{' '}
+        Ein freiwilliges Spiel unter „Lernen“: ein Pflanzenregal, das Azubis mit Tropfen aus
+        Berichten und Lernen pflegen. Ohne Fristen, ohne Rangliste – was ein Azubi dort tut, siehst
+        du nicht und sieht auch sonst niemand.{' '}
         <HandbuchLink kapitel="vault-schalter">Game Vault ein- oder ausschalten</HandbuchLink>
       </p>
       {fehler && (
@@ -854,7 +1163,10 @@ export function VaultSchalter() {
         />
         Azubis dürfen den Game Vault nutzen
       </label>
-      <p className="leise klein">Anfangs ausgeschaltet – vorher am besten mit dem Betriebsrat sprechen. Ausgeschaltet verschwindet der Game Vault bei allen Azubis; ihre Regale bleiben gespeichert.</p>
+      <p className="leise klein">
+        Anfangs ausgeschaltet – vorher am besten mit dem Betriebsrat sprechen. Ausgeschaltet
+        verschwindet der Game Vault bei allen Azubis; ihre Regale bleiben gespeichert.
+      </p>
     </section>
   );
 }

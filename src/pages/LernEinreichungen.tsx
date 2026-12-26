@@ -11,7 +11,10 @@ export function LernEinreichungen({ onGeaendert }: { onGeaendert: (offen: number
   const [fehler, setFehler] = useState('');
   const lade = useCallback(async () => {
     try {
-      const r = await api<{ offen: number; einreichungen: Einreichung[] }>('GET', '/api/lernpakete/einreichungen');
+      const r = await api<{ offen: number; einreichungen: Einreichung[] }>(
+        'GET',
+        '/api/lernpakete/einreichungen',
+      );
       setD(r);
       setFehler('');
       onGeaendert(r.offen);
@@ -28,11 +31,15 @@ export function LernEinreichungen({ onGeaendert }: { onGeaendert: (offen: number
     <>
       <h1>Lerninhalte</h1>
       <p className="leise">
-        Ausbilder reichen hier Lerninhalte für das Lernmodul ein. Das Portal hat jede Einreichung schon auf Fehler im Aufbau geprüft. Du siehst sie durch und lädst sie hoch oder gibst sie mit einer Rückmeldung zurück.{' '}
+        Ausbilder reichen hier Lerninhalte für das Lernmodul ein. Das Portal hat jede Einreichung
+        schon auf Fehler im Aufbau geprüft. Du siehst sie durch und lädst sie hoch oder gibst sie
+        mit einer Rückmeldung zurück.{' '}
         <HandbuchLink kapitel="lernpruefung">Lerninhalte prüfen und hochladen</HandbuchLink>
       </p>
       <section>
-        <h2 className="abschnitt-titel">Wartet auf deine Prüfung{offen.length ? ` (${offen.length})` : ''}</h2>
+        <h2 className="abschnitt-titel">
+          Wartet auf deine Prüfung{offen.length ? ` (${offen.length})` : ''}
+        </h2>
         {offen.length === 0 ? (
           <p className="karte leise">Im Moment wartet keine Einreichung.</p>
         ) : (

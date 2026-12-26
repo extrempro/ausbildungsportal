@@ -29,7 +29,12 @@ const optionen: BuildOptions = {
   sourcemap: watch,
   metafile: true,
   // die Version des Bündels – weicht sie später von der des Servers ab, bittet die Oberfläche um Neuladen
-  define: { 'process.env.NODE_ENV': watch ? '"development"' : '"production"', __APP_VERSION__: JSON.stringify(String(JSON.parse(readFileSync('package.json', 'utf8')).version)) },
+  define: {
+    'process.env.NODE_ENV': watch ? '"development"' : '"production"',
+    __APP_VERSION__: JSON.stringify(
+      String(JSON.parse(readFileSync('package.json', 'utf8')).version),
+    ),
+  },
   logLevel: 'info',
 };
 
@@ -45,7 +50,15 @@ if (existsSync(TEAMS_JS)) cpSync(TEAMS_JS, 'dist/teams/teams.js');
 if (watch) {
   const ctx = await context({
     ...optionen,
-    plugins: [{ name: 'index', setup: (b) => b.onEnd((r) => { if (r.metafile && !r.errors.length) schreibeIndex(r.metafile); }) }],
+    plugins: [
+      {
+        name: 'index',
+        setup: (b) =>
+          b.onEnd((r) => {
+            if (r.metafile && !r.errors.length) schreibeIndex(r.metafile);
+          }),
+      },
+    ],
   });
   await ctx.watch();
 } else {

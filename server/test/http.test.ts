@@ -43,7 +43,13 @@ test('Seitenadressen der Oberfläche liefern index.html ohne Cache, Dateien mit 
 });
 
 test('kein Zugriff auf Dateien außerhalb von dist', async () => {
-  for (const pfad of ['/../geheim.txt', '/%2e%2e/geheim.txt', '/assets/../../geheim.txt', '/..%2fgeheim.txt', '/%00']) {
+  for (const pfad of [
+    '/../geheim.txt',
+    '/%2e%2e/geheim.txt',
+    '/assets/../../geheim.txt',
+    '/..%2fgeheim.txt',
+    '/%00',
+  ]) {
     const r = await fetch(basis + pfad);
     assert.ok(!(await r.text()).includes('nicht ausliefern'), pfad);
   }
@@ -52,12 +58,20 @@ test('kein Zugriff auf Dateien außerhalb von dist', async () => {
 test('Sicherheits-Header auf jeder Antwort', async () => {
   for (const pfad of ['/', '/api/health', '/api/gibt-es-nicht']) {
     const h = (await fetch(basis + pfad)).headers;
-    assert.match(h.get('content-security-policy') ?? '', /default-src 'self'.*frame-ancestors 'none'/, pfad);
+    assert.match(
+      h.get('content-security-policy') ?? '',
+      /default-src 'self'.*frame-ancestors 'none'/,
+      pfad,
+    );
     assert.equal(h.get('x-content-type-options'), 'nosniff');
     assert.equal(h.get('x-frame-options'), 'DENY');
     assert.equal(h.get('referrer-policy'), 'no-referrer');
     assert.match(h.get('strict-transport-security') ?? '', /max-age=31536000; includeSubDomains/);
-    assert.match(h.get('content-security-policy') ?? '', /object-src 'none'; base-uri 'none'/, pfad);
+    assert.match(
+      h.get('content-security-policy') ?? '',
+      /object-src 'none'; base-uri 'none'/,
+      pfad,
+    );
   }
   assert.equal((await fetch(`${basis}/api/health`)).headers.get('cache-control'), 'no-store');
 });
@@ -76,7 +90,8 @@ test('Anmeldung über HTTP: Cookie wird gesetzt und beim nächsten Aufruf erkann
   const ohne = await fetch(`${basis}/api/ich`);
   assert.equal(ohne.status, 401);
   // jede API-Antwort nennt die Version des Servers – auch Fehler; daran erkennt eine offene Seite ein Update
-  for (const antwort of [an, ich, ohne]) assert.match(antwort.headers.get('x-app-version') ?? '', /^\d+\.\d+\.\d+$/);
+  for (const antwort of [an, ich, ohne])
+    assert.match(antwort.headers.get('x-app-version') ?? '', /^\d+\.\d+\.\d+$/);
   // angemeldet nennt jede Antwort, wann die Sitzung ohne weitere Anfrage endet (Warnung vorher, WCAG 2.2.1): nach 8 Stunden Leerlauf
   const ende = ich.headers.get('x-sitzung-ende') ?? '';
   assert.match(ende, /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/);
@@ -86,19 +101,50 @@ test('Anmeldung über HTTP: Cookie wird gesetzt und beim nächsten Aufruf erkann
 });
 
 test('nur JSON, begrenzte Größe, keine Formulare', async () => {
-  const post = (headers: Record<string, string>, body: string) => fetch(`${basis}/api/auth/lokal`, { method: 'POST', headers: { origin: APP, ...headers }, body });
-  assert.equal((await post({ 'content-type': 'application/x-www-form-urlencoded' }, 'benutzername=chef&passwort=x')).status, 400);
-  assert.equal((await post({ 'content-type': 'text/plain' }, '{"benutzername":"chef"}')).status, 400);
+  const post = (headers: Record<string, string>, body: string) =>
+    fetch(`${basis}/api/auth/lokal`, {
+      method: 'POST',
+      headers: { origin: APP, ...headers },
+      body,
+    });
+  assert.equal(
+    (
+      await post(
+        { 'content-type': 'application/x-www-form-urlencoded' },
+        'benutzername=chef&passwort=x',
+      )
+    ).status,
+    400,
+  );
+  assert.equal(
+    (await post({ 'content-type': 'text/plain' }, '{"benutzername":"chef"}')).status,
+    400,
+  );
   assert.equal((await post({ 'content-type': 'application/json' }, '{kaputt')).status, 400);
-  assert.equal((await post({ 'content-type': 'application/json' }, JSON.stringify({ x: 'a'.repeat(300_000) }))).status, 413);
+  assert.equal(
+    (await post({ 'content-type': 'application/json' }, JSON.stringify({ x: 'a'.repeat(300_000) })))
+      .status,
+    413,
+  );
   assert.equal((await fetch(`${basis}/anmelden`, { method: 'POST' })).status, 405);
 });
 
 test('PDF zum Einlesen kommt als Datei an – Plan der Schule und alte Berichte, sonst nur JSON', async () => {
-  const pdf = (pfad: string) => fetch(`${basis}${pfad}`, { method: 'POST', headers: { origin: APP, 'content-type': 'application/pdf' }, body: '%PDF-1.7 erfunden' });
+  const pdf = (pfad: string) =>
+    fetch(`${basis}${pfad}`, {
+      method: 'POST',
+      headers: { origin: APP, 'content-type': 'application/pdf' },
+      body: '%PDF-1.7 erfunden',
+    });
   // ohne Anmeldung 401 – aber nicht 400 „kein JSON“: der Körper wurde als Datei gelesen
-  for (const pfad of ['/api/schulbloecke/einlesen', '/api/azubis/12/einlesen']) assert.equal((await pdf(pfad)).status, 401, pfad);
-  for (const pfad of ['/api/azubis/12/einlesen/uebernehmen', '/api/auth/lokal', '/api/azubis/x/einlesen']) assert.equal((await pdf(pfad)).status, 400, pfad);
+  for (const pfad of ['/api/schulbloecke/einlesen', '/api/azubis/12/einlesen'])
+    assert.equal((await pdf(pfad)).status, 401, pfad);
+  for (const pfad of [
+    '/api/azubis/12/einlesen/uebernehmen',
+    '/api/auth/lokal',
+    '/api/azubis/x/einlesen',
+  ])
+    assert.equal((await pdf(pfad)).status, 400, pfad);
 });
 
 test('Client-IP: X-Forwarded-For nur mit TRUST_PROXY, und dann der letzte Eintrag', async () => {
@@ -111,7 +157,11 @@ test('Client-IP: X-Forwarded-For nur mit TRUST_PROXY, und dann der letzte Eintra
   for (let i = 0; i < 31; i++) {
     const r = await fetch(adresse, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', origin: APP, 'x-forwarded-for': `198.51.100.${i}` },
+      headers: {
+        'content-type': 'application/json',
+        origin: APP,
+        'x-forwarded-for': `198.51.100.${i}`,
+      },
       body: JSON.stringify({ benutzername: `niemand${i}`, passwort: 'x' }),
     });
     letzte = r.status;
@@ -123,23 +173,51 @@ test('Client-IP: X-Forwarded-For nur mit TRUST_PROXY, und dann der letzte Eintra
 test('ungültige Konfiguration wird beim Start abgelehnt', () => {
   assert.throws(() => loadConfig({ APP_URL: 'kein-url' }, []));
   assert.throws(() => loadConfig({ APP_URL: 'https://portal.test/unterpfad' }, []));
-  assert.throws(() => loadConfig({ ENTRA_TENANT_ID: 'firma.onmicrosoft.com', ENTRA_CLIENT_ID: 'x', ENTRA_CLIENT_SECRET: 'y' }, []), /GUID/);
+  assert.throws(
+    () =>
+      loadConfig(
+        {
+          ENTRA_TENANT_ID: 'firma.onmicrosoft.com',
+          ENTRA_CLIENT_ID: 'x',
+          ENTRA_CLIENT_SECRET: 'y',
+        },
+        [],
+      ),
+    /GUID/,
+  );
   assert.throws(() => loadConfig({ ENTRA_CLIENT_ID: 'x' }, []));
-  assert.equal(loadConfig({ DEV_ANMELDUNG: 'true', NODE_ENV: 'production' }, []).devAnmeldung, false);
+  assert.equal(
+    loadConfig({ DEV_ANMELDUNG: 'true', NODE_ENV: 'production' }, []).devAnmeldung,
+    false,
+  );
   assert.equal(loadConfig({ APP_URL: 'https://portal.test/' }, []).appUrl, 'https://portal.test');
   assert.equal(loadConfig({}, []).sicher, false);
 });
 
 test('jede Antwort mit Inhalt nennt Typ und Zeichensatz – auch Fehlertexte außerhalb der API (ASVS 5.0, 4.1.1)', async () => {
-  for (const [pfad, methode] of [['/assets/gibt-es-nicht.js', 'GET'], ['/favicon.ico', 'GET'], ['/', 'POST'], ['/%c0%ae', 'GET'], ['/api/gibt-es-nicht', 'GET']] as const) {
+  for (const [pfad, methode] of [
+    ['/assets/gibt-es-nicht.js', 'GET'],
+    ['/favicon.ico', 'GET'],
+    ['/', 'POST'],
+    ['/%c0%ae', 'GET'],
+    ['/api/gibt-es-nicht', 'GET'],
+  ] as const) {
     const r = await fetch(basis + pfad, { method: methode });
     await r.arrayBuffer();
-    assert.match(r.headers.get('content-type') ?? '', /charset=utf-8/, `${methode} ${pfad} → ${r.status}`);
+    assert.match(
+      r.headers.get('content-type') ?? '',
+      /charset=utf-8/,
+      `${methode} ${pfad} → ${r.status}`,
+    );
   }
 });
 
 test('Cookies mit Namen wie __proto__ oder constructor sind gewöhnliche Namen – kein Fehler, keine Anmeldung', async () => {
-  for (const cookie of ['__proto__=x', 'constructor=y; toString=z', '__proto__=a; hasOwnProperty=b']) {
+  for (const cookie of [
+    '__proto__=x',
+    'constructor=y; toString=z',
+    '__proto__=a; hasOwnProperty=b',
+  ]) {
     const r = await fetch(`${basis}/api/auth/status`, { headers: { cookie } });
     assert.equal(r.status, 200, cookie);
     assert.equal((await r.json()).angemeldet ?? false, false, cookie);
@@ -152,11 +230,20 @@ test('Dateien nimmt der Server nur von angemeldeten Konten an – ohne Sitzung 4
   // ohne Anmeldung: Antwort kommt, obwohl der angekündigte Körper nie gesendet wird
   const antwort = await new Promise<{ status: number; text: string }>((ok, fehler) => {
     const ziel = new URL(`${basis}/api/lernpakete/einreichungen?kennung=x`);
-    const req = httpRequest({ host: ziel.hostname, port: ziel.port, path: ziel.pathname + ziel.search, method: 'POST', headers: { 'Content-Type': 'application/zip', 'Content-Length': 5_000_000, Origin: basis } }, (res) => {
-      let text = '';
-      res.on('data', (d) => (text += d));
-      res.on('end', () => ok({ status: res.statusCode ?? 0, text }));
-    });
+    const req = httpRequest(
+      {
+        host: ziel.hostname,
+        port: ziel.port,
+        path: ziel.pathname + ziel.search,
+        method: 'POST',
+        headers: { 'Content-Type': 'application/zip', 'Content-Length': 5_000_000, Origin: basis },
+      },
+      (res) => {
+        let text = '';
+        res.on('data', (d) => (text += d));
+        res.on('end', () => ok({ status: res.statusCode ?? 0, text }));
+      },
+    );
     req.on('error', fehler);
     req.write('PK'); // nur zwei Byte, der Rest kommt nie
   });
@@ -165,10 +252,23 @@ test('Dateien nimmt der Server nur von angemeldeten Konten an – ohne Sitzung 4
   // über der Grenze: schon an der Ankündigung abgelehnt
   const gross = await new Promise<number>((ok, fehler) => {
     const ziel = new URL(`${basis}/api/ich/theme`);
-    const req = httpRequest({ host: ziel.hostname, port: ziel.port, path: ziel.pathname, method: 'PUT', headers: { 'Content-Type': 'application/json', 'Content-Length': 10_000_000, Origin: basis } }, (res) => {
-      res.resume();
-      res.on('end', () => ok(res.statusCode ?? 0));
-    });
+    const req = httpRequest(
+      {
+        host: ziel.hostname,
+        port: ziel.port,
+        path: ziel.pathname,
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Content-Length': 10_000_000,
+          Origin: basis,
+        },
+      },
+      (res) => {
+        res.resume();
+        res.on('end', () => ok(res.statusCode ?? 0));
+      },
+    );
     req.on('error', fehler);
     req.write('{');
   });

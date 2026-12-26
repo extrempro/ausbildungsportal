@@ -33,18 +33,69 @@ const ENDE: Schritt = {
 
 /** Rückmeldung geben: der Knopf mit Daumen hoch und Daumen runter in der Kopfzeile – für alle Rollen */
 // nicht der Knopf „Volle Breite“ daneben – er hat dieselbe Form und steht ab 1300 px davor
-const RUECK = (text: string): Schritt => ({ titel: 'Rückmeldung geben', text, pfad: '/', ziel: ['.rueck-knopf:not(.breite-knopf)'] });
-const GLOCKE = (text: string): Schritt => ({ titel: 'Was gibt es Neues?', text, pfad: '/', ziel: ['.glocke-knopf'] });
+const RUECK = (text: string): Schritt => ({
+  titel: 'Rückmeldung geben',
+  text,
+  pfad: '/',
+  ziel: ['.rueck-knopf:not(.breite-knopf)'],
+});
+const GLOCKE = (text: string): Schritt => ({
+  titel: 'Was gibt es Neues?',
+  text,
+  pfad: '/',
+  ziel: ['.glocke-knopf'],
+});
 
 const AZUBI: Schritt[] = [
-  { titel: 'Willkommen im Ausbildungsportal', text: 'Ich zeige dir kurz das Wichtigste: deinen Ausbildungsplan, das Berichtsheft und was es sonst noch gibt. Du kannst jederzeit abbrechen.', pfad: '/' },
-  { titel: 'Dein Ausbildungsplan', text: 'Das ist deine Startseite. Hier steht, was diese Woche ansteht: Berufsschule, Abteilung, Aufgaben.', pfad: '/', ziel: ['.wochenkarte.hervor', 'main h1'] },
-  { titel: 'Auf einen Blick', text: 'Wie lange noch bis zur Prüfung? Fehlen Berichte? Sind Aufgaben offen? Das steht hier.', pfad: '/', ziel: ['.kennzahlen'], nurMitZiel: true },
-  { titel: 'Alle Wochen', text: 'Darunter stehen die Wochen des laufenden Ausbildungsjahres. Frühere und spätere klappst du mit „Anzeigen“ auf. Mit dem „+“ trägst du eigene Aufgaben, Notizen und Termine ein – zum Beispiel eine JAV-Sitzung. Erledigte Aufgaben hakst du ab.', pfad: '/', ziel: ['li.kw.heute', '.plan-jahr'], nurMitZiel: true },
-  { titel: 'Das Berichtsheft', text: 'Für jede Woche schreibst du einen Bericht: Was hast du gemacht, und wie viele Stunden? Hier geht es dorthin.', pfad: '/', ziel: ['.haupt-nav a[href="/berichtsheft"]', '.tabs a[href="/berichtsheft"]'] },
-  { titel: 'Einen Bericht schreiben', text: 'Bei jeder Woche steht ein Knopf. „Schreiben“ öffnet die Woche. Dort trägst du ein – gespeichert wird von selbst – und reichst ein.', pfad: '/berichtsheft', ziel: ['table.stapel tbody tr td.aktion a', 'main h1'] },
-  { titel: 'Deine Unterschrift', text: 'Unterschreibe hier einmal mit Finger, Stift oder Maus. Die Unterschrift kommt unter jeden Bericht, den du einreichst.', pfad: '/konto', ziel: ['.unterschrift-feld', '.signatur-feld.gross', 'main h1'] },
-  { titel: 'Urlaub beantragen', text: 'Hier beantragst du deinen Urlaub und siehst, wie viele Tage noch frei sind. Erst bestätigen deine Ausbildungsbeauftragten, dann genehmigt dein Ausbilder.', pfad: '/urlaub', ziel: ['.urlaub-neu', 'main h1'] },
+  {
+    titel: 'Willkommen im Ausbildungsportal',
+    text: 'Ich zeige dir kurz das Wichtigste: deinen Ausbildungsplan, das Berichtsheft und was es sonst noch gibt. Du kannst jederzeit abbrechen.',
+    pfad: '/',
+  },
+  {
+    titel: 'Dein Ausbildungsplan',
+    text: 'Das ist deine Startseite. Hier steht, was diese Woche ansteht: Berufsschule, Abteilung, Aufgaben.',
+    pfad: '/',
+    ziel: ['.wochenkarte.hervor', 'main h1'],
+  },
+  {
+    titel: 'Auf einen Blick',
+    text: 'Wie lange noch bis zur Prüfung? Fehlen Berichte? Sind Aufgaben offen? Das steht hier.',
+    pfad: '/',
+    ziel: ['.kennzahlen'],
+    nurMitZiel: true,
+  },
+  {
+    titel: 'Alle Wochen',
+    text: 'Darunter stehen die Wochen des laufenden Ausbildungsjahres. Frühere und spätere klappst du mit „Anzeigen“ auf. Mit dem „+“ trägst du eigene Aufgaben, Notizen und Termine ein – zum Beispiel eine JAV-Sitzung. Erledigte Aufgaben hakst du ab.',
+    pfad: '/',
+    ziel: ['li.kw.heute', '.plan-jahr'],
+    nurMitZiel: true,
+  },
+  {
+    titel: 'Das Berichtsheft',
+    text: 'Für jede Woche schreibst du einen Bericht: Was hast du gemacht, und wie viele Stunden? Hier geht es dorthin.',
+    pfad: '/',
+    ziel: ['.haupt-nav a[href="/berichtsheft"]', '.tabs a[href="/berichtsheft"]'],
+  },
+  {
+    titel: 'Einen Bericht schreiben',
+    text: 'Bei jeder Woche steht ein Knopf. „Schreiben“ öffnet die Woche. Dort trägst du ein – gespeichert wird von selbst – und reichst ein.',
+    pfad: '/berichtsheft',
+    ziel: ['table.stapel tbody tr td.aktion a', 'main h1'],
+  },
+  {
+    titel: 'Deine Unterschrift',
+    text: 'Unterschreibe hier einmal mit Finger, Stift oder Maus. Die Unterschrift kommt unter jeden Bericht, den du einreichst.',
+    pfad: '/konto',
+    ziel: ['.unterschrift-feld', '.signatur-feld.gross', 'main h1'],
+  },
+  {
+    titel: 'Urlaub beantragen',
+    text: 'Hier beantragst du deinen Urlaub und siehst, wie viele Tage noch frei sind. Erst bestätigen deine Ausbildungsbeauftragten, dann genehmigt dein Ausbilder.',
+    pfad: '/urlaub',
+    ziel: ['.urlaub-neu', 'main h1'],
+  },
   {
     titel: 'Lernen',
     text: 'Zu deinem Beruf gibt es Spickzettel, Karteikarten und Quiz. Du markierst selbst, was du schon sicher kannst. Dein Lernstand ist privat – nur du siehst ihn.',
@@ -67,20 +118,33 @@ const AZUBI: Schritt[] = [
     ziel: ['.haupt-nav a[href="/planer"]', '.tabs button'],
     braucht: 'planer',
   },
-  GLOCKE('Die Glocke zeigt, wenn jemand etwas in deinen Plan eingetragen hat oder ein Bericht abgezeichnet oder zurückgegeben wurde. Die Zahl sagt, wie viel neu ist.'),
+  GLOCKE(
+    'Die Glocke zeigt, wenn jemand etwas in deinen Plan eingetragen hat oder ein Bericht abgezeichnet oder zurückgegeben wurde. Die Zahl sagt, wie viel neu ist.',
+  ),
   {
     titel: 'Nachrichten per Teams oder E-Mail',
     text: 'Willst du Neuigkeiten nicht nur an der Glocke sehen? Hier stellst du ein, ob du zusätzlich eine Nachricht per Teams oder E-Mail bekommst – getrennt für Plan, Berichtsheft und Urlaub.',
     pfad: '/konto',
     ziel: ['#benachrichtigungen', 'main h1'],
   },
-  RUECK('Etwas funktioniert nicht, dir fehlt etwas, oder du möchtest etwas im Lernmodul besser erklärt haben? Das Symbol mit den zwei Daumen öffnet „Rückmeldung geben“. Wünsche zu Lerninhalten gehen ohne deinen Namen an die Ausbilder.'),
+  RUECK(
+    'Etwas funktioniert nicht, dir fehlt etwas, oder du möchtest etwas im Lernmodul besser erklärt haben? Das Symbol mit den zwei Daumen öffnet „Rückmeldung geben“. Wünsche zu Lerninhalten gehen ohne deinen Namen an die Ausbilder.',
+  ),
   ENDE,
 ];
 
 const betreuung = (rolle: 'ausbilder' | 'beauftragter'): Schritt[] => [
-  { titel: 'Willkommen im Ausbildungsportal', text: 'Eine kurze Führung durch deine Bereiche. Du kannst jederzeit abbrechen.', pfad: '/' },
-  { titel: 'Was ist zu tun?', text: 'Die Kacheln zeigen, wie viele Berichte auf deine Unterschrift und wie viele Urlaubsanträge auf dich warten – und wie viele Berichte bei deinen Azubis fehlen oder nach einer Rückgabe noch offen sind. Ein Klick führt dorthin.', pfad: '/', ziel: ['.kacheln'] },
+  {
+    titel: 'Willkommen im Ausbildungsportal',
+    text: 'Eine kurze Führung durch deine Bereiche. Du kannst jederzeit abbrechen.',
+    pfad: '/',
+  },
+  {
+    titel: 'Was ist zu tun?',
+    text: 'Die Kacheln zeigen, wie viele Berichte auf deine Unterschrift und wie viele Urlaubsanträge auf dich warten – und wie viele Berichte bei deinen Azubis fehlen oder nach einer Rückgabe noch offen sind. Ein Klick führt dorthin.',
+    pfad: '/',
+    ziel: ['.kacheln'],
+  },
   {
     titel: rolle === 'ausbilder' ? 'Deine Azubis' : 'Die dir zugewiesenen Azubis',
     text: 'Jede Karte zeigt den Stand der Ausbildung und der Berichte. Darunter geht es zu Profil, Ausbildungsplan, Berichtsheft und Urlaub – dieselben Reiter stehen oben auf jeder Seite des Azubis.',
@@ -88,19 +152,46 @@ const betreuung = (rolle: 'ausbilder' | 'beauftragter'): Schritt[] => [
     // gibt es (noch) keine Karte, wird der ganze Bereich „Azubis“ gezeigt – nicht die Begrüßung
     ziel: ['.start-azubis .azubi-karte', '.start-azubis'],
   },
-  { titel: 'Berichte abzeichnen', text: 'Hier stehen alle eingereichten Berichte, nach Azubi geordnet. „Lesen“ klappt einen Bericht auf; darunter zeichnest du ab oder gibst ihn mit einem Kommentar zurück.', pfad: '/abzeichnen', ziel: ['.abz-gruppe', 'main h1'] },
+  {
+    titel: 'Berichte abzeichnen',
+    text: 'Hier stehen alle eingereichten Berichte, nach Azubi geordnet. „Lesen“ klappt einen Bericht auf; darunter zeichnest du ab oder gibst ihn mit einem Kommentar zurück.',
+    pfad: '/abzeichnen',
+    ziel: ['.abz-gruppe', 'main h1'],
+  },
   {
     titel: 'Urlaubsanträge',
-    text: rolle === 'ausbilder' ? 'Hier genehmigst du Urlaub oder lehnst ihn ab. Vorher bestätigen die Ausbildungsbeauftragten, dass der Urlaub in ihre Abteilung passt.' : 'Hier bestätigst du Urlaubsanträge für die Zeit, in der ein Azubi bei dir ist. Genehmigen kann danach der Ausbilder.',
+    text:
+      rolle === 'ausbilder'
+        ? 'Hier genehmigst du Urlaub oder lehnst ihn ab. Vorher bestätigen die Ausbildungsbeauftragten, dass der Urlaub in ihre Abteilung passt.'
+        : 'Hier bestätigst du Urlaubsanträge für die Zeit, in der ein Azubi bei dir ist. Genehmigen kann danach der Ausbilder.',
     pfad: '/urlaub',
     ziel: ['main h1'],
   },
-  { titel: 'Wer ist wann wo?', text: 'Der Jahreskalender zeigt das ganze Jahr: je Azubi eine Zeile mit Schule, Einsätzen und Urlaub. Ein Klick auf den Namen zeigt das Jahr dieses Azubis Tag für Tag.', pfad: '/jahreskalender', ziel: ['.jk-rahmen', 'main h1'] },
+  {
+    titel: 'Wer ist wann wo?',
+    text: 'Der Jahreskalender zeigt das ganze Jahr: je Azubi eine Zeile mit Schule, Einsätzen und Urlaub. Ein Klick auf den Namen zeigt das Jahr dieses Azubis Tag für Tag.',
+    pfad: '/jahreskalender',
+    ziel: ['.jk-rahmen', 'main h1'],
+  },
   ...(rolle === 'beauftragter'
-    ? [{ titel: 'Erinnerungen', text: 'Hier merkst du dir, was du für einen Azubi vorbereiten willst – zum Beispiel eine Woche, bevor er in deine Abteilung kommt. Nur du siehst deine Erinnerungen; fällige stehen in der Glocke.', pfad: '/erinnerungen', ziel: ['main form', 'main h1'] }]
+    ? [
+        {
+          titel: 'Erinnerungen',
+          text: 'Hier merkst du dir, was du für einen Azubi vorbereiten willst – zum Beispiel eine Woche, bevor er in deine Abteilung kommt. Nur du siehst deine Erinnerungen; fällige stehen in der Glocke.',
+          pfad: '/erinnerungen',
+          ziel: ['main form', 'main h1'],
+        },
+      ]
     : []),
-  { titel: 'Deine Unterschrift', text: 'Ohne hinterlegte Unterschrift lässt sich nichts abzeichnen. Unterschreibe hier einmal.', pfad: '/konto', ziel: ['.unterschrift-feld', '.signatur-feld.gross', 'main h1'] },
-  GLOCKE('Die Glocke zeigt, wenn ein Bericht eingereicht wurde, ein Urlaubsantrag wartet oder ein Azubi etwas in seinen Plan eingetragen hat. Ein Klick führt direkt dorthin.'),
+  {
+    titel: 'Deine Unterschrift',
+    text: 'Ohne hinterlegte Unterschrift lässt sich nichts abzeichnen. Unterschreibe hier einmal.',
+    pfad: '/konto',
+    ziel: ['.unterschrift-feld', '.signatur-feld.gross', 'main h1'],
+  },
+  GLOCKE(
+    'Die Glocke zeigt, wenn ein Bericht eingereicht wurde, ein Urlaubsantrag wartet oder ein Azubi etwas in seinen Plan eingetragen hat. Ein Klick führt direkt dorthin.',
+  ),
   {
     titel: 'Nachrichten per Teams oder E-Mail',
     text: 'Hier stellst du ein, ob du Neuigkeiten zusätzlich per Teams oder E-Mail bekommst – getrennt für Plan, Berichtsheft und Urlaub. Die Nachrichten nennen keine Namen und keine Inhalte.',
@@ -109,7 +200,10 @@ const betreuung = (rolle: 'ausbilder' | 'beauftragter'): Schritt[] => [
   },
   {
     titel: 'Lerninhalte',
-    text: rolle === 'ausbilder' ? 'Hier siehst du die Lernmodule der Berufe so, wie die Azubis sie sehen, und reichst eigene Lerninhalte ein. Den Lernstand der Azubis siehst du nicht.' : 'Hier siehst du die Lernmodule der Berufe so, wie die Azubis sie sehen. Den Lernstand der Azubis siehst du nicht.',
+    text:
+      rolle === 'ausbilder'
+        ? 'Hier siehst du die Lernmodule der Berufe so, wie die Azubis sie sehen, und reichst eigene Lerninhalte ein. Den Lernstand der Azubis siehst du nicht.'
+        : 'Hier siehst du die Lernmodule der Berufe so, wie die Azubis sie sehen. Den Lernstand der Azubis siehst du nicht.',
     pfad: '/lerninhalte',
     ziel: ['main h1'],
   },
@@ -121,7 +215,12 @@ const betreuung = (rolle: 'ausbilder' | 'beauftragter'): Schritt[] => [
           pfad: '/',
           ziel: ['button[aria-controls="menue-planung"]', '.tabs button'],
         },
-        { titel: 'Verwaltung', text: 'Konten anlegen, Stammdaten pflegen (Form des Berichtshefts, Berufe, Berufsschulen, Abteilungen, Firmentermine) und die Rückmeldungen lesen – unter „Verwaltung“ bzw. „Mehr“. Eine Zahl am Knopf zeigt, dass darin etwas offen ist.', pfad: '/', ziel: ['button[aria-controls="menue-verwaltung"]', '.tabs button'] },
+        {
+          titel: 'Verwaltung',
+          text: 'Konten anlegen, Stammdaten pflegen (Form des Berichtshefts, Berufe, Berufsschulen, Abteilungen, Firmentermine) und die Rückmeldungen lesen – unter „Verwaltung“ bzw. „Mehr“. Eine Zahl am Knopf zeigt, dass darin etwas offen ist.',
+          pfad: '/',
+          ziel: ['button[aria-controls="menue-verwaltung"]', '.tabs button'],
+        },
       ]
     : []),
   RUECK(
@@ -133,12 +232,41 @@ const betreuung = (rolle: 'ausbilder' | 'beauftragter'): Schritt[] => [
 ];
 
 const ADMIN: Schritt[] = [
-  { titel: 'Willkommen', text: 'Als Super-Admin betreibst du das Portal: Konten, Protokoll, Rückmeldungen, Lerninhalte und Einrichtung. Eine kurze Führung.', pfad: '/verwaltung/konten' },
-  { titel: 'Konten', text: 'Hier legst du Konten an, sperrst oder löschst sie. Die Anmeldung der anderen läuft über Microsoft.', pfad: '/verwaltung/konten', ziel: ['main form', 'main h1'] },
-  { titel: 'Protokoll', text: 'Anmeldungen und Änderungen – ohne Inhalte von Berichten und Plänen. Nur du siehst es.', pfad: '/verwaltung/protokoll', ziel: ['main table', 'main h1'] },
-  { titel: 'Rückmeldungen', text: 'Fehler und Ideen fürs Portal, die Nutzer über „Rückmeldung geben“ (das Symbol mit den zwei Daumen oben) schicken, landen hier. Die Zahl am Menüpunkt zeigt die offenen.', pfad: '/verwaltung/meldungen', ziel: ['.meldung', '.meldung-teams', 'main h1'] },
-  { titel: 'Lerninhalte', text: 'Ausbilder reichen Lerninhalte für einen Beruf ein. Du prüfst sie hier und lädst sie hoch oder gibst sie mit einer Rückmeldung zurück.', pfad: '/verwaltung/lerninhalte', ziel: ['main h1'] },
-  { titel: 'Einrichtung', text: 'Was für das ganze Portal gilt: Name, Anschrift und Bundesland des Betriebs, die Personalstelle für die Urlaubsmails, das Logo, die Schalter für Begleiter und Game Vault und die Teams-App – je ein Reiter.', pfad: '/verwaltung/einrichtung', ziel: ['nav.reiter', 'main h1'] },
+  {
+    titel: 'Willkommen',
+    text: 'Als Super-Admin betreibst du das Portal: Konten, Protokoll, Rückmeldungen, Lerninhalte und Einrichtung. Eine kurze Führung.',
+    pfad: '/verwaltung/konten',
+  },
+  {
+    titel: 'Konten',
+    text: 'Hier legst du Konten an, sperrst oder löschst sie. Die Anmeldung der anderen läuft über Microsoft.',
+    pfad: '/verwaltung/konten',
+    ziel: ['main form', 'main h1'],
+  },
+  {
+    titel: 'Protokoll',
+    text: 'Anmeldungen und Änderungen – ohne Inhalte von Berichten und Plänen. Nur du siehst es.',
+    pfad: '/verwaltung/protokoll',
+    ziel: ['main table', 'main h1'],
+  },
+  {
+    titel: 'Rückmeldungen',
+    text: 'Fehler und Ideen fürs Portal, die Nutzer über „Rückmeldung geben“ (das Symbol mit den zwei Daumen oben) schicken, landen hier. Die Zahl am Menüpunkt zeigt die offenen.',
+    pfad: '/verwaltung/meldungen',
+    ziel: ['.meldung', '.meldung-teams', 'main h1'],
+  },
+  {
+    titel: 'Lerninhalte',
+    text: 'Ausbilder reichen Lerninhalte für einen Beruf ein. Du prüfst sie hier und lädst sie hoch oder gibst sie mit einer Rückmeldung zurück.',
+    pfad: '/verwaltung/lerninhalte',
+    ziel: ['main h1'],
+  },
+  {
+    titel: 'Einrichtung',
+    text: 'Was für das ganze Portal gilt: Name, Anschrift und Bundesland des Betriebs, die Personalstelle für die Urlaubsmails, das Logo, die Schalter für Begleiter und Game Vault und die Teams-App – je ein Reiter.',
+    pfad: '/verwaltung/einrichtung',
+    ziel: ['nav.reiter', 'main h1'],
+  },
   ENDE,
 ];
 
@@ -192,11 +320,22 @@ interface Rahmen {
   height: number;
 }
 
-export function Fuehrung({ rolle, bereiche, onEnde }: { rolle: Rolle; bereiche: Bereich[]; onEnde: () => void }) {
+export function Fuehrung({
+  rolle,
+  bereiche,
+  onEnde,
+}: {
+  rolle: Rolle;
+  bereiche: Bereich[];
+  onEnde: () => void;
+}) {
   // einmal je Rolle – sonst entstünden bei jedem Rendern neue Schritte und der laufende Schritt begänne von vorn
   // Schritte zu Bereichen, die es für dieses Konto nicht gibt, fallen weg (die App sagt, welche es gibt)
   const hat = bereiche.join(',');
-  const schritte = useMemo(() => schritteFuer(rolle).filter((x) => !x.braucht || hat.split(',').includes(x.braucht)), [rolle, hat]);
+  const schritte = useMemo(
+    () => schritteFuer(rolle).filter((x) => !x.braucht || hat.split(',').includes(x.braucht)),
+    [rolle, hat],
+  );
   const [nr, setNr] = useState(0);
   // in welche Richtung zuletzt geblättert wurde – eine übersprungene Station geht in dieser Richtung weiter
   const richtung = useRef(1);
@@ -211,7 +350,9 @@ export function Fuehrung({ rolle, bereiche, onEnde }: { rolle: Rolle; bereiche: 
   const menuePfad = useRef<string | null>(null);
   const karte = useRef<HTMLDivElement>(null);
   const ziel = useRef<Element | null>(null);
-  const vorher = useRef(document.activeElement instanceof HTMLElement ? document.activeElement : null);
+  const vorher = useRef(
+    document.activeElement instanceof HTMLElement ? document.activeElement : null,
+  );
   const s = schritte[nr];
   const letzter = nr === schritte.length - 1;
   const seite = seitenName(s.pfad, rolle);
@@ -228,9 +369,20 @@ export function Fuehrung({ rolle, bereiche, onEnde }: { rolle: Rolle; bereiche: 
     // Zeigt die Station selbst auf etwas in der Kopfzeile oder der Leiste unten (z. B. „Planung“), bleibt der Menüpunkt der
     // Seite dunkel – sonst leuchten zwei Knöpfe, und es ist nicht klar, welcher gemeint ist.
     const imMenue = !!ziel.current?.closest('.leiste, .tabs');
-    const punkt = menuePfad.current && !imMenue ? ([...document.querySelectorAll(`.haupt-nav a[href="${menuePfad.current}"], .tabs a[href="${menuePfad.current}"]`)].find(sichtbar) ?? null) : null;
+    const punkt =
+      menuePfad.current && !imMenue
+        ? ([
+            ...document.querySelectorAll(
+              `.haupt-nav a[href="${menuePfad.current}"], .tabs a[href="${menuePfad.current}"]`,
+            ),
+          ].find(sichtbar) ?? null)
+        : null;
     const pr = punkt?.getBoundingClientRect();
-    setMenue(pr ? { top: pr.top - 3, left: pr.left - 3, width: pr.width + 6, height: pr.height + 6 } : null);
+    setMenue(
+      pr
+        ? { top: pr.top - 3, left: pr.left - 3, width: pr.width + 6, height: pr.height + 6 }
+        : null,
+    );
     const el = ziel.current;
     if (!el || !el.isConnected) return setRahmen(null);
     const r = el.getBoundingClientRect();
@@ -239,8 +391,14 @@ export function Fuehrung({ rolle, bereiche, onEnde }: { rolle: Rolle; bereiche: 
     const left = Math.max(4, r.left - 6);
     let hoehe = Math.min(window.innerHeight - top - 4, r.height + 12);
     // schmale Bildschirme: Die Karte steht unten. Hohe Elemente werden nur so weit umrandet, dass die Karte sie nicht verdeckt.
-    if (window.innerWidth < 700 && top < window.innerHeight / 2) hoehe = Math.max(64, Math.min(hoehe, window.innerHeight - top - KARTE_PLATZ));
-    setRahmen({ top, left, width: Math.min(window.innerWidth - left - 4, r.width + 12), height: hoehe });
+    if (window.innerWidth < 700 && top < window.innerHeight / 2)
+      hoehe = Math.max(64, Math.min(hoehe, window.innerHeight - top - KARTE_PLATZ));
+    setRahmen({
+      top,
+      left,
+      width: Math.min(window.innerWidth - left - 4, r.width + 12),
+      height: hoehe,
+    });
   }, []);
 
   // Schritt vorbereiten: zur Seite wechseln, auf das Element warten, es in den Blick holen
@@ -252,17 +410,24 @@ export function Fuehrung({ rolle, bereiche, onEnde }: { rolle: Rolle; bereiche: 
     if (s.pfad && window.location.pathname !== s.pfad) geheZu(s.pfad);
     const suche = () => {
       if (abgebrochen) return;
-      const el = (s.ziel ?? []).flatMap((sel) => [...document.querySelectorAll(sel)]).find(sichtbar) ?? null;
+      const el =
+        (s.ziel ?? []).flatMap((sel) => [...document.querySelectorAll(sel)]).find(sichtbar) ?? null;
       // ohne Ziel (oder wenn es nach drei Sekunden nicht da ist) steht die Karte in der Mitte
-      if (!el && s.ziel && versuche++ < (s.nurMitZiel ? 12 : 30)) return void window.setTimeout(suche, 100);
+      if (!el && s.ziel && versuche++ < (s.nurMitZiel ? 12 : 30))
+        return void window.setTimeout(suche, 100);
       // die Station zeigt etwas, das es für dieses Konto gerade nicht gibt: weiter zur nächsten
-      if (!el && s.nurMitZiel) return void setNr((n) => Math.max(0, Math.min(schritte.length - 1, n + richtung.current)));
+      if (!el && s.nurMitZiel)
+        return void setNr((n) => Math.max(0, Math.min(schritte.length - 1, n + richtung.current)));
       ziel.current = el;
       if (el) {
         const r = el.getBoundingClientRect();
         // hohe Elemente an den oberen Rand holen (unter die Kopfzeile), damit unten Platz für die Karte bleibt
         // (am PC ebenso, wenn mittig weder darüber noch darunter Platz für die Karte bliebe)
-        if (window.innerWidth < 700 ? r.height > window.innerHeight * 0.4 : (window.innerHeight - r.height) / 2 < 340) {
+        if (
+          window.innerWidth < 700
+            ? r.height > window.innerHeight * 0.4
+            : (window.innerHeight - r.height) / 2 < 340
+        ) {
           const kopf = document.querySelector('.leiste')?.getBoundingClientRect().height ?? 56;
           window.scrollTo(0, window.scrollY + r.top - kopf - 14);
         } else el.scrollIntoView({ block: 'center', behavior: 'auto' });
@@ -327,7 +492,8 @@ export function Fuehrung({ rolle, bereiche, onEnde }: { rolle: Rolle; bereiche: 
 
   // der Fokus liegt auf der Karte, damit Bildschirmleser den Schritt vorlesen
   useLayoutEffect(() => {
-    if (bereit) karte.current?.querySelector<HTMLElement>('.fuehrung-weiter')?.focus({ preventScroll: true });
+    if (bereit)
+      karte.current?.querySelector<HTMLElement>('.fuehrung-weiter')?.focus({ preventScroll: true });
   }, [bereit, nr]);
 
   // Höhe der Karte messen, damit sie nie über den Bildschirmrand hinausragt
@@ -341,9 +507,14 @@ export function Fuehrung({ rolle, bereiche, onEnde }: { rolle: Rolle; bereiche: 
   let lage: React.CSSProperties = {};
   const schmal = window.innerWidth < 700;
   if (!rahmen) {
-    lage = schmal ? { left: 12, right: 12, bottom: 90 } : { top: '30%', left: '50%', transform: 'translateX(-50%)' };
+    lage = schmal
+      ? { left: 12, right: 12, bottom: 90 }
+      : { top: '30%', left: '50%', transform: 'translateX(-50%)' };
   } else if (schmal) {
-    lage = rahmen.top + rahmen.height / 2 > window.innerHeight / 2 ? { left: 12, right: 12, top: 12 } : { left: 12, right: 12, bottom: 12 };
+    lage =
+      rahmen.top + rahmen.height / 2 > window.innerHeight / 2
+        ? { left: 12, right: 12, top: 12 }
+        : { left: 12, right: 12, bottom: 12 };
   } else {
     const breite = 380;
     // die Karte ist je nach Text verschieden hoch – gemessen wird nach dem ersten Zeichnen (siehe unten)
@@ -352,10 +523,14 @@ export function Fuehrung({ rolle, bereiche, onEnde }: { rolle: Rolle; bereiche: 
     const oben = Math.max(12, Math.min(window.innerHeight - h, rahmen.top));
     const platzUnten = window.innerHeight - (rahmen.top + rahmen.height);
     const platzRechts = window.innerWidth - (rahmen.left + rahmen.width);
-    if (platzUnten >= h + 12) lage = { left: links, top: rahmen.top + rahmen.height + 12, width: breite };
-    else if (rahmen.top >= h + 12) lage = { left: links, bottom: window.innerHeight - rahmen.top + 12, width: breite };
-    else if (platzRechts >= breite + 24) lage = { left: rahmen.left + rahmen.width + 12, top: oben, width: breite };
-    else if (rahmen.left >= breite + 24) lage = { left: rahmen.left - breite - 12, top: oben, width: breite };
+    if (platzUnten >= h + 12)
+      lage = { left: links, top: rahmen.top + rahmen.height + 12, width: breite };
+    else if (rahmen.top >= h + 12)
+      lage = { left: links, bottom: window.innerHeight - rahmen.top + 12, width: breite };
+    else if (platzRechts >= breite + 24)
+      lage = { left: rahmen.left + rahmen.width + 12, top: oben, width: breite };
+    else if (rahmen.left >= breite + 24)
+      lage = { left: rahmen.left - breite - 12, top: oben, width: breite };
     // das Gezeigte füllt fast den ganzen Bildschirm: die Karte liegt unten rechts darüber, aber vollständig im Bild
     else lage = { right: 24, bottom: 24, width: breite };
   }
@@ -364,10 +539,23 @@ export function Fuehrung({ rolle, bereiche, onEnde }: { rolle: Rolle; bereiche: 
     <div className="fuehrung">
       {/* fängt Klicks auf die Seite ab, solange die Führung läuft */}
       <div className="fuehrung-sperre" />
-      {rahmen && bereit ? <div className="fuehrung-ring" style={rahmen} /> : <div className="fuehrung-dunkel" />}
+      {rahmen && bereit ? (
+        <div className="fuehrung-ring" style={rahmen} />
+      ) : (
+        <div className="fuehrung-dunkel" />
+      )}
       {menue && bereit && <div className="fuehrung-menuepunkt" style={menue} />}
       {bereit && (
-        <div key={nr} ref={karte} className="fuehrung-karte" role="dialog" aria-modal="true" aria-labelledby="fuehrung-titel" aria-describedby="fuehrung-text" style={lage}>
+        <div
+          key={nr}
+          ref={karte}
+          className="fuehrung-karte"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="fuehrung-titel"
+          aria-describedby="fuehrung-text"
+          style={lage}
+        >
           {/* farbiger Kopf: so ist die Karte auf jeder Seite sofort als „die Führung“ zu erkennen */}
           <div className="fuehrung-kopf">
             <Icon name="fuehrung" groesse={18} />
@@ -409,7 +597,11 @@ export function Fuehrung({ rolle, bereiche, onEnde }: { rolle: Rolle; bereiche: 
                   Fertig
                 </button>
               ) : (
-                <button type="button" className="knopf klein fuehrung-weiter" onClick={() => gehe(1)}>
+                <button
+                  type="button"
+                  className="knopf klein fuehrung-weiter"
+                  onClick={() => gehe(1)}
+                >
                   Weiter
                 </button>
               )}

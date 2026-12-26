@@ -8,7 +8,11 @@ test('Hash enthält Parameter und Salt, nie das Passwort', async () => {
   const hash = await hashePasswort('Ein-langes-Passwort-42', SCHNELL);
   assert.match(hash, /^scrypt\$4096\$8\$1\$[\w-]+\$[\w-]+$/);
   assert.ok(!hash.includes('Passwort'));
-  assert.notEqual(hash, await hashePasswort('Ein-langes-Passwort-42', SCHNELL), 'jedes Mal ein neues Salt');
+  assert.notEqual(
+    hash,
+    await hashePasswort('Ein-langes-Passwort-42', SCHNELL),
+    'jedes Mal ein neues Salt',
+  );
 });
 
 test('richtiges Passwort stimmt, falsches nicht', async () => {
@@ -25,14 +29,24 @@ test('Standard-Parameter entsprechen der OWASP-Empfehlung', async () => {
 });
 
 test('kaputte oder fremde Hashes werden abgelehnt statt zu werfen', async () => {
-  for (const h of ['', 'klartext', 'scrypt$x$8$1$aa$bb', 'bcrypt$1$2$3$4$5', 'scrypt$1048577$8$1$aa$bb']) {
+  for (const h of [
+    '',
+    'klartext',
+    'scrypt$x$8$1$aa$bb',
+    'bcrypt$1$2$3$4$5',
+    'scrypt$1048577$8$1$aa$bb',
+  ]) {
     assert.equal(await pruefePasswort(h, 'egal'), false, h);
   }
 });
 
 test('gleichzeitige Prüfungen liefern jeweils das richtige Ergebnis', async () => {
   const hash = await hashePasswort('Ein-langes-Passwort-42', SCHNELL);
-  const ergebnisse = await Promise.all(['Ein-langes-Passwort-42', 'falsch', 'Ein-langes-Passwort-42', ''].map((p) => pruefePasswort(hash, p)));
+  const ergebnisse = await Promise.all(
+    ['Ein-langes-Passwort-42', 'falsch', 'Ein-langes-Passwort-42', ''].map((p) =>
+      pruefePasswort(hash, p),
+    ),
+  );
   assert.deepEqual(ergebnisse, [true, false, true, false]);
 });
 

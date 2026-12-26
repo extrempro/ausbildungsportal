@@ -49,7 +49,9 @@ export function geraetAus(kennung: string | undefined): string {
 export function beginneSitzung(db: DB, benutzerId: number, jetzt: Date, geraet = ''): string {
   const token = randomBytes(32).toString('base64url');
   const iso = jetzt.toISOString();
-  db.prepare('INSERT INTO sitzung (token_hash, benutzer_id, erstellt, zuletzt, laeuft_ab, geraet) VALUES (?, ?, ?, ?, ?, ?)').run(
+  db.prepare(
+    'INSERT INTO sitzung (token_hash, benutzer_id, erstellt, zuletzt, laeuft_ab, geraet) VALUES (?, ?, ?, ?, ?, ?)',
+  ).run(
     tokenHash(token),
     benutzerId,
     iso,
@@ -73,32 +75,65 @@ export interface EigeneSitzung {
 }
 
 /** Die noch gültigen Sitzungen eines Kontos, die aktuelle zuerst, dann die zuletzt aktiven. */
-export function eigeneSitzungen(db: DB, benutzerId: number, token: string | undefined, jetzt: Date): EigeneSitzung[] {
+export function eigeneSitzungen(
+  db: DB,
+  benutzerId: number,
+  token: string | undefined,
+  jetzt: Date,
+): EigeneSitzung[] {
   const eigene = token ? tokenHash(token) : '';
   const iso = jetzt.toISOString();
   const leerlauf = new Date(jetzt.getTime() - LEERLAUF_MS).toISOString();
   const zeilen = db
-    .prepare('SELECT token_hash, geraet, erstellt, zuletzt FROM sitzung WHERE benutzer_id = ? AND laeuft_ab >= ? AND zuletzt >= ? ORDER BY zuletzt DESC')
-    .all(benutzerId, iso, leerlauf) as { token_hash: string; geraet: string; erstellt: string; zuletzt: string }[];
+    .prepare(
+      'SELECT token_hash, geraet, erstellt, zuletzt FROM sitzung WHERE benutzer_id = ? AND laeuft_ab >= ? AND zuletzt >= ? ORDER BY zuletzt DESC',
+    )
+    .all(benutzerId, iso, leerlauf) as {
+    token_hash: string;
+    geraet: string;
+    erstellt: string;
+    zuletzt: string;
+  }[];
   return zeilen
-    .map((z) => ({ id: kennungVon(z.token_hash), geraet: z.geraet, erstellt: z.erstellt, zuletzt: z.zuletzt, diese: z.token_hash === eigene }))
+    .map((z) => ({
+      id: kennungVon(z.token_hash),
+      geraet: z.geraet,
+      erstellt: z.erstellt,
+      zuletzt: z.zuletzt,
+      diese: z.token_hash === eigene,
+    }))
     .sort((a, b) => Number(b.diese) - Number(a.diese));
 }
 
 /** Beendet eine andere Sitzung desselben Kontos. false, wenn es sie nicht gibt, sie fremd ist oder die aktuelle ist. */
-export function beendeEigeneSitzung(db: DB, benutzerId: number, id: string, token: string | undefined): boolean {
+export function beendeEigeneSitzung(
+  db: DB,
+  benutzerId: number,
+  id: string,
+  token: string | undefined,
+): boolean {
   if (!/^[0-9a-f]{16}$/.test(id)) return false;
   const eigene = token ? tokenHash(token) : '';
-  return db.prepare('DELETE FROM sitzung WHERE benutzer_id = ? AND substr(token_hash, 1, 16) = ? AND token_hash <> ?').run(benutzerId, id, eigene).changes > 0;
+  return (
+    db
+      .prepare(
+        'DELETE FROM sitzung WHERE benutzer_id = ? AND substr(token_hash, 1, 16) = ? AND token_hash <> ?',
+      )
+      .run(benutzerId, id, eigene).changes > 0
+  );
 }
 
 /** Liefert das aktive Konto zur Sitzung oder null; abgelaufene Sitzungen werden dabei gelöscht. */
-export function pruefeSitzung(db: DB, token: string | undefined, jetzt: Date): BenutzerZeile | null {
+export function pruefeSitzung(
+  db: DB,
+  token: string | undefined,
+  jetzt: Date,
+): BenutzerZeile | null {
   if (!token || token.length > 200) return null;
   const hash = tokenHash(token);
-  const s = db.prepare('SELECT benutzer_id, zuletzt, laeuft_ab FROM sitzung WHERE token_hash = ?').get(hash) as
-    | { benutzer_id: number; zuletzt: string; laeuft_ab: string }
-    | undefined;
+  const s = db
+    .prepare('SELECT benutzer_id, zuletzt, laeuft_ab FROM sitzung WHERE token_hash = ?')
+    .get(hash) as { benutzer_id: number; zuletzt: string; laeuft_ab: string } | undefined;
   if (!s) return null;
   const iso = jetzt.toISOString();
   const leerlaufEnde = new Date(new Date(s.zuletzt).getTime() + LEERLAUF_MS).toISOString();
@@ -106,7 +141,8 @@ export function pruefeSitzung(db: DB, token: string | undefined, jetzt: Date): B
     db.prepare('DELETE FROM sitzung WHERE token_hash = ?').run(hash);
     return null;
   }
-  const b = db.prepare('SELECT * FROM benutzer WHERE id = ?').get(s.benutzer_id) as BenutzerZeile | undefined;
+  const b = db.prepare('SELECT * FROM benutzer WHERE id = ?').get(s.benutzer_id) as
+    BenutzerZeile | undefined;
   if (!b || b.status !== 'aktiv') {
     db.prepare('DELETE FROM sitzung WHERE token_hash = ?').run(hash);
     return null;
@@ -122,12 +158,19 @@ export function pruefeSitzung(db: DB, token: string | undefined, jetzt: Date): B
  * Wann die Sitzung endet, wenn nichts mehr passiert: nach 8 Stunden ohne Anfrage, spätestens zur festen Grenze (24 Stunden).
  * Die Oberfläche warnt damit vorher (WCAG 2.2.1). `fest`: Die feste Grenze kommt zuerst – verlängern hilft dann nicht.
  */
-export function sitzungsEnde(db: DB, token: string | undefined): { ende: string; fest: boolean } | null {
+export function sitzungsEnde(
+  db: DB,
+  token: string | undefined,
+): { ende: string; fest: boolean } | null {
   if (!token) return null;
-  const s = db.prepare('SELECT zuletzt, laeuft_ab FROM sitzung WHERE token_hash = ?').get(tokenHash(token)) as { zuletzt: string; laeuft_ab: string } | undefined;
+  const s = db
+    .prepare('SELECT zuletzt, laeuft_ab FROM sitzung WHERE token_hash = ?')
+    .get(tokenHash(token)) as { zuletzt: string; laeuft_ab: string } | undefined;
   if (!s) return null;
   const leerlauf = new Date(new Date(s.zuletzt).getTime() + LEERLAUF_MS).toISOString();
-  return leerlauf < s.laeuft_ab ? { ende: leerlauf, fest: false } : { ende: s.laeuft_ab, fest: true };
+  return leerlauf < s.laeuft_ab
+    ? { ende: leerlauf, fest: false }
+    : { ende: s.laeuft_ab, fest: true };
 }
 
 export function beendeSitzung(db: DB, token: string | undefined): void {
@@ -137,7 +180,10 @@ export function beendeSitzung(db: DB, token: string | undefined): void {
 /** Beendet alle Sitzungen eines Kontos, optional außer der aktuellen. */
 export function beendeAlleSitzungen(db: DB, benutzerId: number, ausserToken?: string): void {
   if (ausserToken) {
-    db.prepare('DELETE FROM sitzung WHERE benutzer_id = ? AND token_hash <> ?').run(benutzerId, tokenHash(ausserToken));
+    db.prepare('DELETE FROM sitzung WHERE benutzer_id = ? AND token_hash <> ?').run(
+      benutzerId,
+      tokenHash(ausserToken),
+    );
   } else {
     db.prepare('DELETE FROM sitzung WHERE benutzer_id = ?').run(benutzerId);
   }
@@ -145,6 +191,11 @@ export function beendeAlleSitzungen(db: DB, benutzerId: number, ausserToken?: st
 
 export function raeumeAuf(db: DB, jetzt: Date): void {
   const iso = jetzt.toISOString();
-  db.prepare('DELETE FROM sitzung WHERE laeuft_ab < ? OR zuletzt < ?').run(iso, new Date(jetzt.getTime() - LEERLAUF_MS).toISOString());
-  db.prepare('DELETE FROM anmeldevorgang WHERE erstellt < ?').run(new Date(jetzt.getTime() - 15 * 60 * 1000).toISOString());
+  db.prepare('DELETE FROM sitzung WHERE laeuft_ab < ? OR zuletzt < ?').run(
+    iso,
+    new Date(jetzt.getTime() - LEERLAUF_MS).toISOString(),
+  );
+  db.prepare('DELETE FROM anmeldevorgang WHERE erstellt < ?').run(
+    new Date(jetzt.getTime() - 15 * 60 * 1000).toISOString(),
+  );
 }

@@ -27,8 +27,22 @@ export function kartenVon(inhalte: Inhalte): Karte[] {
   for (const f of inhalte.themenfelder) {
     for (const u of f.unterthemen) {
       const basis = { feld: f.id, feldTitel: f.titel, unterthema: u.id, unterthemaTitel: u.titel };
-      for (const b of u.begriffe) k.push({ ...basis, id: `b:${f.id}.${u.id}:${kurz(b.begriff)}`, art: 'begriff', vorne: b.begriff, hinten: [b.erklaerung] });
-      if (u.frage) k.push({ ...basis, id: `f:${f.id}.${u.id}`, art: 'frage', vorne: u.frage.frage, hinten: u.frage.loesung });
+      for (const b of u.begriffe)
+        k.push({
+          ...basis,
+          id: `b:${f.id}.${u.id}:${kurz(b.begriff)}`,
+          art: 'begriff',
+          vorne: b.begriff,
+          hinten: [b.erklaerung],
+        });
+      if (u.frage)
+        k.push({
+          ...basis,
+          id: `f:${f.id}.${u.id}`,
+          art: 'frage',
+          vorne: u.frage.frage,
+          hinten: u.frage.loesung,
+        });
     }
   }
   KARTEN.set(inhalte, k);
@@ -65,12 +79,17 @@ export function mische<T>(l: T[], r: () => number): T[] {
 
 /** Ersetzt den gesuchten Begriff (und seine Teile in Klammern) in der Erklärung durch „…“, damit die Frage ihn nicht verrät. */
 export function maskiere(text: string, begriff: string): string {
-  const teile = [begriff, ...begriff.split(/[()/,]/)].map((t) => t.trim()).filter((t) => t.length >= 3);
+  const teile = [begriff, ...begriff.split(/[()/,]/)]
+    .map((t) => t.trim())
+    .filter((t) => t.length >= 3);
   let s = text;
   for (const t of teile.sort((a, b) => b.length - a.length)) {
     // nur ganze Wörter ausblenden: „RAM“ soll nicht mitten in „Programme“ treffen. Längere Begriffe dürfen eine Endung tragen („Routers“).
     const ende = t.length <= 4 ? '(?![\\p{L}\\p{N}])' : '';
-    s = s.replace(new RegExp(`(?<![\\p{L}\\p{N}])${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}${ende}`, 'giu'), '…');
+    s = s.replace(
+      new RegExp(`(?<![\\p{L}\\p{N}])${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}${ende}`, 'giu'),
+      '…',
+    );
   }
   return s;
 }
@@ -120,11 +139,28 @@ export function quizFragen(inhalte: Inhalte): Map<string, QuizFrage[]> {
 }
 
 /** Antwortmöglichkeiten einer Frage: der richtige Begriff und drei falsche – bevorzugt aus demselben Unterthema und Themenfeld. */
-export function optionenFuer(inhalte: Inhalte, feld: string, unterthema: string, frage: QuizFrage, r: () => number): string[] {
-  const alle = kartenVon(inhalte).filter((k) => k.art === 'begriff' && k.vorne.toLowerCase() !== frage.begriff.toLowerCase());
-  const nah = mische(alle.filter((x) => x.feld === feld && x.unterthema === unterthema), r);
-  const imFeld = mische(alle.filter((x) => x.feld === feld && x.unterthema !== unterthema), r);
-  const rest = mische(alle.filter((x) => x.feld !== feld), r);
+export function optionenFuer(
+  inhalte: Inhalte,
+  feld: string,
+  unterthema: string,
+  frage: QuizFrage,
+  r: () => number,
+): string[] {
+  const alle = kartenVon(inhalte).filter(
+    (k) => k.art === 'begriff' && k.vorne.toLowerCase() !== frage.begriff.toLowerCase(),
+  );
+  const nah = mische(
+    alle.filter((x) => x.feld === feld && x.unterthema === unterthema),
+    r,
+  );
+  const imFeld = mische(
+    alle.filter((x) => x.feld === feld && x.unterthema !== unterthema),
+    r,
+  );
+  const rest = mische(
+    alle.filter((x) => x.feld !== feld),
+    r,
+  );
   const falsch: string[] = [];
   for (const x of [...nah.slice(0, 2), ...imFeld, ...rest]) {
     if (falsch.length >= 3) break;

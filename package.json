@@ -14,6 +14,8 @@
     "start": "tsx --env-file-if-exists=.env server/index.ts --production",
     "test": "tsx --test \"server/test/*.test.ts\"",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "format": "prettier --write \"{src,server,e2e,scripts,public}/**/*.{ts,tsx,js,css}\"",
+    "format:pruefen": "prettier --check \"{src,server,e2e,scripts,public}/**/*.{ts,tsx,js,css}\"",
     "bilder": "tsx scripts/build.ts && tsx e2e/bilder.ts",
     "e2e": "tsx scripts/build.ts && tsx --test --test-concurrency=1 \"e2e/*.test.ts\"",
     "backup": "tsx scripts/backup.ts",
@@ -33,6 +35,7 @@
     "@types/react-dom": "^19.0.0",
     "esbuild": "^0.28.0",
     "playwright": "^1.66.0",
+    "prettier": "3.10.3",
     "typescript": "^7.0.2"
   }
 }

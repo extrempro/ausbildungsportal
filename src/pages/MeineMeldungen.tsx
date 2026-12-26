@@ -57,8 +57,10 @@ export function MeineMeldungen({ onGeaendert }: { onGeaendert: (neu: number) => 
     <>
       <h1>Meine Meldungen</h1>
       <p className="leise">
-        Deine Fehlermeldungen und Ideen fürs Portal. Hat jemand eine Rückfrage, steht sie hier – und die Glocke sagt dir Bescheid. Erledigte Meldungen werden 30 Tage danach gelöscht. Wünsche zu Lerninhalten stehen hier nicht: Sie kommen ohne deinen Namen an, deshalb kann dazu niemand nachfragen.{' '}
-        <HandbuchLink kapitel="fehler">Rückmeldung geben</HandbuchLink>
+        Deine Fehlermeldungen und Ideen fürs Portal. Hat jemand eine Rückfrage, steht sie hier – und
+        die Glocke sagt dir Bescheid. Erledigte Meldungen werden 30 Tage danach gelöscht. Wünsche zu
+        Lerninhalten stehen hier nicht: Sie kommen ohne deinen Namen an, deshalb kann dazu niemand
+        nachfragen. <HandbuchLink kapitel="fehler">Rückmeldung geben</HandbuchLink>
       </p>
       {fehler && (
         <p className="hinweis fehler" role="alert">
@@ -66,16 +68,26 @@ export function MeineMeldungen({ onGeaendert }: { onGeaendert: (neu: number) => 
         </p>
       )}
       {daten === null && !fehler && <p className="leise">Lädt …</p>}
-      {daten !== null && daten.meldungen.length === 0 && <p className="karte leise">Du hast noch keine Fehler oder Ideen gemeldet.</p>}
+      {daten !== null && daten.meldungen.length === 0 && (
+        <p className="karte leise">Du hast noch keine Fehler oder Ideen gemeldet.</p>
+      )}
       {daten?.meldungen.map((m) => (
-        <article key={m.id} className={`karte meldung ${m.status}`} aria-label={`${m.art === 'idee' ? 'Idee' : 'Fehlermeldung'} Nr. ${m.id}`}>
+        <article
+          key={m.id}
+          className={`karte meldung ${m.status}`}
+          aria-label={`${m.art === 'idee' ? 'Idee' : 'Fehlermeldung'} Nr. ${m.id}`}
+        >
           <header className="meldung-kopf">
-            <span className={`pille ${m.art === 'idee' ? 'blau' : 'rot'}`}>{m.art === 'idee' ? 'Idee' : 'Fehler'}</span>
+            <span className={`pille ${m.art === 'idee' ? 'blau' : 'rot'}`}>
+              {m.art === 'idee' ? 'Idee' : 'Fehler'}
+            </span>
             <span className="leise">
               {zeit(m.zeit)} · Nr. {m.id}
             </span>
             {warNeu.has(m.id) && <span className="pille violett">Neue Rückfrage</span>}
-            <span className={`pille ${m.status === 'offen' ? 'gelb' : 'gruen'}`}>{m.status === 'offen' ? 'Offen' : 'Erledigt'}</span>
+            <span className={`pille ${m.status === 'offen' ? 'gelb' : 'gruen'}`}>
+              {m.status === 'offen' ? 'Offen' : 'Erledigt'}
+            </span>
           </header>
           <p className="meldung-text">{m.text}</p>
           {m.nachrichten.length > 0 ? (
@@ -83,11 +95,19 @@ export function MeineMeldungen({ onGeaendert }: { onGeaendert: (neu: number) => 
               nachrichten={m.nachrichten}
               personSieht
               knopf="Antwort senden"
-              bestaetigung={m.status === 'erledigt' ? 'Antwort gesendet. Die Meldung ist wieder offen.' : 'Antwort gesendet.'}
+              bestaetigung={
+                m.status === 'erledigt'
+                  ? 'Antwort gesendet. Die Meldung ist wieder offen.'
+                  : 'Antwort gesendet.'
+              }
               onSende={(text) => antworte(m, text)}
             />
           ) : (
-            <p className="leise klein">{m.status === 'erledigt' ? 'Erledigt – danke!' : 'Noch keine Rückfrage. Sobald jemand nachfragt, steht es hier.'}</p>
+            <p className="leise klein">
+              {m.status === 'erledigt'
+                ? 'Erledigt – danke!'
+                : 'Noch keine Rückfrage. Sobald jemand nachfragt, steht es hier.'}
+            </p>
           )}
         </article>
       ))}

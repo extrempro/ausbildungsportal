@@ -2,7 +2,15 @@ import { useEffect, useState } from 'react';
 import { api, datum } from '../api';
 import { Ladefehler } from '../dialoge';
 import { HandbuchLink } from '../handbuchLink';
-import { AMPEL_REIHE, AMPEL_TEXT, ampelVon, prozent, summe, zaehle, zusammenfassung } from '../lernen/ampel';
+import {
+  AMPEL_REIHE,
+  AMPEL_TEXT,
+  ampelVon,
+  prozent,
+  summe,
+  zaehle,
+  zusammenfassung,
+} from '../lernen/ampel';
 import type { LernStatus } from '../lernen/ampel';
 import { Schild, STUFEN, StufenLeiter } from '../lernen/abzeichen';
 import type { FeldAbzeichen, Rang } from '../lernen/abzeichen';
@@ -23,7 +31,13 @@ interface Feld {
   lernfelder: string[];
   pruefung: string[];
   abzeichen: FeldAbzeichen;
-  unterthemen: { id: string; titel: string; status: LernStatus; lernpunkt: boolean; inhaltAktualisiert: boolean }[];
+  unterthemen: {
+    id: string;
+    titel: string;
+    status: LernStatus;
+    lernpunkt: boolean;
+    inhaltAktualisiert: boolean;
+  }[];
 }
 
 /** Woher die Inhalte kommen – steht unter jeder Lernseite. */
@@ -40,12 +54,17 @@ export function PaketFuss({ p }: { p: LernPaket }) {
 
 /** Lernen – Übersicht: alle Themenfelder mit der eigenen Ampel. */
 export function Lernen() {
-  const [daten, setDaten] = useState<{ paket: LernPaket; rang: Rang; themenfelder: Feld[] } | null>(null);
+  const [daten, setDaten] = useState<{ paket: LernPaket; rang: Rang; themenfelder: Feld[] } | null>(
+    null,
+  );
   const [fehler, setFehler] = useState('');
   const [filter, setFilter] = useState<LernStatus | 'alle'>('alle');
 
   useEffect(() => {
-    api<{ paket: LernPaket; rang: Rang; themenfelder: Feld[] }>('GET', '/api/lernen').then(setDaten, (e: Error) => setFehler(e.message));
+    api<{ paket: LernPaket; rang: Rang; themenfelder: Feld[] }>('GET', '/api/lernen').then(
+      setDaten,
+      (e: Error) => setFehler(e.message),
+    );
   }, []);
 
   if (fehler) return <Ladefehler titel="Lernen" text={fehler} />;
@@ -53,7 +72,11 @@ export function Lernen() {
 
   const felder = daten.themenfelder;
   const gesamt = summe(felder);
-  const mitAmpel = felder.map((f) => ({ f, z: zaehle(f.unterthemen), ampel: ampelVon(zaehle(f.unterthemen)) }));
+  const mitAmpel = felder.map((f) => ({
+    f,
+    z: zaehle(f.unterthemen),
+    ampel: ampelVon(zaehle(f.unterthemen)),
+  }));
   const anzahl = (s: LernStatus) => mitAmpel.filter((x) => x.ampel === s).length;
   const gezeigt = mitAmpel.filter((x) => filter === 'alle' || x.ampel === filter);
   const rang = daten.rang;
@@ -63,7 +86,9 @@ export function Lernen() {
       <h1>Lernen</h1>
       <LernReiter />
       <p className="leise">
-        Lernstoff für deinen Beruf, sortiert nach Themen. Zu jedem Thema gibt es ein Cheatsheet – das Wichtigste auf einen Blick. Mit der Ampel hältst du fest, was schon sitzt. <strong>Deinen Lernstand siehst nur du.</strong>{' '}
+        Lernstoff für deinen Beruf, sortiert nach Themen. Zu jedem Thema gibt es ein Cheatsheet –
+        das Wichtigste auf einen Blick. Mit der Ampel hältst du fest, was schon sitzt.{' '}
+        <strong>Deinen Lernstand siehst nur du.</strong>{' '}
         <HandbuchLink kapitel="lernen">Lernen mit Cheatsheets und Ampel</HandbuchLink>
       </p>
 
@@ -90,7 +115,9 @@ export function Lernen() {
               : rang.hoechste >= 6
                 ? 'Du hast den höchsten Rang erreicht.'
                 : 'Das ist der höchste Rang in diesem Lernmodul – für Silber, Gold und Meister gibt es hier zu wenige Quiz.'}{' '}
-            In jedem Themenfeld sammelst du ein eigenes Abzeichen. <strong>Abzeichen siehst nur du.</strong> <HandbuchLink kapitel="abzeichen">Abzeichen sammeln</HandbuchLink>
+            In jedem Themenfeld sammelst du ein eigenes Abzeichen.{' '}
+            <strong>Abzeichen siehst nur du.</strong>{' '}
+            <HandbuchLink kapitel="abzeichen">Abzeichen sammeln</HandbuchLink>
           </p>
           <details className="klapp">
             <summary>Alle Stufen</summary>
@@ -100,11 +127,22 @@ export function Lernen() {
       </section>
 
       <div className="filter" role="group" aria-label="Themenfelder filtern">
-        <button type="button" className="knopf schlicht" aria-pressed={filter === 'alle'} onClick={() => setFilter('alle')}>
+        <button
+          type="button"
+          className="knopf schlicht"
+          aria-pressed={filter === 'alle'}
+          onClick={() => setFilter('alle')}
+        >
           Alle ({felder.length})
         </button>
         {AMPEL_REIHE.map((s) => (
-          <button key={s} type="button" className="knopf schlicht" aria-pressed={filter === s} onClick={() => setFilter(s)}>
+          <button
+            key={s}
+            type="button"
+            className="knopf schlicht"
+            aria-pressed={filter === s}
+            onClick={() => setFilter(s)}
+          >
             {AMPEL_TEXT[s]} ({anzahl(s)})
           </button>
         ))}
@@ -140,13 +178,16 @@ export function Lernen() {
                 </span>
                 <span className="leise klein">
                   {z.n} Unterthemen
-                  {punkte > 0 && ` · ${punkte} ${punkte === 1 ? 'Lernpunkt' : 'Lernpunkte'} notiert`}
+                  {punkte > 0 &&
+                    ` · ${punkte} ${punkte === 1 ? 'Lernpunkt' : 'Lernpunkte'} notiert`}
                   {neu > 0 && ' · Inhalt aktualisiert'}
                 </span>
                 <span className="abzeichen-zeile">
                   <Schild stufe={f.abzeichen.stufe} groesse={40} />
                   <span className="klein">
-                    <strong>{f.abzeichen.name ? `Abzeichen: ${f.abzeichen.name}` : 'Noch kein Abzeichen'}</strong>
+                    <strong>
+                      {f.abzeichen.name ? `Abzeichen: ${f.abzeichen.name}` : 'Noch kein Abzeichen'}
+                    </strong>
                     <span className="leise abz-fehlt">{f.abzeichen.fehlt}</span>
                   </span>
                 </span>

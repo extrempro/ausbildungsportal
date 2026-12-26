@@ -60,11 +60,19 @@ export function Meldungen({ onGeaendert }: { onGeaendert: (offen: number) => voi
   const [bilder, setBilder] = useState<Record<number, string>>({});
   const [gross, setGross] = useState<number | null>(null);
   const [test, setTest] = useState<{ text: string; fehler: boolean } | null>(null);
-  const zeigeBild = (m: Meldung) => api<{ bild: string }>('GET', `/api/fehlermeldungen/${m.id}/bild`).then((r) => setBilder((alt) => ({ ...alt, [m.id]: r.bild })), zeigeFehler);
+  const zeigeBild = (m: Meldung) =>
+    api<{ bild: string }>('GET', `/api/fehlermeldungen/${m.id}/bild`).then(
+      (r) => setBilder((alt) => ({ ...alt, [m.id]: r.bild })),
+      zeigeFehler,
+    );
   const sendeTest = () => {
     setTest(null);
     api('POST', '/api/fehlermeldungen/webhook-test').then(
-      () => setTest({ text: 'Die Testnachricht wurde angenommen. Sie sollte jetzt im Teams-Kanal stehen.', fehler: false }),
+      () =>
+        setTest({
+          text: 'Die Testnachricht wurde angenommen. Sie sollte jetzt im Teams-Kanal stehen.',
+          fehler: false,
+        }),
       (e: Error) => setTest({ text: e.message, fehler: true }),
     );
   };
@@ -81,9 +89,16 @@ export function Meldungen({ onGeaendert }: { onGeaendert: (offen: number) => voi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const setze = (m: Meldung, status: Meldung['status']) => api<Antwort>('PATCH', `/api/fehlermeldungen/${m.id}`, { status }).then(nimm, zeigeFehler);
+  const setze = (m: Meldung, status: Meldung['status']) =>
+    api<Antwort>('PATCH', `/api/fehlermeldungen/${m.id}`, { status }).then(nimm, zeigeFehler);
   const loesche = async (m: Meldung) => {
-    if (!(await rueckfrage(`Meldung Nr. ${m.id} von ${m.name} endgültig löschen?\n\nText${m.hatBild ? ', Bildschirmfoto' : ''}${m.nachrichten.length ? ', Gespräch' : ''} und technische Angaben sind danach weg.`, { ja: 'Meldung löschen', gefahr: true }))) return;
+    if (
+      !(await rueckfrage(
+        `Meldung Nr. ${m.id} von ${m.name} endgültig löschen?\n\nText${m.hatBild ? ', Bildschirmfoto' : ''}${m.nachrichten.length ? ', Gespräch' : ''} und technische Angaben sind danach weg.`,
+        { ja: 'Meldung löschen', gefahr: true },
+      ))
+    )
+      return;
     await api<Antwort>('DELETE', `/api/fehlermeldungen/${m.id}`).then((r) => {
       nimm(r);
       melde(`Rückmeldung Nr. ${m.id} gelöscht.`);
@@ -94,20 +109,30 @@ export function Meldungen({ onGeaendert }: { onGeaendert: (offen: number) => voi
       await navigator.clipboard.writeText(alsText(m));
       setKopiert(m.id);
     } catch {
-      setFehler('Kopieren ist in diesem Browser nicht möglich. Bitte den Text markieren und von Hand kopieren.');
+      setFehler(
+        'Kopieren ist in diesem Browser nicht möglich. Bitte den Text markieren und von Hand kopieren.',
+      );
     }
   };
 
   const karte = (m: Meldung) => (
-    <article key={m.id} className={`karte meldung ${m.status}`} aria-label={`${m.art === 'idee' ? 'Idee' : 'Fehlermeldung'} Nr. ${m.id} von ${m.name}`}>
+    <article
+      key={m.id}
+      className={`karte meldung ${m.status}`}
+      aria-label={`${m.art === 'idee' ? 'Idee' : 'Fehlermeldung'} Nr. ${m.id} von ${m.name}`}
+    >
       <header className="meldung-kopf">
-        <span className={`pille ${m.art === 'idee' ? 'blau' : 'rot'}`}>{m.art === 'idee' ? 'Idee' : 'Fehler'}</span>
+        <span className={`pille ${m.art === 'idee' ? 'blau' : 'rot'}`}>
+          {m.art === 'idee' ? 'Idee' : 'Fehler'}
+        </span>
         <strong>{m.name}</strong>
         <span className="leise">
           {ROLLE_TEXT[m.rolle] ?? m.rolle} · {zeit(m.zeit)} · Nr. {m.id}
         </span>
         {m.antwortNeu && <span className="pille violett">Neue Antwort</span>}
-        <span className={`pille ${m.status === 'offen' ? 'gelb' : 'gruen'}`}>{m.status === 'offen' ? 'Offen' : 'Erledigt'}</span>
+        <span className={`pille ${m.status === 'offen' ? 'gelb' : 'gruen'}`}>
+          {m.status === 'offen' ? 'Offen' : 'Erledigt'}
+        </span>
       </header>
       <p className="meldung-text">{m.text}</p>
       <dl className="meldung-angaben">
@@ -134,27 +159,49 @@ export function Meldungen({ onGeaendert }: { onGeaendert: (offen: number) => voi
       </dl>
       {m.hatBild &&
         (bilder[m.id] ? (
-          <button type="button" className={`meldung-bild${gross === m.id ? ' gross' : ''}`} title={gross === m.id ? 'Verkleinern' : 'Vergrößern'} onClick={() => setGross(gross === m.id ? null : m.id)}>
-            <img src={bilder[m.id]} alt={`Bildschirmfoto zu Meldung Nr. ${m.id} – anklicken zum ${gross === m.id ? 'Verkleinern' : 'Vergrößern'}`} />
+          <button
+            type="button"
+            className={`meldung-bild${gross === m.id ? ' gross' : ''}`}
+            title={gross === m.id ? 'Verkleinern' : 'Vergrößern'}
+            onClick={() => setGross(gross === m.id ? null : m.id)}
+          >
+            <img
+              src={bilder[m.id]}
+              alt={`Bildschirmfoto zu Meldung Nr. ${m.id} – anklicken zum ${gross === m.id ? 'Verkleinern' : 'Vergrößern'}`}
+            />
           </button>
         ) : (
           <p className="meldung-bild-hinweis">
-            <button type="button" className="knopf schlicht klein" onClick={() => void zeigeBild(m)}>
+            <button
+              type="button"
+              className="knopf schlicht klein"
+              onClick={() => void zeigeBild(m)}
+            >
               Bildschirmfoto anzeigen
             </button>
-            <span className="leise klein">Kann Inhalte zeigen, die du sonst nicht siehst – etwa Texte aus Berichten.</span>
+            <span className="leise klein">
+              Kann Inhalte zeigen, die du sonst nicht siehst – etwa Texte aus Berichten.
+            </span>
           </p>
         ))}
       <details className="klapp meldung-gespraech" open={m.nachrichten.length > 0}>
-        <summary>{m.nachrichten.length > 0 ? `Gespräch (${m.nachrichten.length})` : 'Rückfrage stellen'}</summary>
+        <summary>
+          {m.nachrichten.length > 0 ? `Gespräch (${m.nachrichten.length})` : 'Rückfrage stellen'}
+        </summary>
         <Gespraech
           nachrichten={m.nachrichten}
           personSieht={false}
           an={m.name}
           knopf="Rückfrage senden"
           bestaetigung="Gesendet. Die Person sieht es unter „Meine Meldungen“."
-          gesperrt={m.personDa ? undefined : 'Das Konto der Person gibt es nicht mehr – eine Rückfrage ist nicht möglich.'}
-          onSende={(text) => api<Antwort>('POST', `/api/fehlermeldungen/${m.id}/nachricht`, { text }).then(nimm)}
+          gesperrt={
+            m.personDa
+              ? undefined
+              : 'Das Konto der Person gibt es nicht mehr – eine Rückfrage ist nicht möglich.'
+          }
+          onSende={(text) =>
+            api<Antwort>('POST', `/api/fehlermeldungen/${m.id}/nachricht`, { text }).then(nimm)
+          }
         />
       </details>
       <div className="aktionen links">
@@ -163,7 +210,11 @@ export function Meldungen({ onGeaendert }: { onGeaendert: (offen: number) => voi
             Als erledigt markieren
           </button>
         ) : (
-          <button type="button" className="knopf schlicht klein" onClick={() => void setze(m, 'offen')}>
+          <button
+            type="button"
+            className="knopf schlicht klein"
+            onClick={() => void setze(m, 'offen')}
+          >
             Wieder öffnen
           </button>
         )}
@@ -185,7 +236,11 @@ export function Meldungen({ onGeaendert }: { onGeaendert: (offen: number) => voi
     <>
       <h1>Rückmeldungen</h1>
       <p className="leise">
-        Fehler und Ideen fürs Portal, die über „Rückmeldung geben“ (das Symbol mit den zwei Daumen oben in der Leiste) gekommen sind. Erledigte werden 30 Tage danach gelöscht, offene bleiben, bis du sie erledigst oder löschst. Bei Fragen kannst du der Person zurückschreiben – sie antwortet unter „Meine Meldungen“. Die Ideen lesen auch die Ausbilder; Wünsche zu Lerninhalten gehen nur an sie.{' '}
+        Fehler und Ideen fürs Portal, die über „Rückmeldung geben“ (das Symbol mit den zwei Daumen
+        oben in der Leiste) gekommen sind. Erledigte werden 30 Tage danach gelöscht, offene bleiben,
+        bis du sie erledigst oder löschst. Bei Fragen kannst du der Person zurückschreiben – sie
+        antwortet unter „Meine Meldungen“. Die Ideen lesen auch die Ausbilder; Wünsche zu
+        Lerninhalten gehen nur an sie.{' '}
         <HandbuchLink kapitel="meldungen">Rückmeldungen bearbeiten</HandbuchLink>
       </p>
       {fehler && (
@@ -196,7 +251,10 @@ export function Meldungen({ onGeaendert }: { onGeaendert: (offen: number) => voi
       {daten !== null && (
         <section className="karte meldung-teams" aria-label="Benachrichtigung in Teams">
           <div>
-            <strong>Benachrichtigung in Teams</strong> <span className={`pille ${daten.webhook ? 'gruen' : 'grau'}`}>{daten.webhook ? 'eingerichtet' : 'nicht eingerichtet'}</span>
+            <strong>Benachrichtigung in Teams</strong>{' '}
+            <span className={`pille ${daten.webhook ? 'gruen' : 'grau'}`}>
+              {daten.webhook ? 'eingerichtet' : 'nicht eingerichtet'}
+            </span>
             <p className="leise klein">
               {daten.webhook
                 ? `Bei jedem neuen Fehler und jeder neuen Idee geht ein Hinweis an den Teams-Kanal: Nummer, Rolle, Seite und ein Link hierher – ohne Namen und ohne Bild${daten.webhookMitText ? ', mit dem Text der Meldung' : ', ohne den Text der Meldung'}. Ebenso, wenn jemand auf deine Rückfrage antwortet.`
@@ -209,14 +267,19 @@ export function Meldungen({ onGeaendert }: { onGeaendert: (offen: number) => voi
             </button>
           )}
           {test && (
-            <p className={`hinweis ${test.fehler ? 'fehler' : 'gut'}`} role={test.fehler ? 'alert' : 'status'}>
+            <p
+              className={`hinweis ${test.fehler ? 'fehler' : 'gut'}`}
+              role={test.fehler ? 'alert' : 'status'}
+            >
               {test.text}
             </p>
           )}
         </section>
       )}
       {daten === null && !fehler && <p className="leise">Lädt …</p>}
-      {daten !== null && daten.meldungen.length === 0 && <p className="karte leise">Noch keine Rückmeldungen.</p>}
+      {daten !== null && daten.meldungen.length === 0 && (
+        <p className="karte leise">Noch keine Rückmeldungen.</p>
+      )}
       {daten !== null && ideen > 0 && ideen < daten.meldungen.length && (
         <label className="meldung-filter">
           Zeigen

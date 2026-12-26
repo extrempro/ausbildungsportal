@@ -17,14 +17,28 @@ interface Antwort {
   wahl: { bereich: Bereich; teams: boolean; mail: boolean }[];
 }
 
-const TITEL: Record<Bereich, string> = { berichtsheft: 'Berichtsheft', urlaub: 'Urlaub', plan: 'Ausbildungsplan', rueckmeldungen: 'Rückmeldungen' };
+const TITEL: Record<Bereich, string> = {
+  berichtsheft: 'Berichtsheft',
+  urlaub: 'Urlaub',
+  plan: 'Ausbildungsplan',
+  rueckmeldungen: 'Rückmeldungen',
+};
 const WEG: Record<Weg, string> = { teams: 'Teams', mail: 'E-Mail' };
 
 function wofuer(bereich: Bereich, azubi: boolean): string {
-  if (bereich === 'berichtsheft') return azubi ? 'Dein Bericht wurde abgezeichnet, zurückgegeben oder wieder geöffnet.' : 'Ein Azubi hat einen Bericht eingereicht – oder an einem Bericht hat sich etwas getan.';
-  if (bereich === 'urlaub') return azubi ? 'Dein Urlaubsantrag wurde bestätigt, genehmigt, abgelehnt oder storniert.' : 'Ein Azubi hat Urlaub beantragt – oder an einem Antrag hat sich etwas getan.';
-  if (bereich === 'rueckmeldungen') return 'Zu einer Rückmeldung von dir (Fehler oder Idee) gibt es eine Rückfrage – oder sie ist erledigt.';
-  return azubi ? 'In deinem Plan gibt es neue Einträge.' : 'Im Plan eines deiner Azubis gibt es neue Einträge von jemand anderem.';
+  if (bereich === 'berichtsheft')
+    return azubi
+      ? 'Dein Bericht wurde abgezeichnet, zurückgegeben oder wieder geöffnet.'
+      : 'Ein Azubi hat einen Bericht eingereicht – oder an einem Bericht hat sich etwas getan.';
+  if (bereich === 'urlaub')
+    return azubi
+      ? 'Dein Urlaubsantrag wurde bestätigt, genehmigt, abgelehnt oder storniert.'
+      : 'Ein Azubi hat Urlaub beantragt – oder an einem Antrag hat sich etwas getan.';
+  if (bereich === 'rueckmeldungen')
+    return 'Zu einer Rückmeldung von dir (Fehler oder Idee) gibt es eine Rückfrage – oder sie ist erledigt.';
+  return azubi
+    ? 'In deinem Plan gibt es neue Einträge.'
+    : 'Im Plan eines deiner Azubis gibt es neue Einträge von jemand anderem.';
 }
 
 export function Benachrichtigungen({ rolle }: { rolle: Rolle }) {
@@ -35,7 +49,9 @@ export function Benachrichtigungen({ rolle }: { rolle: Rolle }) {
   const azubi = rolle === 'azubi';
 
   useEffect(() => {
-    api<Antwort>('GET', '/api/ich/benachrichtigungen').then(setDaten, (e) => setFehler(e instanceof Error ? e.message : 'Fehler'));
+    api<Antwort>('GET', '/api/ich/benachrichtigungen').then(setDaten, (e) =>
+      setFehler(e instanceof Error ? e.message : 'Fehler'),
+    );
   }, []);
 
   const setze = async (bereich: Bereich, weg: Weg, an: boolean) => {
@@ -45,7 +61,11 @@ export function Benachrichtigungen({ rolle }: { rolle: Rolle }) {
     try {
       const wahl = daten.wahl.map((z) => (z.bereich === bereich ? { ...z, [weg]: an } : z));
       setDaten(await api<Antwort>('PUT', '/api/ich/benachrichtigungen', { wahl }));
-      melde(an ? `Eingeschaltet: ${TITEL[bereich]} per ${WEG[weg]}.` : `Ausgeschaltet: ${TITEL[bereich]} per ${WEG[weg]}.`);
+      melde(
+        an
+          ? `Eingeschaltet: ${TITEL[bereich]} per ${WEG[weg]}.`
+          : `Ausgeschaltet: ${TITEL[bereich]} per ${WEG[weg]}.`,
+      );
     } catch (e) {
       setFehler(e instanceof Error ? e.message : 'Fehler');
     } finally {
@@ -58,9 +78,15 @@ export function Benachrichtigungen({ rolle }: { rolle: Rolle }) {
     setTestFehler('');
     try {
       await api('POST', '/api/ich/benachrichtigungen/test', { weg });
-      melde(weg === 'teams' ? 'Testnachricht gesendet. Sieh in Teams unter „Aktivität“ nach – sie kommt von der App „Ausbildungsportal“.' : 'Testnachricht gesendet. Sieh in dein Postfach.');
+      melde(
+        weg === 'teams'
+          ? 'Testnachricht gesendet. Sieh in Teams unter „Aktivität“ nach – sie kommt von der App „Ausbildungsportal“.'
+          : 'Testnachricht gesendet. Sieh in dein Postfach.',
+      );
     } catch (e) {
-      setTestFehler(`Testnachricht per ${WEG[weg]} nicht gesendet: ${e instanceof Error ? e.message : 'Fehler'}`);
+      setTestFehler(
+        `Testnachricht per ${WEG[weg]} nicht gesendet: ${e instanceof Error ? e.message : 'Fehler'}`,
+      );
     } finally {
       setLaeuft(false);
     }
@@ -70,7 +96,9 @@ export function Benachrichtigungen({ rolle }: { rolle: Rolle }) {
     <section className="karte" id="benachrichtigungen">
       <h2>Benachrichtigungen</h2>
       <p>
-        Was es Neues gibt, zeigt dir immer die Glocke oben rechts. Hier stellst du ein, ob du zusätzlich eine Nachricht bekommst. <HandbuchLink kapitel="benachrichtigungen">Mehr zu Benachrichtigungen</HandbuchLink>
+        Was es Neues gibt, zeigt dir immer die Glocke oben rechts. Hier stellst du ein, ob du
+        zusätzlich eine Nachricht bekommst.{' '}
+        <HandbuchLink kapitel="benachrichtigungen">Mehr zu Benachrichtigungen</HandbuchLink>
       </p>
       {fehler && (
         <p className="hinweis fehler" role="alert">
@@ -87,7 +115,12 @@ export function Benachrichtigungen({ rolle }: { rolle: Rolle }) {
                 <p className="leise klein">{wofuer(z.bereich, azubi)}</p>
                 {(['teams', 'mail'] as const).map((weg) => (
                   <label key={weg} className="haken">
-                    <input type="checkbox" checked={z[weg]} disabled={laeuft || (!!daten[weg].grund && !z[weg])} onChange={(e) => void setze(z.bereich, weg, e.target.checked)} />
+                    <input
+                      type="checkbox"
+                      checked={z[weg]}
+                      disabled={laeuft || (!!daten[weg].grund && !z[weg])}
+                      onChange={(e) => void setze(z.bereich, weg, e.target.checked)}
+                    />
                     Per {WEG[weg]}
                   </label>
                 ))}
@@ -103,8 +136,13 @@ export function Benachrichtigungen({ rolle }: { rolle: Rolle }) {
               ),
           )}
           <p className="leise klein">
-            In Teams erscheinen die Nachrichten unter „Aktivität“; E-Mails sprechen dich mit deinem Vornamen an. Andere Namen und Inhalte stehen nicht darin – nur, was passiert ist, und der Weg ins Portal. Mehreres kurz nacheinander kommt nach wenigen Minuten als eine Nachricht.
-            {daten.mail.adresse && !daten.mail.grund ? ` E-Mails gehen an ${daten.mail.adresse}.` : ''}
+            In Teams erscheinen die Nachrichten unter „Aktivität“; E-Mails sprechen dich mit deinem
+            Vornamen an. Andere Namen und Inhalte stehen nicht darin – nur, was passiert ist, und
+            der Weg ins Portal. Mehreres kurz nacheinander kommt nach wenigen Minuten als eine
+            Nachricht.
+            {daten.mail.adresse && !daten.mail.grund
+              ? ` E-Mails gehen an ${daten.mail.adresse}.`
+              : ''}
           </p>
           {testFehler && (
             <p className="hinweis fehler" role="alert">
@@ -112,10 +150,20 @@ export function Benachrichtigungen({ rolle }: { rolle: Rolle }) {
             </p>
           )}
           <div className="aktionen links">
-            <button type="button" className="knopf schlicht" disabled={laeuft || !!daten.teams.grund} onClick={() => void teste('teams')}>
+            <button
+              type="button"
+              className="knopf schlicht"
+              disabled={laeuft || !!daten.teams.grund}
+              onClick={() => void teste('teams')}
+            >
               Testnachricht per Teams senden
             </button>
-            <button type="button" className="knopf schlicht" disabled={laeuft || !!daten.mail.grund} onClick={() => void teste('mail')}>
+            <button
+              type="button"
+              className="knopf schlicht"
+              disabled={laeuft || !!daten.mail.grund}
+              onClick={() => void teste('mail')}
+            >
               Testnachricht per E-Mail senden
             </button>
           </div>

@@ -5,7 +5,6 @@ import { Icon } from './icons';
 import { Link } from './router';
 import { zeigtZeitleiste } from './azubiReiter';
 
-
 /** Anteil der Ausbildungszeit, der vorbei ist (0–100). */
 function fortschritt(a: AzubiKurz): number | null {
   if (!a.beginn || !a.ende || a.phase === 'offen') return null;
@@ -37,16 +36,23 @@ export function AzubiKarte({ a }: { a: AzubiKurz }) {
       <dl className="azubi-stand">
         <dt>Ausbildung</dt>
         <dd>
-          {a.phase === 'offen' && <span className="leise">Ausbildungsbeginn fehlt – bitte im Profil eintragen</span>}
+          {a.phase === 'offen' && (
+            <span className="leise">Ausbildungsbeginn fehlt – bitte im Profil eintragen</span>
+          )}
           {a.phase === 'vor' && `beginnt am ${datum(a.beginn)}`}
           {a.phase === 'beendet' && `beendet am ${datum(a.ende)}`}
           {a.phase === 'laufend' && (
             <>
-              {a.ausbildungsjahr}. Ausbildungsjahr <span className="leise">· bis {datum(a.ende)}</span>
+              {a.ausbildungsjahr}. Ausbildungsjahr{' '}
+              <span className="leise">· bis {datum(a.ende)}</span>
             </>
           )}
           {anteil !== null && a.phase === 'laufend' && (
-            <div className="balken" role="img" aria-label={`${anteil} Prozent der Ausbildungszeit sind vorbei`}>
+            <div
+              className="balken"
+              role="img"
+              aria-label={`${anteil} Prozent der Ausbildungszeit sind vorbei`}
+            >
               <span style={{ width: `${anteil}%` }} />
             </div>
           )}
@@ -59,15 +65,28 @@ export function AzubiKarte({ a }: { a: AzubiKurz }) {
             <span className="pille gruen">alles auf dem Stand</span>
           ) : (
             <>
-              {b.wartend > 0 && <span className="pille blau">{b.wartend === 1 ? '1 wartet auf Abzeichnung' : `${b.wartend} warten auf Abzeichnung`}</span>}
+              {b.wartend > 0 && (
+                <span className="pille blau">
+                  {b.wartend === 1
+                    ? '1 wartet auf Abzeichnung'
+                    : `${b.wartend} warten auf Abzeichnung`}
+                </span>
+              )}
               {b.zurueck > 0 && <span className="pille gelb">{b.zurueck} zurückgegeben</span>}
-              {b.fehlend > 0 && <span className="pille rot">{b.fehlend === 1 ? '1 fehlt' : `${b.fehlend} fehlen`}</span>}
+              {b.fehlend > 0 && (
+                <span className="pille rot">
+                  {b.fehlend === 1 ? '1 fehlt' : `${b.fehlend} fehlen`}
+                </span>
+              )}
             </>
           )}
         </dd>
       </dl>
 
-      <nav className={`azubi-wege${zeigtZeitleiste() ? ' fuenf' : ''}`} aria-label={`Bereiche von ${a.anzeigename}`}>
+      <nav
+        className={`azubi-wege${zeigtZeitleiste() ? ' fuenf' : ''}`}
+        aria-label={`Bereiche von ${a.anzeigename}`}
+      >
         <Link zu={`/azubis/${a.id}`}>
           <Icon name="konto" groesse={18} />
           Profil

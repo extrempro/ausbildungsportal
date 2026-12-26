@@ -50,21 +50,39 @@ export function Protokoll() {
   const [gezeigt, setGezeigt] = useState(SCHRITT);
 
   useEffect(() => {
-    api<{ eintraege: ProtokollEintrag[] }>('GET', '/api/protokoll?limit=200').then((r) => setEintraege(r.eintraege), (e: Error) => setFehler(e.message));
+    api<{ eintraege: ProtokollEintrag[] }>('GET', '/api/protokoll?limit=200').then(
+      (r) => setEintraege(r.eintraege),
+      (e: Error) => setFehler(e.message),
+    );
   }, []);
 
   const text = (aktion: string) => AKTION[aktion] ?? aktion;
   // nur Ereignisse, die es in den geladenen Einträgen gibt – nach ihrem Namen sortiert
-  const arten = useMemo(() => [...new Set((eintraege ?? []).map((e) => e.aktion))].sort((a, b) => text(a).localeCompare(text(b), 'de')), [eintraege]);
+  const arten = useMemo(
+    () =>
+      [...new Set((eintraege ?? []).map((e) => e.aktion))].sort((a, b) =>
+        text(a).localeCompare(text(b), 'de'),
+      ),
+    [eintraege],
+  );
   const wort = suche.trim().toLocaleLowerCase('de');
-  const passend = (eintraege ?? []).filter((e) => (!art || e.aktion === art) && (!wort || [text(e.aktion), e.benutzer_name, e.ziel_name, e.detail, zeit(e.zeit)].some((x) => (x ?? '').toLocaleLowerCase('de').includes(wort))));
+  const passend = (eintraege ?? []).filter(
+    (e) =>
+      (!art || e.aktion === art) &&
+      (!wort ||
+        [text(e.aktion), e.benutzer_name, e.ziel_name, e.detail, zeit(e.zeit)].some((x) =>
+          (x ?? '').toLocaleLowerCase('de').includes(wort),
+        )),
+  );
   const sichtbar = passend.slice(0, gezeigt);
   const gefiltert = !!art || !!wort;
 
   return (
     <>
       <h1>Protokoll</h1>
-      <p className="leise">Anmeldungen und Änderungen an Konten, Zuweisungen, Stammdaten und Profilen – keine Berichte, keine Pläne. Die neuesten 200 Einträge; nach 90 Tagen löscht das Portal sie von selbst.{' '}
+      <p className="leise">
+        Anmeldungen und Änderungen an Konten, Zuweisungen, Stammdaten und Profilen – keine Berichte,
+        keine Pläne. Die neuesten 200 Einträge; nach 90 Tagen löscht das Portal sie von selbst.{' '}
         <HandbuchLink kapitel="protokoll">Protokoll</HandbuchLink>
       </p>
       {fehler && (
@@ -104,7 +122,11 @@ export function Protokoll() {
         </label>
       </form>
       <p className="leise klein" role="status">
-        {eintraege === null ? 'Lädt …' : gefiltert ? `${passend.length === 1 ? '1 Eintrag passt' : `${passend.length} Einträge passen`} – von ${eintraege.length} geladenen.` : `${eintraege.length === 1 ? '1 Eintrag' : `${eintraege.length} Einträge`}, die neuesten zuerst.`}
+        {eintraege === null
+          ? 'Lädt …'
+          : gefiltert
+            ? `${passend.length === 1 ? '1 Eintrag passt' : `${passend.length} Einträge passen`} – von ${eintraege.length} geladenen.`
+            : `${eintraege.length === 1 ? '1 Eintrag' : `${eintraege.length} Einträge`}, die neuesten zuerst.`}
       </p>
       <div className="karte tabelle-rahmen">
         <table className="stapel">
@@ -120,11 +142,15 @@ export function Protokoll() {
           <tbody>
             {sichtbar.map((e) => (
               <tr key={e.id}>
-                <td className="eng" data-label="Zeit">{zeit(e.zeit)}</td>
+                <td className="eng" data-label="Zeit">
+                  {zeit(e.zeit)}
+                </td>
                 <td data-label="Ereignis">{AKTION[e.aktion] ?? e.aktion}</td>
                 <td data-label="Wer">{e.benutzer_name || '–'}</td>
                 <td data-label="Betrifft">{e.ziel_name || '–'}</td>
-                <td className="leise" data-label={e.detail ? 'Einzelheiten' : undefined}>{e.detail}</td>
+                <td className="leise" data-label={e.detail ? 'Einzelheiten' : undefined}>
+                  {e.detail}
+                </td>
               </tr>
             ))}
             {eintraege !== null && passend.length === 0 && (
@@ -139,10 +165,17 @@ export function Protokoll() {
       </div>
       {passend.length > gezeigt && (
         <p className="aktionen links">
-          <button type="button" className="knopf schlicht" onClick={() => setGezeigt(gezeigt + SCHRITT)}>
+          <button
+            type="button"
+            className="knopf schlicht"
+            onClick={() => setGezeigt(gezeigt + SCHRITT)}
+          >
             Weitere {Math.min(SCHRITT, passend.length - gezeigt)} Einträge anzeigen
           </button>
-          <span className="leise klein"> {gezeigt} von {passend.length} zu sehen</span>
+          <span className="leise klein">
+            {' '}
+            {gezeigt} von {passend.length} zu sehen
+          </span>
         </p>
       )}
     </>

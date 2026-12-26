@@ -1,0 +1,15 @@
+# Prettier setzt nur Programmcode und Stylesheets (npm run format).
+# Texte, Workflows und Daten bleiben, wie sie geschrieben sind – auch wenn ein Editor beim Speichern formatiert.
+*.md
+*.yml
+*.yaml
+*.json
+*.html
+*.webmanifest
+.github/
+content/
+data/
+dist/
+docs/
+import/
+lerninhalte/

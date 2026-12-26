@@ -42,13 +42,16 @@ export function LerninhalteListe({ ausbilder }: { ausbilder: boolean }) {
     <>
       <h1>Lerninhalte</h1>
       <p className="leise">
-        Hier liest du, was die Azubis im Lernmodul lernen: Themenfelder, Cheatsheets, Zusatzwissen und das Kompendium. Den Lernstand einzelner Azubis siehst du nicht – der gehört ihnen allein.{' '}
-        <HandbuchLink kapitel="lernansicht">Lerninhalte ansehen</HandbuchLink>
+        Hier liest du, was die Azubis im Lernmodul lernen: Themenfelder, Cheatsheets, Zusatzwissen
+        und das Kompendium. Den Lernstand einzelner Azubis siehst du nicht – der gehört ihnen
+        allein. <HandbuchLink kapitel="lernansicht">Lerninhalte ansehen</HandbuchLink>
       </p>
       {ausbilder && einr ? (
         <>
           {karten(pakete, einr.einreichungen).length === 0 ? (
-            <p className="karte leise">Im Portal liegen noch keine Lerninhalte. Reiche unten das erste Lernmodul ein.</p>
+            <p className="karte leise">
+              Im Portal liegen noch keine Lerninhalte. Reiche unten das erste Lernmodul ein.
+            </p>
           ) : (
             <ul className="antrag-liste lern-paket-liste">
               {karten(pakete, einr.einreichungen).map((k) => (
@@ -63,7 +66,10 @@ export function LerninhalteListe({ ausbilder }: { ausbilder: boolean }) {
           <EinreichungVerlauf einreichungen={einr.einreichungen} />
         </>
       ) : pakete.length === 0 ? (
-        <p className="karte leise">Auf dem Server liegen noch keine Lerninhalte. Der Betreiber des Portals bindet sie als Ordner ein.</p>
+        <p className="karte leise">
+          Auf dem Server liegen noch keine Lerninhalte. Der Betreiber des Portals bindet sie als
+          Ordner ein.
+        </p>
       ) : (
         <ul className="lern-pakete">
           {pakete.map((p) => (
@@ -79,15 +85,20 @@ export function LerninhalteListe({ ausbilder }: { ausbilder: boolean }) {
       )}
       {!ausbilder && (
         <p className="hinweis" role="note">
-          <strong>Du möchtest Inhalte ergänzen oder hast einen Fehler gefunden?</strong> Wende dich an den zuständigen Ausbilder. Ausbilder können Lerninhalte im Portal einreichen.
+          <strong>Du möchtest Inhalte ergänzen oder hast einen Fehler gefunden?</strong> Wende dich
+          an den zuständigen Ausbilder. Ausbilder können Lerninhalte im Portal einreichen.
         </p>
       )}
     </>
   );
 }
 
-const umfang = (p: PaketZeile) => `${p.themenfelder} Themenfelder · ${p.unterthemen} Unterthemen${p.stand ? ` · Stand ${datum(p.stand)}` : ''}`;
-const fuerWen = (p: PaketZeile) => (p.berufe.length ? `Eingeschaltet für: ${p.berufe.join(', ')}` : 'Für noch keinen Beruf eingeschaltet – Azubis sehen dieses Lernmodul nicht.');
+const umfang = (p: PaketZeile) =>
+  `${p.themenfelder} Themenfelder · ${p.unterthemen} Unterthemen${p.stand ? ` · Stand ${datum(p.stand)}` : ''}`;
+const fuerWen = (p: PaketZeile) =>
+  p.berufe.length
+    ? `Eingeschaltet für: ${p.berufe.join(', ')}`
+    : 'Für noch keinen Beruf eingeschaltet – Azubis sehen dieses Lernmodul nicht.';
 
 /** Eine Karte je Lernmodul: das Paket im Portal (wenn es schon eins gibt) und die jüngste Einreichung dazu. */
 interface Karte {
@@ -103,20 +114,35 @@ function karten(pakete: PaketZeile[], einreichungen: Einreichung[]): Karte[] {
   for (const e of einreichungen) {
     if (out.some((k) => k.kennung === e.kennung)) continue;
     const l = letzte(e.kennung)!;
-    if (l.status === 'eingereicht' || l.status === 'zurueck') out.push({ kennung: e.kennung, paket: null, letzte: l });
+    if (l.status === 'eingereicht' || l.status === 'zurueck')
+      out.push({ kennung: e.kennung, paket: null, letzte: l });
   }
   return out;
 }
 
-function PaketKarte({ k, maxMb, onGeaendert }: { k: Karte; maxMb: number; onGeaendert: () => Promise<void> | void }) {
+function PaketKarte({
+  k,
+  maxMb,
+  onGeaendert,
+}: {
+  k: Karte;
+  maxMb: number;
+  onGeaendert: () => Promise<void> | void;
+}) {
   const [neu, setNeu] = useState(false);
   const { paket: p, letzte: e } = k;
   const wartet = e?.status === 'eingereicht';
   const zurueck = e?.status === 'zurueck';
   const pille = wartet
-    ? { farbe: 'gelb', text: p ? 'Neue Fassung wartet auf Prüfung' : 'Wartet auf Prüfung – noch nicht im Portal' }
+    ? {
+        farbe: 'gelb',
+        text: p ? 'Neue Fassung wartet auf Prüfung' : 'Wartet auf Prüfung – noch nicht im Portal',
+      }
     : zurueck
-      ? { farbe: 'rot', text: p ? 'Neue Fassung zurückgegeben' : 'Zurückgegeben – noch nicht im Portal' }
+      ? {
+          farbe: 'rot',
+          text: p ? 'Neue Fassung zurückgegeben' : 'Zurückgegeben – noch nicht im Portal',
+        }
       : { farbe: 'gruen', text: 'Im Portal' };
   return (
     <li className="karte antrag">
@@ -166,9 +192,15 @@ function PaketKarte({ k, maxMb, onGeaendert }: { k: Karte; maxMb: number; onGeae
             </Link>
           )}
           {wartet ? (
-            <span className="leise klein">Aktualisieren geht wieder, sobald über die eingereichte Fassung entschieden ist.</span>
+            <span className="leise klein">
+              Aktualisieren geht wieder, sobald über die eingereichte Fassung entschieden ist.
+            </span>
           ) : (
-            <button type="button" className={`knopf${p && !zurueck ? ' schlicht' : ''}`} onClick={() => setNeu(true)}>
+            <button
+              type="button"
+              className={`knopf${p && !zurueck ? ' schlicht' : ''}`}
+              onClick={() => setNeu(true)}
+            >
               {p ? 'Lerninhalte aktualisieren' : 'Neue Fassung einreichen'}
             </button>
           )}
@@ -193,24 +225,27 @@ export function LerninhalteUebersicht() {
   const [daten, setDaten] = useState<{ paket: LernPaket; themenfelder: Feld[] } | null>(null);
   const [fehler, setFehler] = useState('');
   useEffect(() => {
-    api<{ paket: LernPaket; themenfelder: Feld[] }>('GET', quelle).then(setDaten, (e: Error) => setFehler(e.message));
+    api<{ paket: LernPaket; themenfelder: Feld[] }>('GET', quelle).then(setDaten, (e: Error) =>
+      setFehler(e.message),
+    );
   }, [quelle]);
-  if (fehler) return <Ladefehler titel={anleitungen ? 'Anleitungen' : 'Lerninhalte'} text={fehler} />;
+  if (fehler)
+    return <Ladefehler titel={anleitungen ? 'Anleitungen' : 'Lerninhalte'} text={fehler} />;
   if (!daten) return <p className="leise">Lädt …</p>;
   return (
     <>
-      {!anleitungen && (
-        <Pfad schritte={[{ zu: '/lerninhalte', text: 'Lerninhalte' }]} />
-      )}
+      {!anleitungen && <Pfad schritte={[{ zu: '/lerninhalte', text: 'Lerninhalte' }]} />}
       <h1>{daten.paket.titel}</h1>
       <LernReiter />
       {anleitungen ? (
         <p className="leise">
-          Anleitungen für alle Berufe – zum Lesen und Nachschlagen. Hier gibt es keine Ampel und keine Abzeichen. <HandbuchLink kapitel="anleitungen">Anleitungen lesen</HandbuchLink>
+          Anleitungen für alle Berufe – zum Lesen und Nachschlagen. Hier gibt es keine Ampel und
+          keine Abzeichen. <HandbuchLink kapitel="anleitungen">Anleitungen lesen</HandbuchLink>
         </p>
       ) : (
         <p className="leise">
-          So sehen die Azubis ihr Lernmodul – hier nur zum Lesen, ohne Ampel, Notizen und Abzeichen. <HandbuchLink kapitel="lernansicht">Lerninhalte ansehen</HandbuchLink>
+          So sehen die Azubis ihr Lernmodul – hier nur zum Lesen, ohne Ampel, Notizen und Abzeichen.{' '}
+          <HandbuchLink kapitel="lernansicht">Lerninhalte ansehen</HandbuchLink>
         </p>
       )}
       <ul className="lern-kacheln">
@@ -234,7 +269,10 @@ export function LerninhalteUebersicht() {
               </span>
               <span className="leise klein">
                 {f.unterthemen.length} {anleitungen ? 'Abschnitte' : 'Unterthemen'}
-                {f.zusatz.length > 0 && (anleitungen ? ` · ${f.zusatz.length}× zum Vertiefen` : ` · ${f.zusatz.length}× Zusatzwissen`)}
+                {f.zusatz.length > 0 &&
+                  (anleitungen
+                    ? ` · ${f.zusatz.length}× zum Vertiefen`
+                    : ` · ${f.zusatz.length}× Zusatzwissen`)}
               </span>
             </Link>
           </li>

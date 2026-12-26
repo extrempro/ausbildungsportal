@@ -84,7 +84,11 @@ export function StatusPille({ status }: { status: LernStatus }) {
 export function StapelBalken({ z }: { z: Zaehlung }) {
   const breite = (x: number) => (z.n ? `${(x / z.n) * 100}%` : '0%');
   return (
-    <div className="lern-balken" role="img" aria-label={`${z.n} Unterthemen: ${zusammenfassung(z)}`}>
+    <div
+      className="lern-balken"
+      role="img"
+      aria-label={`${z.n} Unterthemen: ${zusammenfassung(z)}`}
+    >
       <span className="gruen" style={{ width: breite(z.g) }} />
       <span className="gelb" style={{ width: breite(z.y) }} />
       <span className="rot" style={{ width: breite(z.r) }} />
@@ -93,11 +97,28 @@ export function StapelBalken({ z }: { z: Zaehlung }) {
 }
 
 /** Die Ampel als drei Knöpfe; der gewählte ist farbig und per aria-pressed erkennbar. */
-export function AmpelSchalter({ titel, status, gesperrt, onChange }: { titel: string; status: LernStatus; gesperrt?: boolean; onChange: (s: LernStatus) => void }) {
+export function AmpelSchalter({
+  titel,
+  status,
+  gesperrt,
+  onChange,
+}: {
+  titel: string;
+  status: LernStatus;
+  gesperrt?: boolean;
+  onChange: (s: LernStatus) => void;
+}) {
   return (
     <div className="ampel-schalter" role="group" aria-label={`Mein Stand bei „${titel}“`}>
       {AMPEL_REIHE.map((s) => (
-        <button key={s} type="button" className={`ampel-knopf ${s}`} aria-pressed={status === s} disabled={gesperrt} onClick={() => status !== s && onChange(s)}>
+        <button
+          key={s}
+          type="button"
+          className={`ampel-knopf ${s}`}
+          aria-pressed={status === s}
+          disabled={gesperrt}
+          onClick={() => status !== s && onChange(s)}
+        >
           <span className="ampel-punkt" aria-hidden="true" />
           {AMPEL_TEXT[s]}
         </button>
@@ -112,7 +133,8 @@ export interface Bild {
   svg: string;
 }
 
-const svgBreite = (svg: string) => Number(/viewBox="\s*[\d.-]+\s+[\d.-]+\s+([\d.]+)/.exec(svg)?.[1]) || 0;
+const svgBreite = (svg: string) =>
+  Number(/viewBox="\s*[\d.-]+\s+[\d.-]+\s+([\d.]+)/.exec(svg)?.[1]) || 0;
 
 /**
  * Eine Grafik aus dem Inhaltspaket. Die SVG ist vom Server bereinigt und wird direkt eingebettet,
@@ -123,9 +145,23 @@ export function Grafik({ bild }: { bild: Bild }) {
   const knopf = useRef<HTMLButtonElement>(null);
   if (!bild.svg) return <p className="hinweis">Die Grafik „{bild.datei}“ ließ sich nicht laden.</p>;
   return (
-    <figure className="lern-grafik" style={{ maxWidth: svgBreite(bild.svg) ? Math.round(svgBreite(bild.svg) * 1.4) : undefined }}>
-      <button ref={knopf} type="button" className="lern-grafik-knopf" aria-label={`Grafik vergrößern: ${bild.alt}`} title="Zum Vergrößern anklicken" onClick={() => setGross(true)}>
-        <span className="sv-figur" aria-hidden="true" dangerouslySetInnerHTML={{ __html: bild.svg }} />
+    <figure
+      className="lern-grafik"
+      style={{ maxWidth: svgBreite(bild.svg) ? Math.round(svgBreite(bild.svg) * 1.4) : undefined }}
+    >
+      <button
+        ref={knopf}
+        type="button"
+        className="lern-grafik-knopf"
+        aria-label={`Grafik vergrößern: ${bild.alt}`}
+        title="Zum Vergrößern anklicken"
+        onClick={() => setGross(true)}
+      >
+        <span
+          className="sv-figur"
+          aria-hidden="true"
+          dangerouslySetInnerHTML={{ __html: bild.svg }}
+        />
       </button>
       <figcaption>{bild.alt}</figcaption>
       {gross && (
@@ -152,12 +188,30 @@ function Lupe({ bild, onZu }: { bild: Bild; onZu: () => void }) {
     };
   }, []);
   return createPortal(
-    <div ref={flaeche} className="dialog-hintergrund lern-lupe" role="dialog" aria-modal="true" aria-label={bild.alt} onClick={onZu}>
+    <div
+      ref={flaeche}
+      className="dialog-hintergrund lern-lupe"
+      role="dialog"
+      aria-modal="true"
+      aria-label={bild.alt}
+      onClick={onZu}
+    >
       <div className="lern-lupe-inhalt" onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="knopf schlicht lern-lupe-zu" autoFocus aria-label="Großansicht schließen" onClick={onZu}>
+        <button
+          type="button"
+          className="knopf schlicht lern-lupe-zu"
+          autoFocus
+          aria-label="Großansicht schließen"
+          onClick={onZu}
+        >
           <Icon name="zu" />
         </button>
-        <div className="sv-figur sv-lupe" role="img" aria-label={bild.alt} dangerouslySetInnerHTML={{ __html: bild.svg }} />
+        <div
+          className="sv-figur sv-lupe"
+          role="img"
+          aria-label={bild.alt}
+          dangerouslySetInnerHTML={{ __html: bild.svg }}
+        />
         <p className="leise klein">{bild.alt}</p>
       </div>
     </div>,

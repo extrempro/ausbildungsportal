@@ -12,9 +12,21 @@ export function Start({ konto }: { konto: Konto }) {
   const betreut = konto.rolle === 'ausbilder' || konto.rolle === 'beauftragter';
 
   useEffect(() => {
-    if (betreut) api<{ azubis: AzubiKurz[] }>('GET', '/api/azubis').then((r) => setAzubis(r.azubis), () => setAzubis([]));
-    if (betreut) api<{ offen: OffenerBericht[] }>('GET', '/api/abzeichnen').then((r) => setWartend(r.offen.length), () => {});
-    if (betreut) api<{ zuTun: number }>('GET', '/api/urlaub').then((r) => setUrlaub(r.zuTun), () => {});
+    if (betreut)
+      api<{ azubis: AzubiKurz[] }>('GET', '/api/azubis').then(
+        (r) => setAzubis(r.azubis),
+        () => setAzubis([]),
+      );
+    if (betreut)
+      api<{ offen: OffenerBericht[] }>('GET', '/api/abzeichnen').then(
+        (r) => setWartend(r.offen.length),
+        () => {},
+      );
+    if (betreut)
+      api<{ zuTun: number }>('GET', '/api/urlaub').then(
+        (r) => setUrlaub(r.zuTun),
+        () => {},
+      );
   }, [betreut, konto.rolle, konto.id]);
 
   // Summen über alle Azubis, die das Konto sieht
@@ -33,7 +45,9 @@ export function Start({ konto }: { konto: Konto }) {
               <Icon name="heft" />
             </span>
             <span className="kachel-wert">{wartend ?? '–'}</span>
-            <span className="kachel-text">{wartend === 1 ? 'Bericht wartet' : 'Berichte warten'}</span>
+            <span className="kachel-text">
+              {wartend === 1 ? 'Bericht wartet' : 'Berichte warten'}
+            </span>
             <span className="kachel-zusatz">auf deine Unterschrift</span>
           </Link>
           <Link zu="/urlaub" className={`kachel${urlaub ? ' warnung' : ''}`}>
@@ -41,8 +55,12 @@ export function Start({ konto }: { konto: Konto }) {
               <Icon name="urlaub" />
             </span>
             <span className="kachel-wert">{urlaub ?? '–'}</span>
-            <span className="kachel-text">{urlaub === 1 ? 'Urlaubsantrag wartet' : 'Urlaubsanträge warten'}</span>
-            <span className="kachel-zusatz">{konto.rolle === 'ausbilder' ? 'auf deine Entscheidung' : 'auf deine Bestätigung'}</span>
+            <span className="kachel-text">
+              {urlaub === 1 ? 'Urlaubsantrag wartet' : 'Urlaubsanträge warten'}
+            </span>
+            <span className="kachel-zusatz">
+              {konto.rolle === 'ausbilder' ? 'auf deine Entscheidung' : 'auf deine Bestätigung'}
+            </span>
           </Link>
           {/* was bei den Azubis liegen geblieben ist – daran lässt sich etwas tun */}
           <Link zu="/azubis" className={`kachel${fehlend ? ' warnung' : ''}`}>
@@ -50,15 +68,23 @@ export function Start({ konto }: { konto: Konto }) {
               <Icon name="azubis" />
             </span>
             <span className="kachel-wert">{fehlend ?? '–'}</span>
-            <span className="kachel-text">{fehlend === 1 ? 'Bericht fehlt' : 'Berichte fehlen'}</span>
-            <span className="kachel-zusatz">{azubis === null ? 'für vergangene Wochen' : `für vergangene Wochen · ${mitFehlenden === 1 ? '1 Azubi' : `${mitFehlenden} Azubis`}`}</span>
+            <span className="kachel-text">
+              {fehlend === 1 ? 'Bericht fehlt' : 'Berichte fehlen'}
+            </span>
+            <span className="kachel-zusatz">
+              {azubis === null
+                ? 'für vergangene Wochen'
+                : `für vergangene Wochen · ${mitFehlenden === 1 ? '1 Azubi' : `${mitFehlenden} Azubis`}`}
+            </span>
           </Link>
           <Link zu="/azubis" className={`kachel${zurueck ? ' warnung' : ''}`}>
             <span className="kachel-symbol himmel" aria-hidden="true">
               <Icon name="uebersicht" />
             </span>
             <span className="kachel-wert">{zurueck ?? '–'}</span>
-            <span className="kachel-text">{zurueck === 1 ? 'Bericht zurückgegeben' : 'Berichte zurückgegeben'}</span>
+            <span className="kachel-text">
+              {zurueck === 1 ? 'Bericht zurückgegeben' : 'Berichte zurückgegeben'}
+            </span>
             <span className="kachel-zusatz">noch nicht überarbeitet</span>
           </Link>
         </div>
@@ -66,14 +92,23 @@ export function Start({ konto }: { konto: Konto }) {
 
       {betreut && (
         <section className="start-azubis">
-          <h2 className="abschnitt-titel">{konto.rolle !== 'ausbilder' ? 'Mir zugewiesene Azubis' : konto.alleAzubis ? 'Alle Azubis' : 'Meine Azubis'}</h2>
+          <h2 className="abschnitt-titel">
+            {konto.rolle !== 'ausbilder'
+              ? 'Mir zugewiesene Azubis'
+              : konto.alleAzubis
+                ? 'Alle Azubis'
+                : 'Meine Azubis'}
+          </h2>
           {azubis === null ? (
             <p className="leise">Lädt …</p>
           ) : azubis.length === 0 ? (
             <p className="karte leise">
               {konto.rolle === 'ausbilder' ? (
                 <>
-                  {konto.alleAzubis ? 'Noch keine Azubis.' : 'Du bist noch für keinen Azubi zuständig.'} Unter <Link zu="/verwaltung/konten">Konten</Link> lassen sich Azubis anlegen.
+                  {konto.alleAzubis
+                    ? 'Noch keine Azubis.'
+                    : 'Du bist noch für keinen Azubi zuständig.'}{' '}
+                  Unter <Link zu="/verwaltung/konten">Konten</Link> lassen sich Azubis anlegen.
                 </>
               ) : (
                 'Dir ist noch kein Azubi zugewiesen.'

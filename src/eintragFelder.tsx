@@ -26,15 +26,23 @@ export interface EintragWerte {
 }
 
 /** Samstag oder Sonntag? (Schultage sind Montag bis Freitag) */
-const wochenende = (iso: string) => /^\d{4}-\d{2}-\d{2}$/.test(iso) && [0, 6].includes(new Date(`${iso}T00:00:00Z`).getUTCDay());
+const wochenende = (iso: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(iso) && [0, 6].includes(new Date(`${iso}T00:00:00Z`).getUTCDay());
 
 /**
  * Was ein Schulblock an die Schnittstelle schickt: Bei Schule sind „von“ und „bis“ im Formular der erste und der
  * letzte Schultag (taggenau) – alle anderen Einträge gelten für ganze Wochen.
  */
-export const schultage = (w: Pick<EintragWerte, 'art' | 'von' | 'bis'>) => (w.art === 'schule' ? { ersterTag: w.von, letzterTag: w.bis } : {});
+export const schultage = (w: Pick<EintragWerte, 'art' | 'von' | 'bis'>) =>
+  w.art === 'schule' ? { ersterTag: w.von, letzterTag: w.bis } : {};
 
-const BEISPIEL: Record<PlanArt, string> = { schule: 'z. B. Berufsschule Block 2', einsatz: 'z. B. IT-Support', aufgabe: 'z. B. Arbeitsplatz einrichten', notiz: '', termin: 'z. B. JAV-Sitzung' };
+const BEISPIEL: Record<PlanArt, string> = {
+  schule: 'z. B. Berufsschule Block 2',
+  einsatz: 'z. B. IT-Support',
+  aufgabe: 'z. B. Arbeitsplatz einrichten',
+  notiz: '',
+  termin: 'z. B. JAV-Sitzung',
+};
 
 export function EintragFelder({
   wert,
@@ -60,15 +68,22 @@ export function EintragFelder({
   const vonFalsch = schule && wochenende(wert.von);
   const bisFalsch = schule && wochenende(wert.bis);
   useEffect(() => {
-    vonFeld.current?.setCustomValidity(vonFalsch ? 'Bitte einen Tag von Montag bis Freitag wählen.' : '');
-    bisFeld.current?.setCustomValidity(bisFalsch ? 'Bitte einen Tag von Montag bis Freitag wählen.' : '');
+    vonFeld.current?.setCustomValidity(
+      vonFalsch ? 'Bitte einen Tag von Montag bis Freitag wählen.' : '',
+    );
+    bisFeld.current?.setCustomValidity(
+      bisFalsch ? 'Bitte einen Tag von Montag bis Freitag wählen.' : '',
+    );
   }, [vonFalsch, bisFalsch, termin]);
   // Abteilungen gibt es nur für Einsätze – und Einsätze plant nur, wer diese Art anlegen darf
   const abteilungen = useAbteilungen(arten.includes('einsatz'));
   const mitAbteilung = wert.art === 'einsatz' && abteilungen.length > 0;
   const abteilung = mitAbteilung ? abteilungen.find((a) => a.id === wert.abteilungId) : undefined;
   // mit einer Abteilung stehen die Zuständigen fest – das Feld „Zuständig“ wäre dann nur verwirrend
-  const mitPerson = (wert.art === 'einsatz' || wert.art === 'aufgabe') && personen.length > 0 && !(wert.art === 'einsatz' && !!wert.abteilungId);
+  const mitPerson =
+    (wert.art === 'einsatz' || wert.art === 'aufgabe') &&
+    personen.length > 0 &&
+    !(wert.art === 'einsatz' && !!wert.abteilungId);
   return (
     <>
       <label>
@@ -89,7 +104,13 @@ export function EintragFelder({
             onChange={(ev) => {
               const neu = abteilungen.find((a) => a.id === Number(ev.target.value));
               // der Titel folgt der Abteilung, solange er leer ist oder noch der alten Abteilung entspricht
-              setze({ abteilungId: neu?.id ?? null, ...(neu ? { zustaendigId: null } : {}), ...(neu && (wert.titel.trim() === '' || wert.titel === abteilung?.name) ? { titel: neu.name } : {}) });
+              setze({
+                abteilungId: neu?.id ?? null,
+                ...(neu ? { zustaendigId: null } : {}),
+                ...(neu && (wert.titel.trim() === '' || wert.titel === abteilung?.name)
+                  ? { titel: neu.name }
+                  : {}),
+              });
             }}
           >
             <option value="">– ohne Abteilung –</option>
@@ -103,7 +124,14 @@ export function EintragFelder({
       )}
       <label className="ganz">
         Titel
-        <input value={wert.titel} maxLength={120} required autoFocus={autoFokus} onChange={(ev) => setze({ titel: ev.target.value })} placeholder={BEISPIEL[wert.art]} />
+        <input
+          value={wert.titel}
+          maxLength={120}
+          required
+          autoFocus={autoFokus}
+          onChange={(ev) => setze({ titel: ev.target.value })}
+          placeholder={BEISPIEL[wert.art]}
+        />
       </label>
       {abteilung && (
         <p className="ganz hilfe-zeile">
@@ -111,7 +139,11 @@ export function EintragFelder({
             <>In dieser Abteilung ist niemand hinterlegt – es wird niemand zugewiesen.</>
           ) : (
             <>
-              <strong>Für diese Zeit automatisch zuständig:</strong> {[...abteilung.beauftragte, ...abteilung.stellvertretung].map((p) => p.anzeigename).join(', ')}.
+              <strong>Für diese Zeit automatisch zuständig:</strong>{' '}
+              {[...abteilung.beauftragte, ...abteilung.stellvertretung]
+                .map((p) => p.anzeigename)
+                .join(', ')}
+              .
             </>
           )}{' '}
           <HandbuchLink kapitel="abteilungen">Abteilungen und Einsätze</HandbuchLink>
@@ -120,38 +152,76 @@ export function EintragFelder({
       {termin ? (
         <>
           <p className="ganz hilfe-zeile">
-            <strong>Termine siehst nur du.</strong> <HandbuchLink kapitel="termine">Wofür sind Termine?</HandbuchLink>
+            <strong>Termine siehst nur du.</strong>{' '}
+            <HandbuchLink kapitel="termine">Wofür sind Termine?</HandbuchLink>
           </p>
           <label>
             Datum
-            <input type="date" value={wert.tag ?? ''} required onChange={(ev) => setze({ tag: ev.target.value })} />
+            <input
+              type="date"
+              value={wert.tag ?? ''}
+              required
+              onChange={(ev) => setze({ tag: ev.target.value })}
+            />
           </label>
           <label>
             Beginn (leer = ganzer Tag)
-            <input type="time" value={wert.zeitVon ?? ''} onChange={(ev) => setze({ zeitVon: ev.target.value, ...(ev.target.value ? {} : { zeitBis: '' }) })} />
+            <input
+              type="time"
+              value={wert.zeitVon ?? ''}
+              onChange={(ev) =>
+                setze({ zeitVon: ev.target.value, ...(ev.target.value ? {} : { zeitBis: '' }) })
+              }
+            />
           </label>
           <label>
             Ende (freiwillig)
-            <input type="time" value={wert.zeitBis ?? ''} disabled={!wert.zeitVon} min={wert.zeitVon || undefined} onChange={(ev) => setze({ zeitBis: ev.target.value })} />
+            <input
+              type="time"
+              value={wert.zeitBis ?? ''}
+              disabled={!wert.zeitVon}
+              min={wert.zeitVon || undefined}
+              onChange={(ev) => setze({ zeitBis: ev.target.value })}
+            />
           </label>
         </>
       ) : (
         <>
           <label>
             {schule ? 'Erster Schultag' : 'Von (Woche mit diesem Tag)'}
-            <input ref={vonFeld} type="date" value={wert.von} required onChange={(ev) => setze({ von: ev.target.value })} />
+            <input
+              ref={vonFeld}
+              type="date"
+              value={wert.von}
+              required
+              onChange={(ev) => setze({ von: ev.target.value })}
+            />
           </label>
           <label>
             {schule ? 'Letzter Schultag' : 'Bis (leer = eine Woche)'}
-            <input ref={bisFeld} type="date" value={wert.bis} min={wert.von || undefined} onChange={(ev) => setze({ bis: ev.target.value })} />
+            <input
+              ref={bisFeld}
+              type="date"
+              value={wert.bis}
+              min={wert.von || undefined}
+              onChange={(ev) => setze({ bis: ev.target.value })}
+            />
           </label>
           {schule && (
-            <p className={`ganz ${vonFalsch || bisFalsch ? 'hinweis fehler' : 'hilfe-zeile'}`} role={vonFalsch || bisFalsch ? 'alert' : undefined}>
+            <p
+              className={`ganz ${vonFalsch || bisFalsch ? 'hinweis fehler' : 'hilfe-zeile'}`}
+              role={vonFalsch || bisFalsch ? 'alert' : undefined}
+            >
               {vonFalsch || bisFalsch ? (
-                <>Samstag und Sonntag sind keine Schultage – bitte einen Tag von Montag bis Freitag wählen.</>
+                <>
+                  Samstag und Sonntag sind keine Schultage – bitte einen Tag von Montag bis Freitag
+                  wählen.
+                </>
               ) : (
                 <>
-                  Ein Schulblock gilt genau für diese Tage; ohne letzten Schultag endet er am Freitag derselben Woche. <HandbuchLink kapitel="schulbloecke">Schulblöcke</HandbuchLink>
+                  Ein Schulblock gilt genau für diese Tage; ohne letzten Schultag endet er am
+                  Freitag derselben Woche.{' '}
+                  <HandbuchLink kapitel="schulbloecke">Schulblöcke</HandbuchLink>
                 </>
               )}
             </p>
@@ -161,7 +231,12 @@ export function EintragFelder({
       {mitPerson && (
         <label>
           Zuständig
-          <select value={wert.zustaendigId ?? ''} onChange={(ev) => setze({ zustaendigId: ev.target.value ? Number(ev.target.value) : null })}>
+          <select
+            value={wert.zustaendigId ?? ''}
+            onChange={(ev) =>
+              setze({ zustaendigId: ev.target.value ? Number(ev.target.value) : null })
+            }
+          >
             <option value="">– niemand –</option>
             {personen.map((p) => (
               <option key={p.id} value={p.id}>
@@ -174,21 +249,50 @@ export function EintragFelder({
       {mitPerson && nachZustaendig}
       <label className="ganz">
         {termin ? 'Ort oder Anmerkung (freiwillig)' : 'Beschreibung'}
-        <textarea rows={termin ? 2 : 3} maxLength={2000} value={wert.text} onChange={(ev) => setze({ text: ev.target.value })} />
+        <textarea
+          rows={termin ? 2 : 3}
+          maxLength={2000}
+          value={wert.text}
+          onChange={(ev) => setze({ text: ev.target.value })}
+        />
       </label>
       {wert.art === 'aufgabe' && (
         <div className="ganz">
           <strong className="klein">Unteraufgaben</strong>
           {wert.unteraufgaben.map((u, i) => (
             <div className="zeile zwei" key={i}>
-              <input aria-label={`Unteraufgabe ${i + 1}`} value={u.text} maxLength={200} onChange={(ev) => setze({ unteraufgaben: wert.unteraufgaben.map((x, j) => (j === i ? { ...x, text: ev.target.value } : x)) })} />
-              <button type="button" className="knopf schlicht" onClick={() => setze({ unteraufgaben: wert.unteraufgaben.filter((_, j) => j !== i) })}>
+              <input
+                aria-label={`Unteraufgabe ${i + 1}`}
+                value={u.text}
+                maxLength={200}
+                onChange={(ev) =>
+                  setze({
+                    unteraufgaben: wert.unteraufgaben.map((x, j) =>
+                      j === i ? { ...x, text: ev.target.value } : x,
+                    ),
+                  })
+                }
+              />
+              <button
+                type="button"
+                className="knopf schlicht"
+                onClick={() =>
+                  setze({ unteraufgaben: wert.unteraufgaben.filter((_, j) => j !== i) })
+                }
+              >
                 Entfernen
               </button>
             </div>
           ))}
           <div>
-            <button type="button" className="knopf schlicht" disabled={wert.unteraufgaben.length >= 30} onClick={() => setze({ unteraufgaben: [...wert.unteraufgaben, { text: '', erledigt: false }] })}>
+            <button
+              type="button"
+              className="knopf schlicht"
+              disabled={wert.unteraufgaben.length >= 30}
+              onClick={() =>
+                setze({ unteraufgaben: [...wert.unteraufgaben, { text: '', erledigt: false }] })
+              }
+            >
               Unteraufgabe hinzufügen
             </button>
           </div>

@@ -79,7 +79,15 @@ export interface Zusatz {
 }
 
 /** Zusatzwissen eines Themenfelds – freiwillig, zählt nicht zur Ampel; nur ein Haken „Gelesen“. */
-export function ZusatzBereich({ feld, zusatz, setzeGelesen }: { feld: string; zusatz: Zusatz[]; setzeGelesen: (z: Zusatz, gelesen: boolean) => Promise<void> }) {
+export function ZusatzBereich({
+  feld,
+  zusatz,
+  setzeGelesen,
+}: {
+  feld: string;
+  zusatz: Zusatz[];
+  setzeGelesen: (z: Zusatz, gelesen: boolean) => Promise<void>;
+}) {
   const { anleitungen } = useLern();
   if (!zusatz.length) return null;
   return (
@@ -97,7 +105,15 @@ export function ZusatzBereich({ feld, zusatz, setzeGelesen }: { feld: string; zu
   );
 }
 
-function ZusatzKarte({ feld, z, setzeGelesen }: { feld: string; z: Zusatz; setzeGelesen: (z: Zusatz, gelesen: boolean) => Promise<void> }) {
+function ZusatzKarte({
+  feld,
+  z,
+  setzeGelesen,
+}: {
+  feld: string;
+  z: Zusatz;
+  setzeGelesen: (z: Zusatz, gelesen: boolean) => Promise<void>;
+}) {
   const [laeuft, setLaeuft] = useState(false);
   const [fehler, setFehler] = useState('');
   const { basis, lesen, anleitungen } = useLern();
@@ -121,7 +137,9 @@ function ZusatzKarte({ feld, z, setzeGelesen }: { feld: string; z: Zusatz; setze
               setLaeuft(true);
               setFehler('');
               setzeGelesen(z, e.target.checked)
-                .catch((f: unknown) => setFehler(f instanceof Error ? f.message : 'Das hat nicht geklappt.'))
+                .catch((f: unknown) =>
+                  setFehler(f instanceof Error ? f.message : 'Das hat nicht geklappt.'),
+                )
                 .finally(() => setLaeuft(false));
             }}
           />
@@ -150,7 +168,13 @@ function ZusatzKarte({ feld, z, setzeGelesen }: { feld: string; z: Zusatz; setze
         </p>
       )}
       <details className="klapp lern-zusatz-inhalt">
-        <summary>{z.typ === 'ablauf' ? 'Ablauf Schritt für Schritt' : anleitungen ? 'Weiterlesen' : 'Zusatzwissen lesen'}</summary>
+        <summary>
+          {z.typ === 'ablauf'
+            ? 'Ablauf Schritt für Schritt'
+            : anleitungen
+              ? 'Weiterlesen'
+              : 'Zusatzwissen lesen'}
+        </summary>
         <div className="zusatz-inhalt">
           {z.absaetze.map((a, i) => (
             <p key={i}>
@@ -158,7 +182,8 @@ function ZusatzKarte({ feld, z, setzeGelesen }: { feld: string; z: Zusatz; setze
             </p>
           ))}
           {z.typ === 'ablauf' && z.szenarien.length > 0 && <Ablauf szenarien={z.szenarien} />}
-          {z.typ === 'text' && z.abschnitte.map((a, i) => <Abschnitt key={`${i}-${a.titel}`} a={a} />)}
+          {z.typ === 'text' &&
+            z.abschnitte.map((a, i) => <Abschnitt key={`${i}-${a.titel}`} a={a} />)}
         </div>
       </details>
     </article>
@@ -209,13 +234,18 @@ function Abschnitt({ a }: { a: TextAbschnitt }) {
           {a.karten.map((k) => (
             <div key={k.titel} className="zusatz-vergleich-karte">
               <strong>{k.titel}</strong>
-              {k.bild ? <Grafik bild={k.bild} /> : k.schema ? <pre aria-hidden="true">{k.schema}</pre> : null}
+              {k.bild ? (
+                <Grafik bild={k.bild} />
+              ) : k.schema ? (
+                <pre aria-hidden="true">{k.schema}</pre>
+              ) : null}
               <p>
                 <Inline text={k.kurz} />
               </p>
               {k.plus && (
                 <p>
-                  <strong className="plus">+</strong> <span className="nur-vorleser">Vorteil: </span>
+                  <strong className="plus">+</strong>{' '}
+                  <span className="nur-vorleser">Vorteil: </span>
                   <span className="leise">
                     <Inline text={k.plus} />
                   </span>
@@ -223,7 +253,8 @@ function Abschnitt({ a }: { a: TextAbschnitt }) {
               )}
               {k.minus && (
                 <p>
-                  <strong className="minus">−</strong> <span className="nur-vorleser">Nachteil: </span>
+                  <strong className="minus">−</strong>{' '}
+                  <span className="nur-vorleser">Nachteil: </span>
                   <span className="leise">
                     <Inline text={k.minus} />
                   </span>
@@ -281,7 +312,9 @@ function Ablauf({ szenarien }: { szenarien: AblaufSzenario[] }) {
   const beschreibung =
     `Geräte: ${sz.geraete.map((g) => g.name).join(', ')}. Beteiligt in diesem Schritt: ${s.aktiv.map((j) => sz.geraete[j]?.name).join(', ')}` +
     (s.blockiert ? '. Das Paket wird verworfen.' : '.') +
-    (s.ziele?.length ? ` Kopien gehen an: ${s.ziele.map((j) => sz.geraete[j]?.name).join(', ')}.` : '');
+    (s.ziele?.length
+      ? ` Kopien gehen an: ${s.ziele.map((j) => sz.geraete[j]?.name).join(', ')}.`
+      : '');
 
   return (
     <div className="lernablauf">
@@ -310,7 +343,9 @@ function Ablauf({ szenarien }: { szenarien: AblaufSzenario[] }) {
           <div className="lernablauf-geraete" role="img" aria-label={beschreibung}>
             {sz.geraete.map((g, j) => (
               <div key={g.name} className="lernablauf-glied">
-                {j > 0 && <span className={`lernablauf-leitung ${aktiv(j) && aktiv(j - 1) ? 'an' : ''}`} />}
+                {j > 0 && (
+                  <span className={`lernablauf-leitung ${aktiv(j) && aktiv(j - 1) ? 'an' : ''}`} />
+                )}
                 <div className={`lernablauf-geraet ${aktiv(j) ? 'an' : ''}`}>
                   <strong>{g.name}</strong>
                   <span>{g.sub}</span>
@@ -328,7 +363,10 @@ function Ablauf({ szenarien }: { szenarien: AblaufSzenario[] }) {
                 {s.paket}
               </span>
             ))}
-            <span className={`lernablauf-paket ${s.blockiert ? 'blockiert' : ''}`} style={{ left: links(s.position) }}>
+            <span
+              className={`lernablauf-paket ${s.blockiert ? 'blockiert' : ''}`}
+              style={{ left: links(s.position) }}
+            >
               {s.blockiert ? '✕ ' : ''}
               {s.paket}
             </span>
@@ -350,7 +388,9 @@ function Ablauf({ szenarien }: { szenarien: AblaufSzenario[] }) {
               <caption>{sz.zeilenTitel ?? 'Was im Paket steht'}</caption>
               <thead>
                 <tr>
-                  <th scope="col">{sz.spalten?.[0] ? sz.spalten[0] : <span className="nur-vorleser">Feld</span>}</th>
+                  <th scope="col">
+                    {sz.spalten?.[0] ? sz.spalten[0] : <span className="nur-vorleser">Feld</span>}
+                  </th>
                   <th scope="col">{sz.spalten?.[1] ?? 'Quelle'}</th>
                   <th scope="col">{sz.spalten?.[2] ?? 'Ziel'}</th>
                 </tr>
@@ -392,11 +432,24 @@ function Ablauf({ szenarien }: { szenarien: AblaufSzenario[] }) {
                 const greift = geprueft && j === s.regel;
                 const erlaubt = r[4] === 'erlauben';
                 return (
-                  <tr key={r[0]} className={greift ? (erlaubt ? 'lernablauf-erlaubt' : 'lernablauf-verboten') : undefined}>
+                  <tr
+                    key={r[0]}
+                    className={
+                      greift ? (erlaubt ? 'lernablauf-erlaubt' : 'lernablauf-verboten') : undefined
+                    }
+                  >
                     {r.map((zelle, k) => (
                       <td key={k}>{zelle}</td>
                     ))}
-                    <td className={greift ? 'hervor-neutral' : 'leise'}>{greift ? (erlaubt ? '✓ greift' : '✕ greift') : geprueft && j < (s.regel ?? 0) ? 'passt nicht' : ''}</td>
+                    <td className={greift ? 'hervor-neutral' : 'leise'}>
+                      {greift
+                        ? erlaubt
+                          ? '✓ greift'
+                          : '✕ greift'
+                        : geprueft && j < (s.regel ?? 0)
+                          ? 'passt nicht'
+                          : ''}
+                    </td>
                   </tr>
                 );
               })}
@@ -408,7 +461,12 @@ function Ablauf({ szenarien }: { szenarien: AblaufSzenario[] }) {
 
       <div className="lernablauf-steuerung">
         <div className="aktionen links">
-          <button type="button" className="knopf schlicht" onClick={() => gehe(i - 1)} disabled={i === 0}>
+          <button
+            type="button"
+            className="knopf schlicht"
+            onClick={() => gehe(i - 1)}
+            disabled={i === 0}
+          >
             ← Schritt zurück
           </button>
           <button

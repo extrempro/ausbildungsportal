@@ -28,7 +28,10 @@ export function SitzungsWarnung() {
     if (!s) return;
     const bis = s.ende - WARNUNG_MS - Date.now();
     // bis zur Warnung ein einziger Wecker; im Fenster jede Sekunde (der Rest wird angezeigt)
-    const t = bis > 1000 ? window.setTimeout(() => setJetzt(Date.now()), Math.min(bis, 2 ** 30)) : window.setInterval(() => setJetzt(Date.now()), 1000);
+    const t =
+      bis > 1000
+        ? window.setTimeout(() => setJetzt(Date.now()), Math.min(bis, 2 ** 30))
+        : window.setInterval(() => setJetzt(Date.now()), 1000);
     // ein Tab im Hintergrund wird gebremst – beim Zurückkommen gleich neu rechnen
     const sichtbar = () => document.visibilityState === 'visible' && setJetzt(Date.now());
     document.addEventListener('visibilitychange', sichtbar);
@@ -53,7 +56,15 @@ export function SitzungsWarnung() {
   return <Warnung uebrig={uebrig} fest={s.fest} onVerstanden={() => setGesehen(s.ende)} />;
 }
 
-function Warnung({ uebrig, fest, onVerstanden }: { uebrig: number; fest: boolean; onVerstanden: () => void }) {
+function Warnung({
+  uebrig,
+  fest,
+  onVerstanden,
+}: {
+  uebrig: number;
+  fest: boolean;
+  onVerstanden: () => void;
+}) {
   const flaeche = useRef<HTMLElement>(null);
   const [laeuft, setLaeuft] = useState(false);
   const bleiben = async () => {
@@ -72,7 +83,14 @@ function Warnung({ uebrig, fest, onVerstanden }: { uebrig: number; fest: boolean
   useFensterFokus(flaeche, () => (fest ? onVerstanden() : void bleiben()));
   return (
     <div className="dialog-hintergrund">
-      <section ref={flaeche} className="karte dialog" role="alertdialog" aria-modal="true" aria-labelledby="sitzung-kopf" aria-describedby="sitzung-text">
+      <section
+        ref={flaeche}
+        className="karte dialog"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="sitzung-kopf"
+        aria-describedby="sitzung-text"
+      >
         <h2 id="sitzung-kopf">Du wirst gleich abgemeldet</h2>
         <p id="sitzung-text">
           {fest
@@ -89,7 +107,13 @@ function Warnung({ uebrig, fest, onVerstanden }: { uebrig: number; fest: boolean
               Verstanden
             </button>
           ) : (
-            <button type="button" className="knopf" data-start-fokus disabled={laeuft} onClick={() => void bleiben()}>
+            <button
+              type="button"
+              className="knopf"
+              data-start-fokus
+              disabled={laeuft}
+              onClick={() => void bleiben()}
+            >
               Angemeldet bleiben
             </button>
           )}
@@ -100,7 +124,15 @@ function Warnung({ uebrig, fest, onVerstanden }: { uebrig: number; fest: boolean
 }
 
 /** Abgemeldet, während ungespeicherte Eingaben auf der Seite stehen: nichts wegwerfen, in einem neuen Tab anmelden. */
-export function AbgemeldetFenster({ anmeldeSeite, onVerwerfen, onWieder }: { anmeldeSeite: string; onVerwerfen: () => void; onWieder: () => void }) {
+export function AbgemeldetFenster({
+  anmeldeSeite,
+  onVerwerfen,
+  onWieder,
+}: {
+  anmeldeSeite: string;
+  onVerwerfen: () => void;
+  onWieder: () => void;
+}) {
   const flaeche = useRef<HTMLElement>(null);
   const [hinweis, setHinweis] = useState('');
   const [laeuft, setLaeuft] = useState(false);
@@ -120,12 +152,26 @@ export function AbgemeldetFenster({ anmeldeSeite, onVerwerfen, onWieder }: { anm
   useFensterFokus(flaeche, () => undefined);
   return (
     <div className="dialog-hintergrund">
-      <section ref={flaeche} className="karte dialog" role="alertdialog" aria-modal="true" aria-labelledby="abgemeldet-kopf" aria-describedby="abgemeldet-text">
+      <section
+        ref={flaeche}
+        className="karte dialog"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="abgemeldet-kopf"
+        aria-describedby="abgemeldet-text"
+      >
         <h2 id="abgemeldet-kopf">Deine Anmeldung ist abgelaufen</h2>
         <div id="abgemeldet-text">
-          <p>Was du eingegeben hast, steht noch auf dieser Seite – es ist aber noch nicht gespeichert. So rettest du es:</p>
+          <p>
+            Was du eingegeben hast, steht noch auf dieser Seite – es ist aber noch nicht
+            gespeichert. So rettest du es:
+          </p>
           <ol className="ablauf-liste">
-            {['Melde dich in einem neuen Tab an.', 'Komm hierher zurück und wähle „Ich bin wieder angemeldet“.', 'Speichere deine Eingaben wie gewohnt.'].map((schritt, i) => (
+            {[
+              'Melde dich in einem neuen Tab an.',
+              'Komm hierher zurück und wähle „Ich bin wieder angemeldet“.',
+              'Speichere deine Eingaben wie gewohnt.',
+            ].map((schritt, i) => (
               <li key={i}>
                 <span className="ablauf-nr">{i + 1}</span>
                 <span>{schritt}</span>
@@ -142,7 +188,12 @@ export function AbgemeldetFenster({ anmeldeSeite, onVerwerfen, onWieder }: { anm
           <a className="knopf" href={anmeldeSeite} target="_blank" rel="noopener" data-start-fokus>
             In neuem Tab anmelden
           </a>
-          <button type="button" className="knopf schlicht" disabled={laeuft} onClick={() => void pruefe()}>
+          <button
+            type="button"
+            className="knopf schlicht"
+            disabled={laeuft}
+            onClick={() => void pruefe()}
+          >
             Ich bin wieder angemeldet
           </button>
           <button type="button" className="knopf schlicht gefahr" onClick={onVerwerfen}>

@@ -33,9 +33,11 @@ interface Zeile {
 }
 
 const SPALTEN = 'figur, name, an, gefragt, stufe_gezeigt, erinnern_aus';
-const ausAus = (z: Zeile | undefined) => (z?.erinnern_aus ?? '').split(',').filter((a) => (ERINNERUNGEN as readonly string[]).includes(a));
+const ausAus = (z: Zeile | undefined) =>
+  (z?.erinnern_aus ?? '').split(',').filter((a) => (ERINNERUNGEN as readonly string[]).includes(a));
 
-const tageZwischen = (von: string, bis: string) => Math.round((Date.parse(bis) - Date.parse(von)) / 86_400_000);
+const tageZwischen = (von: string, bis: string) =>
+  Math.round((Date.parse(bis) - Date.parse(von)) / 86_400_000);
 
 /**
  * Stufe (0 bis 9) an einem Tag: Die Teile 1 bis 8 kommen in gleichen Abständen über die Ausbildungszeit,
@@ -44,11 +46,18 @@ const tageZwischen = (von: string, bis: string) => Math.round((Date.parse(bis) -
 export function stufeAm(beginn: string | null, ende: string | null, tag: string): number {
   if (!beginn || !ende || ende <= beginn || tag < beginn) return 0;
   if (tag >= ende) return STUFEN;
-  return Math.min(STUFEN - 1, Math.floor((STUFEN * tageZwischen(beginn, tag)) / tageZwischen(beginn, ende)));
+  return Math.min(
+    STUFEN - 1,
+    Math.floor((STUFEN * tageZwischen(beginn, tag)) / tageZwischen(beginn, ende)),
+  );
 }
 
 /** Der Tag, an dem das nächste Teil kommt – null, wenn alle da sind oder die Ausbildungszeit fehlt. */
-export function naechstesTeilAm(beginn: string | null, ende: string | null, tag: string): string | null {
+export function naechstesTeilAm(
+  beginn: string | null,
+  ende: string | null,
+  tag: string,
+): string | null {
   const stufe = stufeAm(beginn, ende, tag);
   if (!beginn || !ende || ende <= beginn || stufe >= STUFEN) return null;
   if (stufe === STUFEN - 1) return ende;
@@ -59,12 +68,18 @@ export function naechstesTeilAm(beginn: string | null, ende: string | null, tag:
 }
 
 export function begleiterErlaubt(db: DB): boolean {
-  return (db.prepare("SELECT wert FROM einstellungen WHERE schluessel = 'begleiter_an'").get() as { wert: string } | undefined)?.wert !== '0';
+  return (
+    (
+      db.prepare("SELECT wert FROM einstellungen WHERE schluessel = 'begleiter_an'").get() as
+        { wert: string } | undefined
+    )?.wert !== '0'
+  );
 }
 
 function ansicht(c: Ctx) {
   const { db } = c.k;
-  const z = db.prepare(`SELECT ${SPALTEN} FROM begleiter WHERE azubi_id = ?`).get(c.b.id) as Zeile | undefined;
+  const z = db.prepare(`SELECT ${SPALTEN} FROM begleiter WHERE azubi_id = ?`).get(c.b.id) as
+    Zeile | undefined;
   const dauer = dauerVon(db, leseProfil(db, c.b.id));
   const tag = heute(c.k.jetzt());
   const stufe = stufeAm(dauer?.beginn ?? null, dauer?.ende ?? null, tag);
@@ -97,21 +112,29 @@ export const BEGLEITER_ROUTEN: Route[] = [
     h: (c) => {
       const b = koerper(c);
       if (typeof b.an !== 'boolean') throw new Fehler(400, 'Angabe „an“ fehlt');
-      const alt = c.k.db.prepare(`SELECT ${SPALTEN} FROM begleiter WHERE azubi_id = ?`).get(c.b.id) as Zeile | undefined;
+      const alt = c.k.db
+        .prepare(`SELECT ${SPALTEN} FROM begleiter WHERE azubi_id = ?`)
+        .get(c.b.id) as Zeile | undefined;
       let figur = alt?.figur ?? '';
       let name = alt?.name ?? '';
       if (b.figur !== undefined) {
-        if (typeof b.figur !== 'string' || !(FIGUREN as readonly string[]).includes(b.figur)) throw new Fehler(400, 'Diese Figur gibt es nicht');
+        if (typeof b.figur !== 'string' || !(FIGUREN as readonly string[]).includes(b.figur))
+          throw new Fehler(400, 'Diese Figur gibt es nicht');
         figur = b.figur;
       }
       if (b.name !== undefined) name = text(b.name, 20, 'Der Name', false);
       let aus = ausAus(alt);
       if (b.erinnernAus !== undefined) {
-        if (!Array.isArray(b.erinnernAus) || b.erinnernAus.some((x) => !(ERINNERUNGEN as readonly unknown[]).includes(x))) throw new Fehler(400, 'Diese Erinnerung gibt es nicht');
+        if (
+          !Array.isArray(b.erinnernAus) ||
+          b.erinnernAus.some((x) => !(ERINNERUNGEN as readonly unknown[]).includes(x))
+        )
+          throw new Fehler(400, 'Diese Erinnerung gibt es nicht');
         aus = ERINNERUNGEN.filter((x) => (b.erinnernAus as unknown[]).includes(x));
       }
       if (b.an) {
-        if (!begleiterErlaubt(c.k.db)) throw new Fehler(409, 'Der Begleiter ist für dieses Portal ausgeschaltet');
+        if (!begleiterErlaubt(c.k.db))
+          throw new Fehler(409, 'Der Begleiter ist für dieses Portal ausgeschaltet');
         if (!figur) throw new Fehler(400, 'Bitte such dir eine Figur aus');
         if (!name) throw new Fehler(400, 'Bitte gib deinem Begleiter einen Namen');
       }
@@ -120,7 +143,15 @@ export const BEGLEITER_ROUTEN: Route[] = [
           `INSERT INTO begleiter (azubi_id, figur, name, an, gefragt, stufe_gezeigt, erinnern_aus, geaendert) VALUES (?, ?, ?, ?, 1, ?, ?, ?)
            ON CONFLICT(azubi_id) DO UPDATE SET figur = excluded.figur, name = excluded.name, an = excluded.an, gefragt = 1, erinnern_aus = excluded.erinnern_aus, geaendert = excluded.geaendert`,
         )
-        .run(c.b.id, figur, name, b.an ? 1 : 0, alt?.stufe_gezeigt ?? 0, aus.join(','), c.k.jetzt().toISOString());
+        .run(
+          c.b.id,
+          figur,
+          name,
+          b.an ? 1 : 0,
+          alt?.stufe_gezeigt ?? 0,
+          aus.join(','),
+          c.k.jetzt().toISOString(),
+        );
       return { status: 200, body: ansicht(c) };
     },
   },
@@ -132,8 +163,11 @@ export const BEGLEITER_ROUTEN: Route[] = [
     wer: ['azubi'],
     h: (c) => {
       const stufe = Number(koerper(c).stufe);
-      if (!Number.isInteger(stufe) || stufe < 0 || stufe > STUFEN) throw new Fehler(400, 'Ungültige Stufe');
-      const r = c.k.db.prepare('UPDATE begleiter SET stufe_gezeigt = MAX(stufe_gezeigt, ?) WHERE azubi_id = ?').run(Math.min(stufe, ansicht(c).stufe), c.b.id);
+      if (!Number.isInteger(stufe) || stufe < 0 || stufe > STUFEN)
+        throw new Fehler(400, 'Ungültige Stufe');
+      const r = c.k.db
+        .prepare('UPDATE begleiter SET stufe_gezeigt = MAX(stufe_gezeigt, ?) WHERE azubi_id = ?')
+        .run(Math.min(stufe, ansicht(c).stufe), c.b.id);
       if (r.changes === 0) throw new Fehler(404, 'Du hast noch keinen Begleiter');
       return { status: 200, body: ansicht(c) };
     },
@@ -145,14 +179,26 @@ export const BEGLEITER_ROUTEN: Route[] = [
     p: '/api/begleiter/erinnerungen',
     wer: ['azubi'],
     h: (c) => {
-      const z = c.k.db.prepare(`SELECT ${SPALTEN} FROM begleiter WHERE azubi_id = ?`).get(c.b.id) as Zeile | undefined;
+      const z = c.k.db
+        .prepare(`SELECT ${SPALTEN} FROM begleiter WHERE azubi_id = ?`)
+        .get(c.b.id) as Zeile | undefined;
       const an = z?.an === 1 && z.figur !== '' && begleiterErlaubt(c.k.db);
-      return { status: 200, body: { erinnerungen: an ? erinnerungenAm(c.k, c.b.id, heute(c.k.jetzt()), ausAus(z)) : [] } };
+      return {
+        status: 200,
+        body: {
+          erinnerungen: an ? erinnerungenAm(c.k, c.b.id, heute(c.k.jetzt()), ausAus(z)) : [],
+        },
+      };
     },
   },
 
   // Schalter für das ganze Portal – nur der Super-Admin. Er sieht dabei nichts über einzelne Azubis.
-  { m: 'GET', p: '/api/begleiter/einstellung', wer: ['admin'], h: (c) => ({ status: 200, body: { an: begleiterErlaubt(c.k.db) } }) },
+  {
+    m: 'GET',
+    p: '/api/begleiter/einstellung',
+    wer: ['admin'],
+    h: (c) => ({ status: 200, body: { an: begleiterErlaubt(c.k.db) } }),
+  },
   {
     m: 'PUT',
     p: '/api/begleiter/einstellung',
@@ -160,8 +206,19 @@ export const BEGLEITER_ROUTEN: Route[] = [
     h: (c) => {
       const an = koerper(c).an;
       if (typeof an !== 'boolean') throw new Fehler(400, 'Angabe „an“ fehlt');
-      c.k.db.prepare("INSERT INTO einstellungen (schluessel, wert) VALUES ('begleiter_an', ?) ON CONFLICT(schluessel) DO UPDATE SET wert = excluded.wert").run(an ? '1' : '0');
-      protokolliere(c.k.db, c.k.jetzt(), 'konto', an ? 'begleiter_eingeschaltet' : 'begleiter_ausgeschaltet', c.b, null);
+      c.k.db
+        .prepare(
+          "INSERT INTO einstellungen (schluessel, wert) VALUES ('begleiter_an', ?) ON CONFLICT(schluessel) DO UPDATE SET wert = excluded.wert",
+        )
+        .run(an ? '1' : '0');
+      protokolliere(
+        c.k.db,
+        c.k.jetzt(),
+        'konto',
+        an ? 'begleiter_eingeschaltet' : 'begleiter_ausgeschaltet',
+        c.b,
+        null,
+      );
       return { status: 200, body: { an } };
     },
   },

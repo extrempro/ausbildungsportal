@@ -9,7 +9,8 @@ import type { KeyboardEvent } from 'react';
  */
 const ERLAUBT = /^\d{0,4}([.,]\d{0,2})?$/;
 
-const alsText = (n: number, leerBeiNull: boolean) => (leerBeiNull && n === 0 ? '' : String(n).replace('.', ','));
+const alsText = (n: number, leerBeiNull: boolean) =>
+  leerBeiNull && n === 0 ? '' : String(n).replace('.', ',');
 const alsZahl = (t: string) => Number(t.replace(',', '.')) || 0;
 
 export function StundenFeld({

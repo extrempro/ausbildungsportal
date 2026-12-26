@@ -66,18 +66,24 @@ export function useUngespeichert(aktiv: boolean): void {
 export function useEingaben(): { merke: () => void; gespeichert: () => void } {
   const [geaendert, setGeaendert] = useState(false);
   useUngespeichert(geaendert);
-  return useMemo(() => ({ merke: () => setGeaendert(true), gespeichert: () => setGeaendert(false) }), []);
+  return useMemo(
+    () => ({ merke: () => setGeaendert(true), gespeichert: () => setGeaendert(false) }),
+    [],
+  );
 }
 window.addEventListener('beforeunload', (e) => {
   if (offen.size > 0) e.preventDefault();
 });
 
-const VERLASSEN = 'Seite verlassen?\n\nDeine Eingaben auf dieser Seite sind noch nicht gespeichert und gehen dabei verloren.';
-const fragVerlassen = () => rueckfrage(VERLASSEN, { ja: 'Verlassen, ohne zu speichern', gefahr: true });
+const VERLASSEN =
+  'Seite verlassen?\n\nDeine Eingaben auf dieser Seite sind noch nicht gespeichert und gehen dabei verloren.';
+const fragVerlassen = () =>
+  rueckfrage(VERLASSEN, { ja: 'Verlassen, ohne zu speichern', gefahr: true });
 
 function wechsle(ziel: string): void {
   offen.clear();
-  if (ziel !== window.location.pathname + window.location.search) window.history.pushState({ i: ++nummer }, '', ziel);
+  if (ziel !== window.location.pathname + window.location.search)
+    window.history.pushState({ i: ++nummer }, '', ziel);
   pfad = window.location.pathname;
   sage();
   window.scrollTo(0, 0);
@@ -126,9 +132,30 @@ window.addEventListener('popstate', (e: PopStateEvent) => {
 });
 
 /** aktivAb: der Link gilt auch auf Unterseiten als aktiv (z. B. /azubis/12 für „Azubis“). titel/vorlesen: für Links ohne lesbaren Text (Tooltip, Name für den Vorleser). */
-export function Link({ zu, children, className, aktivAb, auch, titel, vorlesen, beimKlick }: { zu: string; children: ReactNode; className?: string; aktivAb?: string; /** zweiter Bereich, in dem der Link ebenfalls als aktiv gilt */ auch?: string; titel?: string; vorlesen?: string; /** zusätzlich beim Anklicken (z. B. einen Hinweis schließen) */ beimKlick?: () => void }) {
+export function Link({
+  zu,
+  children,
+  className,
+  aktivAb,
+  auch,
+  titel,
+  vorlesen,
+  beimKlick,
+}: {
+  zu: string;
+  children: ReactNode;
+  className?: string;
+  aktivAb?: string;
+  /** zweiter Bereich, in dem der Link ebenfalls als aktiv gilt */ auch?: string;
+  titel?: string;
+  vorlesen?: string;
+  /** zusätzlich beim Anklicken (z. B. einen Hinweis schließen) */ beimKlick?: () => void;
+}) {
   const pfad = usePfad();
-  const aktiv = pfad === zu || (!!aktivAb && pfad.startsWith(`${aktivAb}/`)) || (!!auch && (pfad === auch || pfad.startsWith(`${auch}/`)));
+  const aktiv =
+    pfad === zu ||
+    (!!aktivAb && pfad.startsWith(`${aktivAb}/`)) ||
+    (!!auch && (pfad === auch || pfad.startsWith(`${auch}/`)));
   return (
     <a
       href={zu}

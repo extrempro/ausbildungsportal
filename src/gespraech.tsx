@@ -70,7 +70,11 @@ export function Gespraech({
           {nachrichten.map((n) => (
             <li key={n.id} className={n.vonPerson ? 'von-person' : 'vom-team'}>
               <span className="leise klein">
-                <strong>{n.vonPerson && personSieht ? 'Du' : n.name}</strong> {n.vonPerson || n.name === ROLLE_TEXT[n.rolle] ? '' : `(${ROLLE_TEXT[n.rolle] ?? n.rolle}) `}· {zeit(n.zeit)}
+                <strong>{n.vonPerson && personSieht ? 'Du' : n.name}</strong>{' '}
+                {n.vonPerson || n.name === ROLLE_TEXT[n.rolle]
+                  ? ''
+                  : `(${ROLLE_TEXT[n.rolle] ?? n.rolle}) `}
+                · {zeit(n.zeit)}
               </span>
               <p>{n.text}</p>
             </li>
@@ -81,15 +85,29 @@ export function Gespraech({
         <p className="leise klein">{gesperrt}</p>
       ) : (
         <form onSubmit={sende} className="gespraech-form">
-          <label htmlFor={`${id}-text`}>{personSieht ? 'Deine Antwort' : `Nachricht an ${an ?? 'die Person, die das geschickt hat'}`}</label>
-          <textarea id={`${id}-text`} rows={3} value={text} maxLength={MAX_TEXT} onChange={(e) => setText(e.target.value)} />
+          <label htmlFor={`${id}-text`}>
+            {personSieht
+              ? 'Deine Antwort'
+              : `Nachricht an ${an ?? 'die Person, die das geschickt hat'}`}
+          </label>
+          <textarea
+            id={`${id}-text`}
+            rows={3}
+            value={text}
+            maxLength={MAX_TEXT}
+            onChange={(e) => setText(e.target.value)}
+          />
           {fehler && (
             <p className="hinweis fehler" role="alert">
               {fehler}
             </p>
           )}
           <div className="aktionen links">
-            <button type="submit" className="knopf klein" disabled={laeuft || text.trim().length < 2}>
+            <button
+              type="submit"
+              className="knopf klein"
+              disabled={laeuft || text.trim().length < 2}
+            >
               {laeuft ? 'Sendet …' : knopf}
             </button>
           </div>

@@ -1,6 +1,20 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { betreuung, darfAbzeichnen, darfAzubiSehen, darfAzubiVerwalten, darfKontoLoeschen, darfKontoSehen, darfKontoVerwalten, darfPlanBearbeiten, darfBerichtSehen, darfRolleVergeben, fruehereAzubis, sichtbareAzubis, siehtAktivitaet } from '../rechte';
+import {
+  betreuung,
+  darfAbzeichnen,
+  darfAzubiSehen,
+  darfAzubiVerwalten,
+  darfKontoLoeschen,
+  darfKontoSehen,
+  darfKontoVerwalten,
+  darfPlanBearbeiten,
+  darfBerichtSehen,
+  darfRolleVergeben,
+  fruehereAzubis,
+  sichtbareAzubis,
+  siehtAktivitaet,
+} from '../rechte';
 import { ROLLEN } from '../typen';
 import { admin, konto, umgebung, zustaendig, zuweisen } from './hilfe';
 
@@ -14,9 +28,18 @@ test('Rollen vergeben: Super-Admin alle, Ausbilder nur Azubi und Beauftragte, so
     beauftragter: [],
     azubi: [],
   };
-  const wer = { admin: admin(db), ausbilder: konto(db, 'ausbilder'), beauftragter: konto(db, 'beauftragter'), azubi: konto(db, 'azubi') };
+  const wer = {
+    admin: admin(db),
+    ausbilder: konto(db, 'ausbilder'),
+    beauftragter: konto(db, 'beauftragter'),
+    azubi: konto(db, 'azubi'),
+  };
   for (const rolle of ROLLEN) {
-    assert.deepEqual(ROLLEN.filter((r) => darfRolleVergeben(wer[rolle], r)), erwartet[rolle], rolle);
+    assert.deepEqual(
+      ROLLEN.filter((r) => darfRolleVergeben(wer[rolle], r)),
+      erwartet[rolle],
+      rolle,
+    );
   }
 });
 
@@ -28,12 +51,26 @@ test('Konten sehen, verwalten, löschen', async () => {
   const azubi = konto(db, 'azubi');
   const beauftragter = konto(db, 'beauftragter');
 
-  assert.ok(darfKontoVerwalten(db, a, ausbilder) && darfKontoVerwalten(db, a, azubi) && darfKontoLoeschen(db, a, ausbilder) && darfKontoLoeschen(db, a, azubi));
-  assert.ok(darfKontoVerwalten(db, ausbilder, azubi) && darfKontoVerwalten(db, ausbilder, beauftragter));
-  assert.ok(darfKontoLoeschen(db, ausbilder, azubi) && darfKontoLoeschen(db, ausbilder, beauftragter), 'Ausbilder löschen Azubis und Beauftragte');
+  assert.ok(
+    darfKontoVerwalten(db, a, ausbilder) &&
+      darfKontoVerwalten(db, a, azubi) &&
+      darfKontoLoeschen(db, a, ausbilder) &&
+      darfKontoLoeschen(db, a, azubi),
+  );
+  assert.ok(
+    darfKontoVerwalten(db, ausbilder, azubi) && darfKontoVerwalten(db, ausbilder, beauftragter),
+  );
+  assert.ok(
+    darfKontoLoeschen(db, ausbilder, azubi) && darfKontoLoeschen(db, ausbilder, beauftragter),
+    'Ausbilder löschen Azubis und Beauftragte',
+  );
   assert.equal(darfKontoLoeschen(db, ausbilder, zweiter), false, 'aber keine Ausbilder');
   assert.equal(darfKontoLoeschen(db, ausbilder, a), false, 'und keine Super-Admins');
-  assert.equal(darfKontoVerwalten(db, ausbilder, zweiter), false, 'Ausbilder ändern keine Ausbilder');
+  assert.equal(
+    darfKontoVerwalten(db, ausbilder, zweiter),
+    false,
+    'Ausbilder ändern keine Ausbilder',
+  );
   assert.equal(darfKontoVerwalten(db, ausbilder, a), false);
   assert.equal(darfKontoSehen(db, ausbilder, a), false, 'Ausbilder sehen den Super-Admin nicht');
   assert.equal(darfKontoSehen(db, ausbilder, zweiter), true);
@@ -93,16 +130,42 @@ test('Zuweisung mit Zeitraum: sichtbar ab Beginn bis zum Ende; danach nur noch d
   assert.deepEqual(fruehereAzubis(db, b, '2026-12-15'), [], 'läuft noch');
   assert.deepEqual(fruehereAzubis(db, b, '2027-02-01'), [{ id: azubi.id, bis: '2027-01-31' }]);
   // Berichte: während der Zuweisung alle; danach die Wochen, die den Zeitraum berühren (01.12.2026 ist ein Dienstag, 31.01.2027 ein Sonntag)
-  assert.equal(darfBerichtSehen(db, b, azubi.id, '2026-09-07', '2026-12-15'), true, 'läuft: auch frühere Wochen');
-  for (const [montag, darf] of [['2026-11-23', false], ['2026-11-30', true], ['2027-01-25', true], ['2027-02-01', false], ['2027-05-03', false]] as const) assert.equal(darfBerichtSehen(db, b, azubi.id, montag, '2027-06-01'), darf, montag);
-  assert.equal(darfBerichtSehen(db, b, azubi.id, '2026-11-30', '2026-11-29'), false, 'vor Beginn der Zuweisung nichts');
-  assert.equal(darfBerichtSehen(db, konto(db, 'beauftragter'), azubi.id, '2026-11-30', '2027-06-01'), false, 'andere Beauftragte nie');
+  assert.equal(
+    darfBerichtSehen(db, b, azubi.id, '2026-09-07', '2026-12-15'),
+    true,
+    'läuft: auch frühere Wochen',
+  );
+  for (const [montag, darf] of [
+    ['2026-11-23', false],
+    ['2026-11-30', true],
+    ['2027-01-25', true],
+    ['2027-02-01', false],
+    ['2027-05-03', false],
+  ] as const)
+    assert.equal(darfBerichtSehen(db, b, azubi.id, montag, '2027-06-01'), darf, montag);
+  assert.equal(
+    darfBerichtSehen(db, b, azubi.id, '2026-11-30', '2026-11-29'),
+    false,
+    'vor Beginn der Zuweisung nichts',
+  );
+  assert.equal(
+    darfBerichtSehen(db, konto(db, 'beauftragter'), azubi.id, '2026-11-30', '2027-06-01'),
+    false,
+    'andere Beauftragte nie',
+  );
   // Glocke und Benachrichtigungen: nach dem Ende nur noch Berichte aus dem eigenen Zeitraum
   assert.equal(siehtAktivitaet(db, b, azubi.id, 'urlaub_beantragt', null, '2026-12-15'), true);
   assert.equal(siehtAktivitaet(db, b, azubi.id, 'urlaub_beantragt', null, '2027-02-03'), false);
   assert.equal(siehtAktivitaet(db, b, azubi.id, 'plan_neu', '2027-01-25', '2027-02-03'), false);
-  assert.equal(siehtAktivitaet(db, b, azubi.id, 'bericht_eingereicht', '2027-01-25', '2027-02-03'), true, 'letzte Woche, nach dem Ende eingereicht');
-  assert.equal(siehtAktivitaet(db, b, azubi.id, 'bericht_eingereicht', '2027-02-01', '2027-02-10'), false);
+  assert.equal(
+    siehtAktivitaet(db, b, azubi.id, 'bericht_eingereicht', '2027-01-25', '2027-02-03'),
+    true,
+    'letzte Woche, nach dem Ende eingereicht',
+  );
+  assert.equal(
+    siehtAktivitaet(db, b, azubi.id, 'bericht_eingereicht', '2027-02-01', '2027-02-10'),
+    false,
+  );
 });
 
 test('Abzeichnen: Ausbilder immer, Beauftragte nur Wochen im Zeitraum', async () => {
@@ -118,16 +181,36 @@ test('Abzeichnen: Ausbilder immer, Beauftragte nur Wochen im Zeitraum', async ()
 
   assert.equal(darfAbzeichnen(db, ausbilder, azubi.id, '2026-06-01'), true);
   assert.equal(darfAbzeichnen(db, b, azubi.id, '2026-11-23'), false, 'Woche vor Beginn');
-  assert.equal(darfAbzeichnen(db, b, azubi.id, '2026-11-30'), true, 'Woche, in der die Zuweisung beginnt');
+  assert.equal(
+    darfAbzeichnen(db, b, azubi.id, '2026-11-30'),
+    true,
+    'Woche, in der die Zuweisung beginnt',
+  );
   assert.equal(darfAbzeichnen(db, b, azubi.id, '2026-12-14'), true);
-  assert.equal(darfAbzeichnen(db, b, azubi.id, '2027-01-25'), true, 'Woche, in der die Zuweisung endet');
+  assert.equal(
+    darfAbzeichnen(db, b, azubi.id, '2027-01-25'),
+    true,
+    'Woche, in der die Zuweisung endet',
+  );
   assert.equal(darfAbzeichnen(db, b, azubi.id, '2027-02-01'), false, 'Woche nach dem Ende');
   assert.equal(darfAbzeichnen(db, b, anderer.id, '2026-12-14'), false);
   assert.equal(darfAbzeichnen(db, fremd, azubi.id, '2026-12-14'), false);
-  assert.equal(darfAbzeichnen(db, azubi, azubi.id, '2026-12-14'), false, 'Azubis zeichnen nicht selbst ab');
-  assert.equal(darfAbzeichnen(db, a, azubi.id, '2026-12-14'), false, 'Super-Admin zeichnet nicht ab');
+  assert.equal(
+    darfAbzeichnen(db, azubi, azubi.id, '2026-12-14'),
+    false,
+    'Azubis zeichnen nicht selbst ab',
+  );
+  assert.equal(
+    darfAbzeichnen(db, a, azubi.id, '2026-12-14'),
+    false,
+    'Super-Admin zeichnet nicht ab',
+  );
   assert.equal(darfAbzeichnen(db, ausbilder, azubi.id, 'kein-datum'), false);
-  assert.equal(darfAbzeichnen(db, ausbilder, b.id, '2026-12-14'), false, 'Ziel muss ein Azubi sein');
+  assert.equal(
+    darfAbzeichnen(db, ausbilder, b.id, '2026-12-14'),
+    false,
+    'Ziel muss ein Azubi sein',
+  );
 });
 
 test('Zuweisung ohne Zeitraum gilt für die ganze Ausbildung', async () => {
@@ -168,7 +251,11 @@ test('Ausbilder: nur eigene Azubis und Azubis ohne Ausbilder', async () => {
   assert.equal(darfKontoSehen(db, a1, ben), false);
   assert.equal(darfKontoVerwalten(db, a1, ben), false);
   assert.equal(darfKontoLoeschen(db, a1, ben), false);
-  assert.ok(darfKontoSehen(db, a1, anna) && darfKontoVerwalten(db, a1, anna) && darfKontoLoeschen(db, a1, cem));
+  assert.ok(
+    darfKontoSehen(db, a1, anna) &&
+      darfKontoVerwalten(db, a1, anna) &&
+      darfKontoLoeschen(db, a1, cem),
+  );
 });
 
 test('Gesamtsicht: volle Rechte bei allen Azubis', async () => {
@@ -202,12 +289,24 @@ test('Vertretung: zugewiesener Ausbilder hat die Rechte eines Beauftragten', asy
 
   assert.equal(darfAzubiSehen(db, vertretung, anna.id, '2026-11-15'), false, 'vor Beginn');
   assert.equal(darfAzubiSehen(db, vertretung, anna.id, '2026-11-16'), true);
-  assert.equal(darfAzubiSehen(db, vertretung, anna.id, '2027-03-01'), false, 'wie bei Beauftragten: nach dem Ende nicht mehr');
+  assert.equal(
+    darfAzubiSehen(db, vertretung, anna.id, '2027-03-01'),
+    false,
+    'wie bei Beauftragten: nach dem Ende nicht mehr',
+  );
   assert.equal(darfAbzeichnen(db, vertretung, anna.id, '2026-11-16'), true);
   assert.equal(darfAbzeichnen(db, vertretung, anna.id, '2026-11-30'), false, 'Woche nach dem Ende');
   assert.equal(darfPlanBearbeiten(db, vertretung, anna.id, 'aufgabe', '2026-11-20'), true);
-  assert.equal(darfPlanBearbeiten(db, vertretung, anna.id, 'einsatz', '2026-11-20'), false, 'Einsätze plant der zuständige Ausbilder');
-  assert.equal(darfPlanBearbeiten(db, vertretung, anna.id, 'aufgabe', '2026-12-01'), false, 'nach dem Ende nichts mehr');
+  assert.equal(
+    darfPlanBearbeiten(db, vertretung, anna.id, 'einsatz', '2026-11-20'),
+    false,
+    'Einsätze plant der zuständige Ausbilder',
+  );
+  assert.equal(
+    darfPlanBearbeiten(db, vertretung, anna.id, 'aufgabe', '2026-12-01'),
+    false,
+    'nach dem Ende nichts mehr',
+  );
   assert.equal(darfAzubiVerwalten(db, vertretung, anna.id), false);
   assert.equal(darfKontoVerwalten(db, vertretung, anna), false);
   assert.equal(betreuung(db, vertretung, anna.id), 'vertretung');
@@ -225,5 +324,9 @@ test('Gesperrter oder umgestufter Ausbilder: seine Azubis gelten als ohne Ausbil
   assert.equal(darfAzubiVerwalten(db, a2, anna.id), true);
   assert.deepEqual(sichtbareAzubis(db, a2, HEUTE), [anna.id]);
   db.prepare("UPDATE benutzer SET status = 'aktiv' WHERE id = ?").run(a1.id);
-  assert.equal(darfAzubiSehen(db, a2, anna.id, HEUTE), false, 'nach dem Entsperren wieder nur beim Zuständigen');
+  assert.equal(
+    darfAzubiSehen(db, a2, anna.id, HEUTE),
+    false,
+    'nach dem Entsperren wieder nur beim Zuständigen',
+  );
 });

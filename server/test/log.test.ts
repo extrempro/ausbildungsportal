@@ -10,7 +10,8 @@ test('Server-Log: Eingaben mit Zeilenumbruch oder Steuerzeichen erzeugen keine e
   assert.equal(zeilen.length, 1);
   const teile = zeilen[0].split('\n');
   assert.equal(teile[0], 'Entra meldet: x');
-  for (const t of teile.slice(1)) assert.ok(t.startsWith('    '), `eingerückt: ${JSON.stringify(t)}`);
+  for (const t of teile.slice(1))
+    assert.ok(t.startsWith('    '), `eingerückt: ${JSON.stringify(t)}`);
   assert.ok(!zeilen[0].includes('\r') && !zeilen[0].includes('\u001b') && !zeilen[0].includes(' '));
   // Stacktraces bleiben lesbar
   log('Fehler bei GET /api/x: Error: kaputt\n    at f (a.ts:1:1)');

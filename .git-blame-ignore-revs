@@ -1,0 +1,3 @@
+# Reine Neuformatierung mit Prettier – „git blame“ überspringt sie (GitHub liest diese Datei von selbst).
+# Lokal einmalig: git config blame.ignoreRevsFile .git-blame-ignore-revs
+52728932dbb767eec00cd2978def92380626f3b0

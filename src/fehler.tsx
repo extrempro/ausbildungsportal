@@ -20,30 +20,41 @@ interface Bereich {
   felder: { id: string; titel: string; themen: { id: string; titel: string }[] }[];
 }
 
-const ARTEN: Record<Art, { wahl: string; wozu: string; frage: string; beispiel: string; hilfe: string; danke: string }> = {
+const ARTEN: Record<
+  Art,
+  { wahl: string; wozu: string; frage: string; beispiel: string; hilfe: string; danke: string }
+> = {
   fehler: {
     wahl: 'Fehler melden',
     wozu: 'Etwas funktioniert nicht oder sieht falsch aus.',
     frage: 'Was ist passiert?',
-    beispiel: 'Zum Beispiel: Ich wollte meinen Bericht einreichen. Nach dem Klick auf „Einreichen“ passiert nichts.',
-    hilfe: 'Hilfreich ist: Was wolltest du tun? Was ist stattdessen passiert? Bitte schreibe keine Inhalte aus Berichten und keine Passwörter hinein.',
-    danke: 'Der Betreiber des Portals sieht sie und kümmert sich darum. Hat er eine Rückfrage, findest du sie unter „Meine Meldungen“ – die Glocke sagt dir Bescheid. Wenn es eilt, sprich bitte zusätzlich deinen Ausbilder an.',
+    beispiel:
+      'Zum Beispiel: Ich wollte meinen Bericht einreichen. Nach dem Klick auf „Einreichen“ passiert nichts.',
+    hilfe:
+      'Hilfreich ist: Was wolltest du tun? Was ist stattdessen passiert? Bitte schreibe keine Inhalte aus Berichten und keine Passwörter hinein.',
+    danke:
+      'Der Betreiber des Portals sieht sie und kümmert sich darum. Hat er eine Rückfrage, findest du sie unter „Meine Meldungen“ – die Glocke sagt dir Bescheid. Wenn es eilt, sprich bitte zusätzlich deinen Ausbilder an.',
   },
   idee: {
     wahl: 'Idee fürs Portal',
     wozu: 'Dir fehlt etwas, oder etwas ginge einfacher.',
     frage: 'Was wünschst du dir?',
-    beispiel: 'Zum Beispiel: Ich würde gern sehen, wie viele Berichte mir bis zum Ende der Ausbildung noch fehlen.',
+    beispiel:
+      'Zum Beispiel: Ich würde gern sehen, wie viele Berichte mir bis zum Ende der Ausbildung noch fehlen.',
     hilfe: 'Hilfreich ist: Was möchtest du tun können, und wobei würde es dir helfen?',
-    danke: 'Der Betreiber des Portals und die Ausbilder lesen sie. Rückfragen findest du unter „Meine Meldungen“ – die Glocke sagt dir Bescheid. Nicht jede Idee lässt sich umsetzen.',
+    danke:
+      'Der Betreiber des Portals und die Ausbilder lesen sie. Rückfragen findest du unter „Meine Meldungen“ – die Glocke sagt dir Bescheid. Nicht jede Idee lässt sich umsetzen.',
   },
   inhalt: {
     wahl: 'Lerninhalt besser erklären',
     wozu: 'Etwas im Lernmodul ist unklar, zu knapp oder fehlt.',
     frage: 'Was ist unklar oder fehlt?',
-    beispiel: 'Zum Beispiel: Beim Subnetting verstehe ich nicht, wie man von /26 auf 62 Hosts kommt. Ein Rechenbeispiel Schritt für Schritt würde helfen.',
-    hilfe: 'Je genauer, desto besser: Welche Stelle? Was hast du erwartet? Schreib nichts hinein, woran man dich erkennt, wenn du das nicht möchtest.',
-    danke: 'Die Ausbilder lesen deinen Wunsch – ohne deinen Namen – und bessern die Lerninhalte nach, wenn es geht. Das kann etwas dauern. Wenn du es gleich wissen musst, frag deinen Ausbilder direkt.',
+    beispiel:
+      'Zum Beispiel: Beim Subnetting verstehe ich nicht, wie man von /26 auf 62 Hosts kommt. Ein Rechenbeispiel Schritt für Schritt würde helfen.',
+    hilfe:
+      'Je genauer, desto besser: Welche Stelle? Was hast du erwartet? Schreib nichts hinein, woran man dich erkennt, wenn du das nicht möchtest.',
+    danke:
+      'Die Ausbilder lesen deinen Wunsch – ohne deinen Namen – und bessern die Lerninhalte nach, wenn es geht. Das kann etwas dauern. Wenn du es gleich wissen musst, frag deinen Ausbilder direkt.',
   },
 };
 
@@ -62,7 +73,11 @@ const MAX_BILD = 150 * 1024;
  * Verkleinert ein Bild im Browser zu einem JPEG, das unter die Grenze passt:
  * erst die Breite begrenzen, dann schrittweise die Qualität und zuletzt die Größe senken.
  */
-async function verkleinere(quelle: ImageBitmap | HTMLVideoElement, breite: number, hoehe: number): Promise<string> {
+async function verkleinere(
+  quelle: ImageBitmap | HTMLVideoElement,
+  breite: number,
+  hoehe: number,
+): Promise<string> {
   let faktor = Math.min(1, 1600 / breite, 1600 / hoehe);
   for (let versuch = 0; versuch < 8; versuch++) {
     const flaeche = document.createElement('canvas');
@@ -83,7 +98,8 @@ async function verkleinere(quelle: ImageBitmap | HTMLVideoElement, breite: numbe
 }
 
 async function ausDatei(datei: Blob): Promise<string> {
-  if (!datei.type.startsWith('image/')) throw new Error('Bitte ein Bild wählen (zum Beispiel ein Bildschirmfoto).');
+  if (!datei.type.startsWith('image/'))
+    throw new Error('Bitte ein Bild wählen (zum Beispiel ein Bildschirmfoto).');
   let bild: ImageBitmap;
   try {
     bild = await createImageBitmap(datei);
@@ -98,11 +114,17 @@ async function ausDatei(datei: Blob): Promise<string> {
 }
 
 /** Geht nur am PC: Der Browser fragt, welches Fenster er aufnehmen darf. Handys und Tablets bieten das nicht an. */
-const kannAufnehmen = () => typeof navigator.mediaDevices?.getDisplayMedia === 'function' && !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const kannAufnehmen = () =>
+  typeof navigator.mediaDevices?.getDisplayMedia === 'function' &&
+  !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
 async function nimmAuf(): Promise<string> {
   // preferCurrentTab: Chrome und Edge schlagen dann gleich dieses Fenster vor
-  const strom = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false, preferCurrentTab: true } as DisplayMediaStreamOptions);
+  const strom = await navigator.mediaDevices.getDisplayMedia({
+    video: true,
+    audio: false,
+    preferCurrentTab: true,
+  } as DisplayMediaStreamOptions);
   try {
     const film = document.createElement('video');
     film.muted = true;
@@ -124,10 +146,20 @@ export function merkeBrowserFehler(): void {
     if (letzteFehler.length > 5) letzteFehler.shift();
   };
   window.addEventListener('error', (e) => merke(e.message || 'Fehler ohne Text'));
-  window.addEventListener('unhandledrejection', (e) => merke(String((e.reason as Error | undefined)?.message ?? e.reason)));
+  window.addEventListener('unhandledrejection', (e) =>
+    merke(String((e.reason as Error | undefined)?.message ?? e.reason)),
+  );
 }
 
-export function RueckmeldungFenster({ version, rolle, onZu }: { version: string; rolle: Rolle; onZu: () => void }) {
+export function RueckmeldungFenster({
+  version,
+  rolle,
+  onZu,
+}: {
+  version: string;
+  rolle: Rolle;
+  onZu: () => void;
+}) {
   const [text, setText] = useState('');
   const [art, setArt] = useState<Art | null>(null);
   // Azubis: die Themen ihrer Lerninhalte – null, solange sie laden; leer, wenn es für sie keine gibt
@@ -146,7 +178,11 @@ export function RueckmeldungFenster({ version, rolle, onZu }: { version: string;
   useUngespeichert(hatEingabe.current);
   const schliesse = useCallback(() => {
     if (!hatEingabe.current) onZu();
-    else void rueckfrage('Rückmeldung verwerfen?\n\nDein Text ist noch nicht gesendet.', { ja: 'Verwerfen', gefahr: true }).then((ja) => ja && onZu());
+    else
+      void rueckfrage('Rückmeldung verwerfen?\n\nDein Text ist noch nicht gesendet.', {
+        ja: 'Verwerfen',
+        gefahr: true,
+      }).then((ja) => ja && onZu());
   }, [onZu]);
   const seite = window.location.pathname;
   const fenster = `${window.innerWidth} × ${window.innerHeight}`;
@@ -165,7 +201,11 @@ export function RueckmeldungFenster({ version, rolle, onZu }: { version: string;
       () => setBereiche([]),
     );
   }, [rolle, seite]);
-  const arten: Art[] = ['fehler', 'idee', ...(bereiche && bereiche.length > 0 ? (['inhalt'] as const) : [])];
+  const arten: Art[] = [
+    'fehler',
+    'idee',
+    ...(bereiche && bereiche.length > 0 ? (['inhalt'] as const) : []),
+  ];
   const a = art ? ARTEN[art] : null;
 
   // Fokus ins Fenster, Tab bleibt drin, Escape schließt (mit Nachfrage), danach zurück zum Knopf
@@ -176,7 +216,15 @@ export function RueckmeldungFenster({ version, rolle, onZu }: { version: string;
     setLaeuft(true);
     setFehler('');
     try {
-      await api('POST', '/api/fehlermeldungen', art === 'inhalt' ? { art, text, thema } : art === 'idee' ? { art, text, seite } : { art, text, seite, fenster, technik, bild });
+      await api(
+        'POST',
+        '/api/fehlermeldungen',
+        art === 'inhalt'
+          ? { art, text, thema }
+          : art === 'idee'
+            ? { art, text, seite }
+            : { art, text, seite, fenster, technik, bild },
+      );
       setFertig(true);
     } catch (err) {
       setFehler(err instanceof Error ? err.message : 'Die Meldung konnte nicht gesendet werden');
@@ -192,8 +240,12 @@ export function RueckmeldungFenster({ version, rolle, onZu }: { version: string;
     } catch (err) {
       // Abbrechen im Auswahlfenster des Browsers ist kein Fehler
       if (err instanceof DOMException) {
-        if (err.name !== 'NotAllowedError' && err.name !== 'AbortError') setFehler('Die Aufnahme hat in diesem Browser nicht geklappt. Mach das Bildschirmfoto bitte selbst und füge es mit „Bild auswählen“ oder Strg + V ein.');
-      } else setFehler(err instanceof Error ? err.message : 'Das Bild konnte nicht übernommen werden');
+        if (err.name !== 'NotAllowedError' && err.name !== 'AbortError')
+          setFehler(
+            'Die Aufnahme hat in diesem Browser nicht geklappt. Mach das Bildschirmfoto bitte selbst und füge es mit „Bild auswählen“ oder Strg + V ein.',
+          );
+      } else
+        setFehler(err instanceof Error ? err.message : 'Das Bild konnte nicht übernommen werden');
     }
   };
   const aufnehmen = async () => {
@@ -203,7 +255,9 @@ export function RueckmeldungFenster({ version, rolle, onZu }: { version: string;
   };
   // Bild aus der Zwischenablage (z. B. nach Windows-Taste + Umschalt + S); Text wird ganz normal eingefügt
   const einfuegen = (e: ClipboardEvent) => {
-    const eintrag = [...e.clipboardData.items].find((i) => i.kind === 'file' && i.type.startsWith('image/'));
+    const eintrag = [...e.clipboardData.items].find(
+      (i) => i.kind === 'file' && i.type.startsWith('image/'),
+    );
     const f = eintrag?.getAsFile();
     if (!f) return;
     e.preventDefault();
@@ -211,8 +265,18 @@ export function RueckmeldungFenster({ version, rolle, onZu }: { version: string;
   };
 
   return (
-    <div className={`dialog-hintergrund${nimmtAuf ? ' unsichtbar' : ''}`} onMouseDown={(e) => e.target === e.currentTarget && schliesse()}>
-      <section ref={flaeche} className="karte dialog melden" role="dialog" aria-modal="true" aria-labelledby="melden-titel" onPaste={fertig || art !== 'fehler' ? undefined : einfuegen}>
+    <div
+      className={`dialog-hintergrund${nimmtAuf ? ' unsichtbar' : ''}`}
+      onMouseDown={(e) => e.target === e.currentTarget && schliesse()}
+    >
+      <section
+        ref={flaeche}
+        className="karte dialog melden"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="melden-titel"
+        onPaste={fertig || art !== 'fehler' ? undefined : einfuegen}
+      >
         <h2 id="melden-titel">Rückmeldung geben</h2>
         {fertig ? (
           <>
@@ -234,13 +298,19 @@ export function RueckmeldungFenster({ version, rolle, onZu }: { version: string;
         ) : (
           <form onSubmit={sende}>
             <p className="leise">
-              Sag uns, was nicht klappt, was dir fehlt oder was du besser erklärt haben möchtest. <HandbuchLink kapitel="fehler">Rückmeldung geben</HandbuchLink>
+              Sag uns, was nicht klappt, was dir fehlt oder was du besser erklärt haben möchtest.{' '}
+              <HandbuchLink kapitel="fehler">Rückmeldung geben</HandbuchLink>
             </p>
             <fieldset className="melden-art">
               <legend>Worum geht es?</legend>
               {arten.map((x) => (
                 <label key={x} className={art === x ? 'gewaehlt' : ''}>
-                  <input type="radio" name="melden-art" checked={art === x} onChange={() => setArt(x)} />
+                  <input
+                    type="radio"
+                    name="melden-art"
+                    checked={art === x}
+                    onChange={() => setArt(x)}
+                  />
                   <strong>{ARTEN[x].wahl}</strong>
                   <span className="leise klein">{ARTEN[x].wozu}</span>
                 </label>
@@ -251,11 +321,18 @@ export function RueckmeldungFenster({ version, rolle, onZu }: { version: string;
                 {art === 'inhalt' && bereiche && (
                   <>
                     <label htmlFor="melden-thema">Um welches Thema geht es?</label>
-                    <select id="melden-thema" value={thema} onChange={(e) => setThema(e.target.value)}>
+                    <select
+                      id="melden-thema"
+                      value={thema}
+                      onChange={(e) => setThema(e.target.value)}
+                    >
                       <option value="">Kein bestimmtes Thema</option>
                       {bereiche.map((b) =>
                         b.felder.map((f) => (
-                          <optgroup key={`${b.bereich}|${f.id}`} label={bereiche.length > 1 ? `${b.titel}: ${f.titel}` : f.titel}>
+                          <optgroup
+                            key={`${b.bereich}|${f.id}`}
+                            label={bereiche.length > 1 ? `${b.titel}: ${f.titel}` : f.titel}
+                          >
                             <option value={`${b.bereich}|${f.id}|`}>{f.titel} – insgesamt</option>
                             {f.themen.map((t) => (
                               <option key={t.id} value={`${b.bereich}|${f.id}|${t.id}`}>
@@ -269,51 +346,82 @@ export function RueckmeldungFenster({ version, rolle, onZu }: { version: string;
                   </>
                 )}
                 <label htmlFor="melden-text">{a.frage}</label>
-                <textarea id="melden-text" rows={6} value={text} maxLength={MAX_TEXT} required minLength={10} autoFocus aria-describedby="melden-hilfe" placeholder={a.beispiel} onChange={(e) => setText(e.target.value)} />
+                <textarea
+                  id="melden-text"
+                  rows={6}
+                  value={text}
+                  maxLength={MAX_TEXT}
+                  required
+                  minLength={10}
+                  autoFocus
+                  aria-describedby="melden-hilfe"
+                  placeholder={a.beispiel}
+                  onChange={(e) => setText(e.target.value)}
+                />
                 <p id="melden-hilfe" className="leise klein">
                   {a.hilfe} {text.length} von {MAX_TEXT} Zeichen.
                 </p>
               </>
             )}
             {art === 'fehler' && (
-            <fieldset className="melden-bild">
-              <legend>Bildschirmfoto (freiwillig)</legend>
-              {bild ? (
-                <>
-                  <img src={bild} alt="Vorschau des Bildschirmfotos, das mitgeschickt wird" />
-                  <p className="hinweis klein">
-                    <strong>Bitte ansehen, bevor du sendest:</strong> Der Betreiber des Portals sieht alles, was auf dem Bild steht – auch Texte aus Berichten oder Namen. Wenn etwas darauf nicht für ihn gedacht ist, entferne das Bild.
-                  </p>
-                  <button type="button" className="knopf schlicht klein gefahr" onClick={() => setBild(null)}>
-                    Bild entfernen
-                  </button>
-                </>
-              ) : (
-                <>
-                  <p className="leise klein">Ein Bild zeigt oft schneller als Worte, was nicht stimmt. Du siehst es vor dem Senden und kannst es wieder entfernen.</p>
-                  <DateiAblage
-                    accept="image/*"
-                    typen="Bilder (PNG, JPEG, WebP …)"
-                    titel="Bild hierher ziehen oder mit Strg + V einfügen"
-                    knopf="Bild auswählen"
-                    kompakt
-                    zusatz={
-                      kannAufnehmen() && (
-                        <button type="button" className="knopf schlicht klein" onClick={() => void aufnehmen()}>
-                          Bildschirmfoto aufnehmen
-                        </button>
-                      )
-                    }
-                    onDateien={([f]) => void nimmBild(() => ausDatei(f))}
-                  />
-                  {kannAufnehmen() && <p className="leise klein">Beim Aufnehmen fragt der Browser, welches Fenster er zeigen darf – wähle dieses.</p>}
-                </>
-              )}
-            </fieldset>
+              <fieldset className="melden-bild">
+                <legend>Bildschirmfoto (freiwillig)</legend>
+                {bild ? (
+                  <>
+                    <img src={bild} alt="Vorschau des Bildschirmfotos, das mitgeschickt wird" />
+                    <p className="hinweis klein">
+                      <strong>Bitte ansehen, bevor du sendest:</strong> Der Betreiber des Portals
+                      sieht alles, was auf dem Bild steht – auch Texte aus Berichten oder Namen.
+                      Wenn etwas darauf nicht für ihn gedacht ist, entferne das Bild.
+                    </p>
+                    <button
+                      type="button"
+                      className="knopf schlicht klein gefahr"
+                      onClick={() => setBild(null)}
+                    >
+                      Bild entfernen
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <p className="leise klein">
+                      Ein Bild zeigt oft schneller als Worte, was nicht stimmt. Du siehst es vor dem
+                      Senden und kannst es wieder entfernen.
+                    </p>
+                    <DateiAblage
+                      accept="image/*"
+                      typen="Bilder (PNG, JPEG, WebP …)"
+                      titel="Bild hierher ziehen oder mit Strg + V einfügen"
+                      knopf="Bild auswählen"
+                      kompakt
+                      zusatz={
+                        kannAufnehmen() && (
+                          <button
+                            type="button"
+                            className="knopf schlicht klein"
+                            onClick={() => void aufnehmen()}
+                          >
+                            Bildschirmfoto aufnehmen
+                          </button>
+                        )
+                      }
+                      onDateien={([f]) => void nimmBild(() => ausDatei(f))}
+                    />
+                    {kannAufnehmen() && (
+                      <p className="leise klein">
+                        Beim Aufnehmen fragt der Browser, welches Fenster er zeigen darf – wähle
+                        dieses.
+                      </p>
+                    )}
+                  </>
+                )}
+              </fieldset>
             )}
             {art === 'inhalt' && (
               <p className="hinweis klein">
-                <strong>Ohne deinen Namen.</strong> Die Ausbilder sehen deinen Text, das Thema und den Tag – nicht, von wem der Wunsch kommt. Gibt es in deinem Beruf nur wenige Azubis, lässt es sich trotzdem manchmal erraten.
+                <strong>Ohne deinen Namen.</strong> Die Ausbilder sehen deinen Text, das Thema und
+                den Tag – nicht, von wem der Wunsch kommt. Gibt es in deinem Beruf nur wenige
+                Azubis, lässt es sich trotzdem manchmal erraten.
               </p>
             )}
             {art && art !== 'inhalt' && (
@@ -321,7 +429,9 @@ export function RueckmeldungFenster({ version, rolle, onZu }: { version: string;
                 <summary>Das wird automatisch mitgeschickt</summary>
                 <dl>
                   <dt>Dein Name und deine Rolle</dt>
-                  <dd>damit man nachfragen kann – Rückfragen stehen dann unter „Meine Meldungen“</dd>
+                  <dd>
+                    damit man nachfragen kann – Rückfragen stehen dann unter „Meine Meldungen“
+                  </dd>
                   <dt>Seite</dt>
                   <dd>{seite}</dd>
                   {art === 'fehler' && (
@@ -339,7 +449,11 @@ export function RueckmeldungFenster({ version, rolle, onZu }: { version: string;
                     </>
                   )}
                   <dt>Wer liest das?</dt>
-                  <dd>{art === 'fehler' ? 'der Betreiber des Portals (Super-Admin)' : 'der Betreiber des Portals (Super-Admin) und die Ausbilder'}</dd>
+                  <dd>
+                    {art === 'fehler'
+                      ? 'der Betreiber des Portals (Super-Admin)'
+                      : 'der Betreiber des Portals (Super-Admin) und die Ausbilder'}
+                  </dd>
                 </dl>
               </details>
             )}
@@ -349,7 +463,11 @@ export function RueckmeldungFenster({ version, rolle, onZu }: { version: string;
               </p>
             )}
             <div className="aktionen links">
-              <button type="submit" className="knopf" disabled={laeuft || !art || text.trim().length < 10}>
+              <button
+                type="submit"
+                className="knopf"
+                disabled={laeuft || !art || text.trim().length < 10}
+              >
                 {laeuft ? 'Sendet …' : 'Rückmeldung senden'}
               </button>
               <button type="button" className="knopf schlicht" onClick={schliesse}>

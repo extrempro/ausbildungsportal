@@ -13,14 +13,24 @@ import { gestalteMail } from './mail-gestalt';
  * von Prometheus.
  */
 
-export type AlarmArt = 'admin_anmeldung' | 'notfallzugang' | 'rechte' | 'fehlversuche' | 'sperre' | 'abgelehnt' | 'sicherung' | 'pflege' | 'microsoft';
+export type AlarmArt =
+  | 'admin_anmeldung'
+  | 'notfallzugang'
+  | 'rechte'
+  | 'fehlversuche'
+  | 'sperre'
+  | 'abgelehnt'
+  | 'sicherung'
+  | 'pflege'
+  | 'microsoft';
 
 /** selten und immer wichtig: ohne Ruhezeit, jedes Ereignis einzeln */
 const OHNE_RUHE: AlarmArt[] = ['admin_anmeldung', 'notfallzugang', 'rechte'];
 
 export const ALARM_TEXT: Record<AlarmArt, string> = {
   admin_anmeldung: 'Super-Admin angemeldet',
-  notfallzugang: 'Notfallzugang benutzt: Passwort des Super-Admins über die Kommandozeile zurückgesetzt',
+  notfallzugang:
+    'Notfallzugang benutzt: Passwort des Super-Admins über die Kommandozeile zurückgesetzt',
   rechte: 'Rechte erweitert (Rolle Ausbilder oder Gesamtsicht vergeben)',
   fehlversuche: 'Viele fehlgeschlagene Anmeldungen',
   sperre: 'Super-Admin nach Fehlversuchen vorübergehend gesperrt',
@@ -59,24 +69,47 @@ const zustaende = new WeakMap<Kontext, Zustand>();
 export function zustand(k: Kontext): Zustand {
   let z = zustaende.get(k);
   if (!z) {
-    z = { ruhe: new Map(), fehlversuche: [], abgelehnt: new Map(), microsoftGestoertSeit: null, microsoftGemeldet: false, protokollBis: null, ereignisse: new Map(), anfragen: new Map(), letzteSicherung: null, pflegeMs: null };
+    z = {
+      ruhe: new Map(),
+      fehlversuche: [],
+      abgelehnt: new Map(),
+      microsoftGestoertSeit: null,
+      microsoftGemeldet: false,
+      protokollBis: null,
+      ereignisse: new Map(),
+      anfragen: new Map(),
+      letzteSicherung: null,
+      pflegeMs: null,
+    };
     zustaende.set(k, z);
   }
   return z;
 }
 
-const zaehle = (m: Map<string, number>, schluessel: string, n = 1) => m.set(schluessel, (m.get(schluessel) ?? 0) + n);
+const zaehle = (m: Map<string, number>, schluessel: string, n = 1) =>
+  m.set(schluessel, (m.get(schluessel) ?? 0) + n);
 
 /** Zeit für Menschen, ohne Sekunden, in der Zeitzone des Servers (TZ) */
 function zeitText(t: Date): string {
-  return t.toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return t.toLocaleString('de-DE', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 
 /**
  * Löst einen Alarm aus. `anzahl` steht im Text („31 in 5 Minuten“). Gibt zurück, ob er hinausging (sonst: Ruhezeit).
  * Das Versenden läuft im Hintergrund und wirft nie.
  */
-export function alarm(k: Kontext, art: AlarmArt, zusatz = '', ruheSchluessel: string = art): boolean {
+export function alarm(
+  k: Kontext,
+  art: AlarmArt,
+  zusatz = '',
+  ruheSchluessel: string = art,
+): boolean {
   const z = zustand(k);
   const jetzt = k.jetzt();
   zaehle(z.ereignisse, art);
@@ -107,7 +140,13 @@ export function sendeSammelmeldungen(k: Kontext): void {
   for (const [schluessel, r] of z.ruhe) {
     if (r.bis > jetzt.getTime()) continue;
     z.ruhe.delete(schluessel);
-    if (r.unterdrueckt > 0) sendeZeile(k, r.art, `${ALARM_TEXT[r.art]} – noch ${r.unterdrueckt} weitere Male in den letzten 15 Minuten`, jetzt);
+    if (r.unterdrueckt > 0)
+      sendeZeile(
+        k,
+        r.art,
+        `${ALARM_TEXT[r.art]} – noch ${r.unterdrueckt} weitere Male in den letzten 15 Minuten`,
+        jetzt,
+      );
   }
 }
 
@@ -130,8 +169,15 @@ async function verschicke(k: Kontext, art: AlarmArt, zeile: string, jetzt: Date)
         betreff: `Alarm Ausbildungsportal: ${ALARM_TEXT[art]}`,
         text,
         ...gestalteMail(k, {
-          teile: [{ art: 'absatz', text: zeile }, { art: 'absatz', text: `Zeit: ${zeit}` }, { art: 'absatz', text: 'Einzelheiten stehen im Protokoll des Super-Admins.' }],
-          knopf: { text: 'Protokoll öffnen', url: `${k.cfg.appUrl.replace(/\/$/, '')}/verwaltung/protokoll` },
+          teile: [
+            { art: 'absatz', text: zeile },
+            { art: 'absatz', text: `Zeit: ${zeit}` },
+            { art: 'absatz', text: 'Einzelheiten stehen im Protokoll des Super-Admins.' },
+          ],
+          knopf: {
+            text: 'Protokoll öffnen',
+            url: `${k.cfg.appUrl.replace(/\/$/, '')}/verwaltung/protokoll`,
+          },
           fuss: 'Diese Mail geht an die Adressen in ALARM_MAIL.',
         }),
       });
@@ -151,11 +197,23 @@ function karte(k: Kontext, zeile: string, zeit: string) {
           type: 'AdaptiveCard',
           version: '1.4',
           body: [
-            { type: 'TextBlock', text: 'Alarm im Ausbildungsportal', weight: 'Bolder', size: 'Medium', color: 'Attention' },
+            {
+              type: 'TextBlock',
+              text: 'Alarm im Ausbildungsportal',
+              weight: 'Bolder',
+              size: 'Medium',
+              color: 'Attention',
+            },
             { type: 'TextBlock', text: zeile, wrap: true },
             { type: 'TextBlock', text: zeit, isSubtle: true, spacing: 'None' },
           ],
-          actions: [{ type: 'Action.OpenUrl', title: 'Protokoll öffnen', url: `${k.cfg.appUrl.replace(/\/$/, '')}/verwaltung/protokoll` }],
+          actions: [
+            {
+              type: 'Action.OpenUrl',
+              title: 'Protokoll öffnen',
+              url: `${k.cfg.appUrl.replace(/\/$/, '')}/verwaltung/protokoll`,
+            },
+          ],
         },
       },
     ],
@@ -167,18 +225,36 @@ export function merkeAbgelehnt(k: Kontext, benutzerId: number): void {
   const z = zustand(k);
   const jetzt = k.jetzt().getTime();
   // nicht unbegrenzt wachsen lassen
-  if (z.abgelehnt.size > 5000) for (const [id, l] of z.abgelehnt) if (!l.length || l[l.length - 1] < jetzt - ABGELEHNT_FENSTER_MS) z.abgelehnt.delete(id);
+  if (z.abgelehnt.size > 5000)
+    for (const [id, l] of z.abgelehnt)
+      if (!l.length || l[l.length - 1] < jetzt - ABGELEHNT_FENSTER_MS) z.abgelehnt.delete(id);
   const liste = (z.abgelehnt.get(benutzerId) ?? []).filter((t) => t > jetzt - ABGELEHNT_FENSTER_MS);
   liste.push(jetzt);
   z.abgelehnt.set(benutzerId, liste.slice(-1000));
   if (liste.length >= k.cfg.alarm.abgelehnt) {
     // Ruhezeit je Konto: ein lautes Konto verdeckt kein anderes
-    const gesendet = alarm(k, 'abgelehnt', `${liste.length} in 5 Minuten`, `abgelehnt:${benutzerId}`);
+    const gesendet = alarm(
+      k,
+      'abgelehnt',
+      `${liste.length} in 5 Minuten`,
+      `abgelehnt:${benutzerId}`,
+    );
     z.abgelehnt.set(benutzerId, []);
     // wer gemeint ist, steht im Protokoll – der Alarm selbst nennt niemanden
     if (gesendet) {
-      const ziel = k.db.prepare('SELECT id, anzeigename FROM benutzer WHERE id = ?').get(benutzerId) as { id: number; anzeigename: string } | undefined;
-      if (ziel) protokolliere(k.db, k.jetzt(), 'konto', 'alarm_abgelehnt', null, ziel, `${liste.length} abgelehnte Zugriffe in 5 Minuten`);
+      const ziel = k.db
+        .prepare('SELECT id, anzeigename FROM benutzer WHERE id = ?')
+        .get(benutzerId) as { id: number; anzeigename: string } | undefined;
+      if (ziel)
+        protokolliere(
+          k.db,
+          k.jetzt(),
+          'konto',
+          'alarm_abgelehnt',
+          null,
+          ziel,
+          `${liste.length} abgelehnte Zugriffe in 5 Minuten`,
+        );
     }
   }
 }
@@ -236,7 +312,15 @@ interface ProtokollZeile {
   benutzer_id: number | null;
 }
 
-const ALARM_AKTIONEN = ['anmeldung', 'anmeldung_fehlgeschlagen', 'anmeldung_gesperrt', 'passwort_zurueckgesetzt', 'rolle_geaendert', 'konto_angelegt', 'konto_geaendert'];
+const ALARM_AKTIONEN = [
+  'anmeldung',
+  'anmeldung_fehlgeschlagen',
+  'anmeldung_gesperrt',
+  'passwort_zurueckgesetzt',
+  'rolle_geaendert',
+  'konto_angelegt',
+  'konto_geaendert',
+];
 const STELLE = 'alarm_protokoll_bis';
 
 /**
@@ -248,14 +332,23 @@ const STELLE = 'alarm_protokoll_bis';
 export function pruefeProtokoll(k: Kontext): void {
   const z = zustand(k);
   if (z.protokollBis === null) {
-    const gespeichert = (k.db.prepare('SELECT wert FROM einstellungen WHERE schluessel = ?').get(STELLE) as { wert: string } | undefined)?.wert;
-    z.protokollBis = gespeichert !== undefined ? Number(gespeichert) || 0 : (k.db.prepare('SELECT COALESCE(MAX(id), 0) AS id FROM protokoll').get() as { id: number }).id;
+    const gespeichert = (
+      k.db.prepare('SELECT wert FROM einstellungen WHERE schluessel = ?').get(STELLE) as
+        { wert: string } | undefined
+    )?.wert;
+    z.protokollBis =
+      gespeichert !== undefined
+        ? Number(gespeichert) || 0
+        : (k.db.prepare('SELECT COALESCE(MAX(id), 0) AS id FROM protokoll').get() as { id: number })
+            .id;
     if (gespeichert === undefined) {
       merkeStelle(k, z.protokollBis);
       return;
     }
   }
-  const abfrage = k.db.prepare(`SELECT id, zeit, aktion, detail, benutzer_id FROM protokoll WHERE id > ? AND aktion IN (${ALARM_AKTIONEN.map(() => '?').join(', ')}) ORDER BY id LIMIT 1000`);
+  const abfrage = k.db.prepare(
+    `SELECT id, zeit, aktion, detail, benutzer_id FROM protokoll WHERE id > ? AND aktion IN (${ALARM_AKTIONEN.map(() => '?').join(', ')}) ORDER BY id LIMIT 1000`,
+  );
   for (;;) {
     const zeilen = abfrage.all(z.protokollBis, ...ALARM_AKTIONEN) as unknown as ProtokollZeile[];
     for (const p of zeilen) {
@@ -269,12 +362,19 @@ export function pruefeProtokoll(k: Kontext): void {
 }
 
 function merkeStelle(k: Kontext, id: number): void {
-  k.db.prepare('INSERT INTO einstellungen (schluessel, wert) VALUES (?, ?) ON CONFLICT(schluessel) DO UPDATE SET wert = excluded.wert').run(STELLE, String(id));
+  k.db
+    .prepare(
+      'INSERT INTO einstellungen (schluessel, wert) VALUES (?, ?) ON CONFLICT(schluessel) DO UPDATE SET wert = excluded.wert',
+    )
+    .run(STELLE, String(id));
 }
 
 function werteAus(k: Kontext, p: ProtokollZeile): void {
   if (p.aktion === 'anmeldung' && p.benutzer_id !== null) {
-    const rolle = (k.db.prepare('SELECT rolle FROM benutzer WHERE id = ?').get(p.benutzer_id) as { rolle: string } | undefined)?.rolle;
+    const rolle = (
+      k.db.prepare('SELECT rolle FROM benutzer WHERE id = ?').get(p.benutzer_id) as
+        { rolle: string } | undefined
+    )?.rolle;
     if (rolle === 'admin') alarm(k, 'admin_anmeldung');
   } else if (p.aktion === 'anmeldung_fehlgeschlagen') {
     merkeFehlversuch(k, Date.parse(p.zeit));
@@ -303,10 +403,25 @@ export function metriken(k: Kontext): string {
     '# HELP ausbildungsportal_ereignisse_total Sicherheitsereignisse seit dem Start, je Art',
     '# TYPE ausbildungsportal_ereignisse_total counter',
   ];
-  const arten = new Set<string>([...Object.keys(ALARM_TEXT), 'anmeldung_fehlgeschlagen', 'microsoft_ok', 'microsoft_fehler', ...z.ereignisse.keys()]);
-  for (const art of [...arten].sort()) zeilen.push(`ausbildungsportal_ereignisse_total{art="${z_(art)}"} ${z.ereignisse.get(art) ?? 0}`);
-  zeilen.push('# HELP ausbildungsportal_anfragen_total Antworten der API seit dem Start, je Statusklasse', '# TYPE ausbildungsportal_anfragen_total counter');
-  for (const klasse of ['2xx', '3xx', '4xx', '5xx']) zeilen.push(`ausbildungsportal_anfragen_total{status="${klasse}"} ${z.anfragen.get(klasse) ?? 0}`);
+  const arten = new Set<string>([
+    ...Object.keys(ALARM_TEXT),
+    'anmeldung_fehlgeschlagen',
+    'microsoft_ok',
+    'microsoft_fehler',
+    ...z.ereignisse.keys(),
+  ]);
+  for (const art of [...arten].sort())
+    zeilen.push(
+      `ausbildungsportal_ereignisse_total{art="${z_(art)}"} ${z.ereignisse.get(art) ?? 0}`,
+    );
+  zeilen.push(
+    '# HELP ausbildungsportal_anfragen_total Antworten der API seit dem Start, je Statusklasse',
+    '# TYPE ausbildungsportal_anfragen_total counter',
+  );
+  for (const klasse of ['2xx', '3xx', '4xx', '5xx'])
+    zeilen.push(
+      `ausbildungsportal_anfragen_total{status="${klasse}"} ${z.anfragen.get(klasse) ?? 0}`,
+    );
   zeilen.push(
     '# HELP ausbildungsportal_sicherung_alter_sekunden Sekunden seit der letzten täglichen Sicherung (-1: seit dem Start keine)',
     '# TYPE ausbildungsportal_sicherung_alter_sekunden gauge',

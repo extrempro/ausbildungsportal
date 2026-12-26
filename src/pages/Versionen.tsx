@@ -21,7 +21,8 @@ function Eintrag({ e, aktuell }: { e: Versionshinweis; aktuell: boolean }) {
     <>
       <h2>
         Version {e.version}
-        {aktuell && <span className="pille gruen">läuft gerade</span>} <span className="leise klein">{datum(e.datum)}</span>
+        {aktuell && <span className="pille gruen">läuft gerade</span>}{' '}
+        <span className="leise klein">{datum(e.datum)}</span>
       </h2>
       {e.gruppen.map((g, i) => (
         <div key={i}>
@@ -43,7 +44,10 @@ export function Versionen() {
   const [d, setD] = useState<{ version: string; eintraege: Versionshinweis[] } | null>(null);
   const [fehler, setFehler] = useState('');
   useEffect(() => {
-    api<{ version: string; eintraege: Versionshinweis[] }>('GET', '/api/versionshinweise').then(setD, (e: Error) => setFehler(e.message));
+    api<{ version: string; eintraege: Versionshinweis[] }>('GET', '/api/versionshinweise').then(
+      setD,
+      (e: Error) => setFehler(e.message),
+    );
   }, []);
 
   if (fehler) return <Ladefehler titel="Versionshinweise" text={fehler} />;
@@ -52,7 +56,9 @@ export function Versionen() {
   return (
     <>
       <h1>Versionshinweise</h1>
-      <p className="leise">Was sich mit welcher Version geändert hat. Es läuft Version {d.version}.</p>
+      <p className="leise">
+        Was sich mit welcher Version geändert hat. Es läuft Version {d.version}.
+      </p>
       {d.eintraege.length === 0 && <p className="karte leise">Keine Versionshinweise vorhanden.</p>}
       {d.eintraege.slice(0, NEUESTE).map((e) => (
         <section className="karte" key={e.version}>
@@ -64,7 +70,8 @@ export function Versionen() {
           <summary>
             Ältere Versionen{' '}
             <span className="leise klein">
-              · {aeltere[aeltere.length - 1].version} bis {aeltere[0].version} · {aeltere.length} {aeltere.length === 1 ? 'Version' : 'Versionen'}
+              · {aeltere[aeltere.length - 1].version} bis {aeltere[0].version} · {aeltere.length}{' '}
+              {aeltere.length === 1 ? 'Version' : 'Versionen'}
             </span>
           </summary>
           {aeltere.map((e) => (

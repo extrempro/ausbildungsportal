@@ -7,7 +7,13 @@ import { useEingaben } from './router';
 
 /** Was der Super-Admin über den Betrieb festlegt – gilt für das ganze Portal. */
 interface BetriebDaten {
-  betrieb: { name: string; anschrift: string; bundesland: string; personalMail: string; personalAnrede: string };
+  betrieb: {
+    name: string;
+    anschrift: string;
+    bundesland: string;
+    personalMail: string;
+    personalAnrede: string;
+  };
   mailversand: boolean;
   bundeslaender: { kuerzel: string; name: string }[];
 }
@@ -15,7 +21,11 @@ interface BetriebDaten {
 function useBetrieb() {
   const [daten, setDaten] = useState<BetriebDaten | null>(null);
   const [fehler, setFehler] = useState('');
-  const lade = useCallback(() => api<BetriebDaten>('GET', '/api/betrieb').then(setDaten, (e: Error) => setFehler(e.message)), []);
+  const lade = useCallback(
+    () =>
+      api<BetriebDaten>('GET', '/api/betrieb').then(setDaten, (e: Error) => setFehler(e.message)),
+    [],
+  );
   useEffect(() => {
     void lade();
   }, [lade]);
@@ -41,7 +51,11 @@ export function BetriebAngaben() {
     setFehler('');
     setLaeuft(true);
     try {
-      await api('PUT', '/api/betrieb', { name: f.get('name'), anschrift: f.get('anschrift'), bundesland: f.get('bundesland') });
+      await api('PUT', '/api/betrieb', {
+        name: f.get('name'),
+        anschrift: f.get('anschrift'),
+        bundesland: f.get('bundesland'),
+      });
       eingaben.gespeichert();
       await lade();
       melde('Angaben zum Betrieb gespeichert.');
@@ -55,7 +69,9 @@ export function BetriebAngaben() {
     <section className="karte">
       <h2>Betrieb</h2>
       <p className="leise">
-        Der Name steht auf gedruckten Berichtsheften und in Mails. Nach dem Bundesland richten sich die Feiertage – im Plan, im Jahreskalender und beim Zählen der Urlaubstage aller Azubis. <HandbuchLink kapitel="betrieb">Angaben zum Betrieb</HandbuchLink>
+        Der Name steht auf gedruckten Berichtsheften und in Mails. Nach dem Bundesland richten sich
+        die Feiertage – im Plan, im Jahreskalender und beim Zählen der Urlaubstage aller Azubis.{' '}
+        <HandbuchLink kapitel="betrieb">Angaben zum Betrieb</HandbuchLink>
       </p>
       {!daten && !fehler && <p className="leise">Lädt …</p>}
       {!daten && <Fehler text={fehler} />}
@@ -67,7 +83,12 @@ export function BetriebAngaben() {
           </label>
           <label>
             Anschrift
-            <input name="anschrift" defaultValue={daten.betrieb.anschrift} maxLength={300} placeholder="Straße, PLZ Ort" />
+            <input
+              name="anschrift"
+              defaultValue={daten.betrieb.anschrift}
+              maxLength={300}
+              placeholder="Straße, PLZ Ort"
+            />
           </label>
           <label>
             Bundesland (für die Feiertage)
@@ -108,7 +129,10 @@ export function Personalstelle() {
     setFehler('');
     setLaeuft(true);
     try {
-      await api('PUT', '/api/betrieb', { personalMail: f.get('mail'), personalAnrede: f.get('anrede') });
+      await api('PUT', '/api/betrieb', {
+        personalMail: f.get('mail'),
+        personalAnrede: f.get('anrede'),
+      });
       eingaben.gespeichert();
       await lade();
       melde('Angaben zur Personalstelle gespeichert.');
@@ -124,7 +148,10 @@ export function Personalstelle() {
     setTest(null);
     try {
       const r = await api<{ an: string }>('POST', '/api/urlaub/mail-test');
-      setTest({ text: `Die Testmail ist an ${r.an} gegangen. Bitte dort nachsehen, ob sie angekommen ist (auch im Spam-Ordner).`, fehler: false });
+      setTest({
+        text: `Die Testmail ist an ${r.an} gegangen. Bitte dort nachsehen, ob sie angekommen ist (auch im Spam-Ordner).`,
+        fehler: false,
+      });
     } catch (err) {
       setTest({ text: err instanceof Error ? err.message : 'Fehler', fehler: true });
     } finally {
@@ -135,7 +162,10 @@ export function Personalstelle() {
     <section className="karte">
       <h2>Personalstelle</h2>
       <p className="leise">
-        An diese Adresse schickt das Portal eine kurze Mail, sobald ein Urlaub genehmigt oder storniert wurde – mit Name und Zeitraum. Nur du kannst sie ändern; Ausbilder sehen die Adresse in den Stammdaten. <HandbuchLink kapitel="personalstelle">Die Personalstelle eintragen</HandbuchLink>
+        An diese Adresse schickt das Portal eine kurze Mail, sobald ein Urlaub genehmigt oder
+        storniert wurde – mit Name und Zeitraum. Nur du kannst sie ändern; Ausbilder sehen die
+        Adresse in den Stammdaten.{' '}
+        <HandbuchLink kapitel="personalstelle">Die Personalstelle eintragen</HandbuchLink>
       </p>
       {!daten && !fehler && <p className="leise">Lädt …</p>}
       {!daten && <Fehler text={fehler} />}
@@ -144,13 +174,32 @@ export function Personalstelle() {
           <form className="reihe" onSubmit={(e) => void speichere(e)} onInput={eingaben.merke}>
             <label className="ganz">
               Mail-Adresse
-              <input name="mail" type="email" defaultValue={daten.betrieb.personalMail} maxLength={120} placeholder="personal@firma.de" autoComplete="off" />
-              <span className="leise klein">Genau eine Adresse, am besten ein Sammelpostfach. Leer heißt: Es gehen keine Urlaubsmails raus.</span>
+              <input
+                name="mail"
+                type="email"
+                defaultValue={daten.betrieb.personalMail}
+                maxLength={120}
+                placeholder="personal@firma.de"
+                autoComplete="off"
+              />
+              <span className="leise klein">
+                Genau eine Adresse, am besten ein Sammelpostfach. Leer heißt: Es gehen keine
+                Urlaubsmails raus.
+              </span>
             </label>
             <label className="ganz">
               Anrede in der Mail
-              <input name="anrede" defaultValue={daten.betrieb.personalAnrede} maxLength={80} placeholder="Guten Tag" autoComplete="off" />
-              <span className="leise klein">So beginnt die Mail, zum Beispiel „Hallo Kim“ oder „Guten Tag Frau Beispiel“. Leer heißt „Guten Tag“.</span>
+              <input
+                name="anrede"
+                defaultValue={daten.betrieb.personalAnrede}
+                maxLength={80}
+                placeholder="Guten Tag"
+                autoComplete="off"
+              />
+              <span className="leise klein">
+                So beginnt die Mail, zum Beispiel „Hallo Kim“ oder „Guten Tag Frau Beispiel“. Leer
+                heißt „Guten Tag“.
+              </span>
             </label>
             <Fehler text={fehler} />
             <div className="ganz">
@@ -161,17 +210,29 @@ export function Personalstelle() {
           </form>
           {!daten.mailversand && (
             <p className="hinweis" role="note">
-              <strong>Im Portal ist noch kein Mailversand eingerichtet</strong> – deshalb gehen im Moment keine Mails raus. Den Mailserver trägst du in der Datei <code>.env</code> ein (beschrieben in der README).
+              <strong>Im Portal ist noch kein Mailversand eingerichtet</strong> – deshalb gehen im
+              Moment keine Mails raus. Den Mailserver trägst du in der Datei <code>.env</code> ein
+              (beschrieben in der README).
             </p>
           )}
           <p className="aktionen links">
-            <button type="button" className="knopf schlicht" disabled={!daten.mailversand || !daten.betrieb.personalMail || testLaeuft} onClick={() => void sendeTestmail()}>
+            <button
+              type="button"
+              className="knopf schlicht"
+              disabled={!daten.mailversand || !daten.betrieb.personalMail || testLaeuft}
+              onClick={() => void sendeTestmail()}
+            >
               {testLaeuft ? 'Sendet …' : 'Testmail an die Personalstelle senden'}
             </button>
-            {daten.mailversand && !daten.betrieb.personalMail && <span className="leise klein"> Erst die Adresse eintragen und speichern.</span>}
+            {daten.mailversand && !daten.betrieb.personalMail && (
+              <span className="leise klein"> Erst die Adresse eintragen und speichern.</span>
+            )}
           </p>
           {test && (
-            <p className={`hinweis ${test.fehler ? 'fehler' : 'gut'}`} role={test.fehler ? 'alert' : 'status'}>
+            <p
+              className={`hinweis ${test.fehler ? 'fehler' : 'gut'}`}
+              role={test.fehler ? 'alert' : 'status'}
+            >
               {test.text}
             </p>
           )}

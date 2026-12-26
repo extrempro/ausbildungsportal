@@ -23,7 +23,8 @@ const LANGE_SEITE = 2400;
 /** Große JPEG-, PNG- und WebP-Fotos auf höchstens 2400 px an der langen Seite bringen. Klappt das nicht, bleibt die Datei, wie sie ist. */
 async function verkleinere(datei: File): Promise<{ blob: Blob; name: string }> {
   const unveraendert = { blob: datei, name: datei.name };
-  if (!/^image\/(jpeg|png|webp)$/.test(datei.type) || datei.size <= AB_HIER_VERKLEINERN) return unveraendert;
+  if (!/^image\/(jpeg|png|webp)$/.test(datei.type) || datei.size <= AB_HIER_VERKLEINERN)
+    return unveraendert;
   try {
     const bild = await createImageBitmap(datei);
     const faktor = Math.min(1, LANGE_SEITE / Math.max(bild.width, bild.height));
@@ -37,7 +38,9 @@ async function verkleinere(datei: File): Promise<{ blob: Blob; name: string }> {
     stift.fillRect(0, 0, flaeche.width, flaeche.height);
     stift.drawImage(bild, 0, 0, flaeche.width, flaeche.height);
     bild.close();
-    const blob = await new Promise<Blob | null>((fertig) => flaeche.toBlob(fertig, 'image/jpeg', 0.85));
+    const blob = await new Promise<Blob | null>((fertig) =>
+      flaeche.toBlob(fertig, 'image/jpeg', 0.85),
+    );
     if (!blob || blob.size >= datei.size) return unveraendert;
     return { blob, name: datei.name.replace(/\.[^.]+$/, '') + '.jpg' };
   } catch {
@@ -54,7 +57,8 @@ interface Hochladen {
   abbruch: AbortController;
 }
 
-const knopfText = (anzahl: number) => (anzahl > 0 ? 'Weitere Fotos oder Dateien' : 'Foto oder Datei auswählen');
+const knopfText = (anzahl: number) =>
+  anzahl > 0 ? 'Weitere Fotos oder Dateien' : 'Foto oder Datei auswählen';
 
 export function Anhaenge({
   pfad,
@@ -85,12 +89,19 @@ export function Anhaenge({
   const zaehler = useRef(0);
   const eigene = liste.filter((a) => a.tag === tag);
   const adresse = (a: BerichtAnhang) => `${pfad}/anhaenge/${a.id}`;
-  const aendere = (id: number, teil: Partial<Hochladen>) => setWarteschlange((w) => w.map((x) => (x.id === id ? { ...x, ...teil } : x)));
+  const aendere = (id: number, teil: Partial<Hochladen>) =>
+    setWarteschlange((w) => w.map((x) => (x.id === id ? { ...x, ...teil } : x)));
   const weg = (id: number) => setWarteschlange((w) => w.filter((x) => x.id !== id));
 
   const ladeHochAlle = async (dateien: File[]) => {
     setFehler('');
-    const neu: Hochladen[] = dateien.map((d) => ({ id: ++zaehler.current, datei: d, stand: 'wartet', anteil: 0, abbruch: new AbortController() }));
+    const neu: Hochladen[] = dateien.map((d) => ({
+      id: ++zaehler.current,
+      datei: d,
+      stand: 'wartet',
+      anteil: 0,
+      abbruch: new AbortController(),
+    }));
     setWarteschlange((w) => [...w.filter((x) => x.stand === 'fehler'), ...neu]);
     setLaeuft(true);
     let gespeichert = 0;
@@ -104,22 +115,36 @@ export function Anhaenge({
         try {
           aendere(h.id, { stand: 'verkleinern' });
           const { blob, name } = await verkleinere(h.datei);
-          if (blob.size > MAX) throw new ApiFehler(413, `Zu groß: ${groesseText(blob.size)}. Je Datei gehen höchstens 5 MB.`);
+          if (blob.size > MAX)
+            throw new ApiFehler(
+              413,
+              `Zu groß: ${groesseText(blob.size)}. Je Datei gehen höchstens 5 MB.`,
+            );
           if (h.abbruch.signal.aborted) continue;
           aendere(h.id, { stand: 'hochladen', anteil: 0 });
-          const antwort = await ladeHoch<{ anhaenge: BerichtAnhang[] }>(`${pfad}/anhaenge?name=${encodeURIComponent(name)}${tag ? `&tag=${tag}` : ''}`, blob, 'application/octet-stream', {
-            fortschritt: (anteil) => aendere(h.id, { anteil }),
-            abbruch: h.abbruch.signal,
-          });
+          const antwort = await ladeHoch<{ anhaenge: BerichtAnhang[] }>(
+            `${pfad}/anhaenge?name=${encodeURIComponent(name)}${tag ? `&tag=${tag}` : ''}`,
+            blob,
+            'application/octet-stream',
+            {
+              fortschritt: (anteil) => aendere(h.id, { anteil }),
+              abbruch: h.abbruch.signal,
+            },
+          );
           onGeaendert?.(antwort.anhaenge);
           weg(h.id);
           gespeichert++;
         } catch (e) {
           if (e instanceof ApiFehler && e.code === 'abgebrochen') weg(h.id);
-          else aendere(h.id, { stand: 'fehler', fehler: e instanceof Error ? e.message : 'Der Anhang wurde nicht gespeichert.' });
+          else
+            aendere(h.id, {
+              stand: 'fehler',
+              fehler: e instanceof Error ? e.message : 'Der Anhang wurde nicht gespeichert.',
+            });
         }
       }
-      if (gespeichert > 0) melde(gespeichert === 1 ? 'Anhang gespeichert.' : `${gespeichert} Anhänge gespeichert.`);
+      if (gespeichert > 0)
+        melde(gespeichert === 1 ? 'Anhang gespeichert.' : `${gespeichert} Anhänge gespeichert.`);
     } catch (e) {
       setWarteschlange((w) => w.filter((x) => !neu.includes(x)));
       setFehler(e instanceof Error ? e.message : 'Der Anhang wurde nicht gespeichert.');
@@ -134,7 +159,13 @@ export function Anhaenge({
   };
 
   const loesche = async (a: BerichtAnhang) => {
-    if (!(await rueckfrage(`Anhang löschen?\n\n„${a.name}“ wird sofort und endgültig entfernt.`, { ja: 'Anhang löschen', gefahr: true }))) return;
+    if (
+      !(await rueckfrage(`Anhang löschen?\n\n„${a.name}“ wird sofort und endgültig entfernt.`, {
+        ja: 'Anhang löschen',
+        gefahr: true,
+      }))
+    )
+      return;
     setFehler('');
     setLaeuft(true);
     try {
@@ -164,7 +195,13 @@ export function Anhaenge({
           {eigene.map((a) => (
             <li key={a.id}>
               {a.vorschau ? (
-                <a className="anhang-bild" href={adresse(a)} target="_blank" rel="noreferrer" title={`${a.name} in neuem Fenster öffnen`}>
+                <a
+                  className="anhang-bild"
+                  href={adresse(a)}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={`${a.name} in neuem Fenster öffnen`}
+                >
                   <img src={adresse(a)} alt={`Foto: ${a.name}`} loading="lazy" />
                 </a>
               ) : (
@@ -178,12 +215,21 @@ export function Anhaenge({
               </span>
               <span className="anhang-knoepfe">
                 {!a.vorschau && (
-                  <button type="button" className="knopf schlicht klein" onClick={() => void hole(a)}>
+                  <button
+                    type="button"
+                    className="knopf schlicht klein"
+                    onClick={() => void hole(a)}
+                  >
                     Herunterladen<span className="nur-vorleser">: {a.name}</span>
                   </button>
                 )}
                 {schreibbar && (
-                  <button type="button" className="knopf schlicht klein gefahr" disabled={laeuft} onClick={() => void loesche(a)}>
+                  <button
+                    type="button"
+                    className="knopf schlicht klein gefahr"
+                    disabled={laeuft}
+                    onClick={() => void loesche(a)}
+                  >
                     Löschen<span className="nur-vorleser">: {a.name}</span>
                   </button>
                 )}
@@ -204,9 +250,19 @@ export function Anhaenge({
               <DateiZeile
                 name={h.datei.name}
                 symbol={h.datei.type.startsWith('image/') ? 'bild' : 'datei'}
-                stand={h.stand === 'wartet' ? 'Wartet …' : h.stand === 'verkleinern' ? 'Wird verkleinert …' : h.stand === 'hochladen' ? 'Wird hochgeladen …' : undefined}
+                stand={
+                  h.stand === 'wartet'
+                    ? 'Wartet …'
+                    : h.stand === 'verkleinern'
+                      ? 'Wird verkleinert …'
+                      : h.stand === 'hochladen'
+                        ? 'Wird hochgeladen …'
+                        : undefined
+                }
                 anteil={h.stand === 'hochladen' ? h.anteil : undefined}
-                fehler={h.stand === 'fehler' ? `Nicht angehängt. ${h.fehler ?? ''}`.trim() : undefined}
+                fehler={
+                  h.stand === 'fehler' ? `Nicht angehängt. ${h.fehler ?? ''}`.trim() : undefined
+                }
                 entfernen={h.stand === 'fehler' ? 'Hinweis schließen' : 'Hochladen abbrechen'}
                 onEntfernen={() => abbrechen(h)}
               />

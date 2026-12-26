@@ -4,7 +4,8 @@
  * kennt die angehefteten Leisten aber nicht – deshalb rollt dieser Helfer danach so weit nach, dass es frei steht.
  * Nur über JavaScript, damit Sprungmarken (#kapitel-…, #kw-…) mit ihren eigenen Abständen unverändert bleiben.
  */
-const LEISTEN = '.leiste, .tabs, .plan-legende, .plan-inhalt, .lern-navi-klapp, details.handbuch-inhalt, .abz-leiste.aktiv, .bericht-leiste';
+const LEISTEN =
+  '.leiste, .tabs, .plan-legende, .plan-inhalt, .lern-navi-klapp, details.handbuch-inhalt, .abz-leiste.aktiv, .bericht-leiste';
 const LUFT = 8;
 
 /** Wie viel oben und unten von angehefteten Leisten belegt ist – ohne die Leiste, in der das Element selbst steht. */
@@ -22,7 +23,10 @@ function freiRaum(el: HTMLElement): { oben: number; unten: number } {
     // der Seite steht (z. B. „Inhalt“ weiter unten), liegt nicht am Rand und zählt nicht.
     if (r.top > window.innerHeight / 2) {
       if (r.bottom >= window.innerHeight - 120) unten = Math.min(unten, r.top);
-    } else if (r.top <= oben + 2 + (cs.position === 'sticky' ? 120 : 0) && r.bottom < window.innerHeight / 2) {
+    } else if (
+      r.top <= oben + 2 + (cs.position === 'sticky' ? 120 : 0) &&
+      r.bottom < window.innerHeight / 2
+    ) {
       oben = Math.max(oben, r.bottom);
     }
   }
@@ -33,7 +37,12 @@ export function halteFokusFrei(): () => void {
   const pruefe = (e: FocusEvent) => {
     const el = e.target;
     // in den immer festen Leisten (Kopfzeile, Leiste unten) und in Fenstern gibt es nichts zu rollen
-    if (!(el instanceof HTMLElement) || el.closest('.leiste, .tabs') || el.closest('[role=dialog],[role=alertdialog]')) return;
+    if (
+      !(el instanceof HTMLElement) ||
+      el.closest('.leiste, .tabs') ||
+      el.closest('[role=dialog],[role=alertdialog]')
+    )
+      return;
     // erst nach dem eigenen Rollen des Browsers messen
     requestAnimationFrame(() => {
       if (document.activeElement !== el) return;
@@ -80,13 +89,19 @@ export function halteRueckmeldungSichtbar(): () => void {
     else if (r.bottom > unten - LUFT) weg = r.bottom - unten + LUFT;
     // Wer gerade tippt, behält sein Feld im Bild (Hinweise, die beim Eingeben erscheinen, z. B. „zu viel geplant“)
     const feld = document.activeElement;
-    if (weg > 0 && feld instanceof HTMLElement && feld.matches('input, textarea, select') && !el.contains(feld)) {
+    if (
+      weg > 0 &&
+      feld instanceof HTMLElement &&
+      feld.matches('input, textarea, select') &&
+      !el.contains(feld)
+    ) {
       weg = Math.min(weg, Math.max(0, feld.getBoundingClientRect().top - oben - LUFT));
     }
     if (weg !== 0) window.scrollBy({ top: weg });
   };
   const beobachter = new MutationObserver((aenderungen) => {
-    if (Date.now() - handlung.zeit > NACH_HANDLUNG_MS || location.pathname !== handlung.pfad) return;
+    if (Date.now() - handlung.zeit > NACH_HANDLUNG_MS || location.pathname !== handlung.pfad)
+      return;
     const gefunden = new Set<HTMLElement>();
     for (const a of aenderungen) {
       const knoten = a.type === 'characterData' ? a.target.parentElement : a.target;
@@ -103,7 +118,9 @@ export function halteRueckmeldungSichtbar(): () => void {
     }
     if (gefunden.size === 0) return;
     // die oberste zuerst: Bei mehreren zeigt der Anfang, wo es losgeht
-    const erste = [...gefunden].filter((el) => el.isConnected).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
+    const erste = [...gefunden]
+      .filter((el) => el.isConnected)
+      .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
     if (erste) requestAnimationFrame(() => erste.isConnected && zeige(erste));
   });
   beobachter.observe(document.body, { childList: true, subtree: true, characterData: true });

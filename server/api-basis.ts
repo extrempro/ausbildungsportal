@@ -30,7 +30,11 @@ export interface Antwort {
   /** statt JSON: eine Datei zum Herunterladen (Berichtsheft als PDF) */
   datei?: { typ: string; inhalt: Buffer; dateiname: string };
   /** statt JSON: ein Bild zum Anzeigen (Profilbild); der Browser darf es kurz zwischenspeichern – die Adresse wechselt mit dem Bild */
-  bild?: { typ: string; inhalt: Buffer; /** nicht im Browser zwischenspeichern */ vertraulich?: boolean };
+  bild?: {
+    typ: string;
+    inhalt: Buffer;
+    /** nicht im Browser zwischenspeichern */ vertraulich?: boolean;
+  };
   /** wann die Sitzung ohne weitere Anfrage endet – geht als Kopfzeile „X-Sitzung-Ende“ mit (ISO-Zeit, bei fester Grenze mit „;fest“) */
   sitzungEnde?: string;
 }
@@ -124,7 +128,11 @@ export function idAus(s: string): number {
 
 export function datumOderNull(x: unknown, feld: string): string | null {
   if (x === null || x === undefined || x === '') return null;
-  if (typeof x !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(x) || Number.isNaN(Date.parse(`${x}T00:00:00Z`))) {
+  if (
+    typeof x !== 'string' ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(x) ||
+    Number.isNaN(Date.parse(`${x}T00:00:00Z`))
+  ) {
     throw new Fehler(400, `${feld} ist kein gültiges Datum`);
   }
   return x;

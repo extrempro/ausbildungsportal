@@ -27,12 +27,43 @@ export interface Umgebung {
   logs: string[];
 }
 
-export async function umgebung(env: Record<string, string> = {}, entra: Entra | null = null, sende?: Kontext['sende'], mail?: Kontext['mail'], graph?: Kontext['graph']): Promise<Umgebung> {
+export async function umgebung(
+  env: Record<string, string> = {},
+  entra: Entra | null = null,
+  sende?: Kontext['sende'],
+  mail?: Kontext['mail'],
+  graph?: Kontext['graph'],
+): Promise<Umgebung> {
   const db = await neueDb();
-  const cfg = loadConfig({ APP_URL: APP, ADMIN_BENUTZER: 'chef', ADMIN_PASSWORT: 'Start-Passwort-2026!', ...env }, []);
+  const cfg = loadConfig(
+    { APP_URL: APP, ADMIN_BENUTZER: 'chef', ADMIN_PASSWORT: 'Start-Passwort-2026!', ...env },
+    [],
+  );
   const uhr = { jetzt: new Date('2026-11-10T09:00:00Z') };
   const logs: string[] = [];
-  const k = await erzeugeKontext(db, cfg, { log: (t) => logs.push(t), jetzt: () => uhr.jetzt, entra, sende: sende ?? (async () => { throw new Error('In Tests geht nichts nach außen'); }), mail: mail ?? (async () => { throw new Error('In Tests geht nichts nach außen'); }), graph: graph ?? (async () => { throw new Error('In Tests geht nichts nach außen'); }), graphLesen: async () => { throw new Error('In Tests geht nichts nach außen'); } });
+  const k = await erzeugeKontext(db, cfg, {
+    log: (t) => logs.push(t),
+    jetzt: () => uhr.jetzt,
+    entra,
+    sende:
+      sende ??
+      (async () => {
+        throw new Error('In Tests geht nichts nach außen');
+      }),
+    mail:
+      mail ??
+      (async () => {
+        throw new Error('In Tests geht nichts nach außen');
+      }),
+    graph:
+      graph ??
+      (async () => {
+        throw new Error('In Tests geht nichts nach außen');
+      }),
+    graphLesen: async () => {
+      throw new Error('In Tests geht nichts nach außen');
+    },
+  });
   return { db, k, cfg, uhr, logs };
 }
 
@@ -43,13 +74,25 @@ export function konto(db: DB, rolle: Exclude<Rolle, 'admin'>, name = ''): Benutz
   zaehler++;
   const anzeigename = name || `${rolle} ${zaehler}`;
   const r = db
-    .prepare("INSERT INTO benutzer (anmeldung, anmeldename, entra_oid, anzeigename, rolle, erstellt) VALUES ('entra', ?, ?, ?, ?, ?)")
-    .run(`${rolle}${zaehler}@firma.test`, `oid-${zaehler}`, anzeigename, rolle, '2026-01-01T00:00:00.000Z');
-  return db.prepare('SELECT * FROM benutzer WHERE id = ?').get(Number(r.lastInsertRowid)) as unknown as BenutzerZeile;
+    .prepare(
+      "INSERT INTO benutzer (anmeldung, anmeldename, entra_oid, anzeigename, rolle, erstellt) VALUES ('entra', ?, ?, ?, ?, ?)",
+    )
+    .run(
+      `${rolle}${zaehler}@firma.test`,
+      `oid-${zaehler}`,
+      anzeigename,
+      rolle,
+      '2026-01-01T00:00:00.000Z',
+    );
+  return db
+    .prepare('SELECT * FROM benutzer WHERE id = ?')
+    .get(Number(r.lastInsertRowid)) as unknown as BenutzerZeile;
 }
 
 export function admin(db: DB): BenutzerZeile {
-  return db.prepare("SELECT * FROM benutzer WHERE rolle = 'admin' ORDER BY id").get() as unknown as BenutzerZeile;
+  return db
+    .prepare("SELECT * FROM benutzer WHERE rolle = 'admin' ORDER BY id")
+    .get() as unknown as BenutzerZeile;
 }
 
 /** Erledigt den erzwungenen Passwortwechsel direkt in der Datenbank. */
@@ -69,20 +112,45 @@ export function zustaendig(db: DB, azubi: BenutzerZeile, ausbilder: BenutzerZeil
   ).run(azubi.id, ausbilder?.id ?? null);
 }
 
-export function zuweisen(db: DB, azubi: BenutzerZeile, beauftragter: BenutzerZeile, von: string | null = null, bis: string | null = null): void {
-  db.prepare('INSERT INTO zuweisung (azubi_id, beauftragter_id, von, bis) VALUES (?, ?, ?, ?)').run(azubi.id, beauftragter.id, von, bis);
+export function zuweisen(
+  db: DB,
+  azubi: BenutzerZeile,
+  beauftragter: BenutzerZeile,
+  von: string | null = null,
+  bis: string | null = null,
+): void {
+  db.prepare('INSERT INTO zuweisung (azubi_id, beauftragter_id, von, bis) VALUES (?, ?, ?, ?)').run(
+    azubi.id,
+    beauftragter.id,
+    von,
+    bis,
+  );
 }
 
 export function ruf(
   u: Umgebung,
   methode: string,
   ziel: string,
-  o: { cookies?: Record<string, string>; body?: unknown; origin?: string | null; ip?: string; headers?: Record<string, string> } = {},
+  o: {
+    cookies?: Record<string, string>;
+    body?: unknown;
+    origin?: string | null;
+    ip?: string;
+    headers?: Record<string, string>;
+  } = {},
 ): Promise<Antwort> {
   const url = new URL(ziel, APP);
   const headers: Record<string, string | undefined> = { ...o.headers };
   if (o.origin !== null && methode !== 'GET') headers.origin = o.origin ?? APP;
-  const a: Anfrage = { methode, pfad: url.pathname, query: url.searchParams, headers, cookies: o.cookies ?? {}, body: o.body, ip: o.ip ?? '10.0.0.1' };
+  const a: Anfrage = {
+    methode,
+    pfad: url.pathname,
+    query: url.searchParams,
+    headers,
+    cookies: o.cookies ?? {},
+    body: o.body,
+    ip: o.ip ?? '10.0.0.1',
+  };
   return behandle(u.k, a);
 }
 
@@ -105,8 +173,28 @@ export function koerper(a: Antwort): Record<string, any> {
  * Angaben zum Betrieb für einen Test setzen – direkt in der Datenbank, als Vorbereitung. Die Routen dazu (Super-Admin:
  * PUT /api/betrieb, Ausbilder: PUT /api/stammdaten/berichtsform) prüfen stammdaten.test.ts und urlaub.test.ts.
  */
-export function setzeBetrieb(db: DB, werte: { name?: string; anschrift?: string; bundesland?: string; personalMail?: string; personalAnrede?: string; berichtForm?: 'woche' | 'tag' } = { name: 'Muster GmbH', bundesland: 'BB' }): void {
-  const schluessel = { name: 'betrieb_name', anschrift: 'betrieb_anschrift', bundesland: 'betrieb_bundesland', personalMail: 'betrieb_personal_mail', personalAnrede: 'betrieb_personal_anrede', berichtForm: 'betrieb_bericht_form' } as const;
-  const setze = db.prepare('INSERT INTO einstellungen (schluessel, wert) VALUES (?, ?) ON CONFLICT(schluessel) DO UPDATE SET wert = excluded.wert');
-  for (const [k, v] of Object.entries(werte)) if (v !== undefined) setze.run(schluessel[k as keyof typeof schluessel], v);
+export function setzeBetrieb(
+  db: DB,
+  werte: {
+    name?: string;
+    anschrift?: string;
+    bundesland?: string;
+    personalMail?: string;
+    personalAnrede?: string;
+    berichtForm?: 'woche' | 'tag';
+  } = { name: 'Muster GmbH', bundesland: 'BB' },
+): void {
+  const schluessel = {
+    name: 'betrieb_name',
+    anschrift: 'betrieb_anschrift',
+    bundesland: 'betrieb_bundesland',
+    personalMail: 'betrieb_personal_mail',
+    personalAnrede: 'betrieb_personal_anrede',
+    berichtForm: 'betrieb_bericht_form',
+  } as const;
+  const setze = db.prepare(
+    'INSERT INTO einstellungen (schluessel, wert) VALUES (?, ?) ON CONFLICT(schluessel) DO UPDATE SET wert = excluded.wert',
+  );
+  for (const [k, v] of Object.entries(werte))
+    if (v !== undefined) setze.run(schluessel[k as keyof typeof schluessel], v);
 }

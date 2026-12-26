@@ -48,30 +48,49 @@ export class GraphFehler extends Error {
  * Personen beim Anlegen von Konten). Das Token wird bis kurz vor Ablauf wiederverwendet. Umleitungen werden nicht verfolgt,
  * nach acht Sekunden ist Schluss.
  */
-export function graphZugang(entra: { tenantId: string; clientId: string; clientSecret: string }): { senden: Kontext['graph']; lesen: Kontext['graphLesen'] } {
+export function graphZugang(entra: { tenantId: string; clientId: string; clientSecret: string }): {
+  senden: Kontext['graph'];
+  lesen: Kontext['graphLesen'];
+} {
   let token: { wert: string; bis: number } | null = null;
   const holeToken = async (): Promise<string> => {
     if (token && token.bis > Date.now() + 60_000) return token.wert;
     const r = await fetch(`https://login.microsoftonline.com/${entra.tenantId}/oauth2/v2.0/token`, {
       method: 'POST',
-      body: new URLSearchParams({ client_id: entra.clientId, client_secret: entra.clientSecret, scope: 'https://graph.microsoft.com/.default', grant_type: 'client_credentials' }),
+      body: new URLSearchParams({
+        client_id: entra.clientId,
+        client_secret: entra.clientSecret,
+        scope: 'https://graph.microsoft.com/.default',
+        grant_type: 'client_credentials',
+      }),
       redirect: 'error',
       signal: AbortSignal.timeout(8000),
     });
-    const j = (await r.json().catch(() => ({}))) as { access_token?: string; expires_in?: number; error?: string };
-    if (!r.ok || typeof j.access_token !== 'string') throw new GraphFehler(r.status, typeof j.error === 'string' ? j.error.slice(0, 60) : 'token');
+    const j = (await r.json().catch(() => ({}))) as {
+      access_token?: string;
+      expires_in?: number;
+      error?: string;
+    };
+    if (!r.ok || typeof j.access_token !== 'string')
+      throw new GraphFehler(r.status, typeof j.error === 'string' ? j.error.slice(0, 60) : 'token');
     token = { wert: j.access_token, bis: Date.now() + (Number(j.expires_in) || 3600) * 1000 };
     return token.wert;
   };
   const fehlerAus = async (r: Response): Promise<GraphFehler> => {
     const j = (await r.json().catch(() => ({}))) as { error?: { code?: unknown } };
-    return new GraphFehler(r.status, typeof j.error?.code === 'string' ? j.error.code.slice(0, 60) : '');
+    return new GraphFehler(
+      r.status,
+      typeof j.error?.code === 'string' ? j.error.code.slice(0, 60) : '',
+    );
   };
   return {
     senden: async (pfad, body) => {
       const r = await fetch(`https://graph.microsoft.com/v1.0${pfad}`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${await holeToken()}`, 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: `Bearer ${await holeToken()}`,
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify(body),
         redirect: 'error',
         signal: AbortSignal.timeout(8000),
@@ -92,26 +111,42 @@ export function graphZugang(entra: { tenantId: string; clientId: string; clientS
 }
 
 /** Nur das Senden – wie bisher für die Teams-App */
-export function erzeugeGraph(entra: { tenantId: string; clientId: string; clientSecret: string }): Kontext['graph'] {
+export function erzeugeGraph(entra: {
+  tenantId: string;
+  clientId: string;
+  clientSecret: string;
+}): Kontext['graph'] {
   return graphZugang(entra).senden;
 }
 
 /** Verständlicher Grund für einen Fehler beim Versand – ohne Empfänger und ohne Geheimnisse */
 export function teamsFehlertext(e: unknown): string {
   if (e instanceof GraphFehler) {
-    if (e.code === 'invalid_client' || e.code === 'unauthorized_client') return 'Microsoft lehnt die Anmeldung des Portals ab: Client-ID oder Geheimnis (ENTRA_CLIENT_SECRET) prüfen.';
-    if (e.status === 401 || e.status === 403) return 'Microsoft lehnt ab: Der App-Registrierung fehlt die Anwendungsberechtigung TeamsActivity.Send (mit Administratorzustimmung), oder das App-Paket gehört zu einer anderen App-Registrierung.';
-    if (e.status === 404) return 'Microsoft findet die Person oder die App nicht: Ist die Teams-App für diese Person installiert?';
-    if (e.status === 429) return 'Microsoft bremst gerade (zu viele Anfragen). Später noch einmal versuchen.';
+    if (e.code === 'invalid_client' || e.code === 'unauthorized_client')
+      return 'Microsoft lehnt die Anmeldung des Portals ab: Client-ID oder Geheimnis (ENTRA_CLIENT_SECRET) prüfen.';
+    if (e.status === 401 || e.status === 403)
+      return 'Microsoft lehnt ab: Der App-Registrierung fehlt die Anwendungsberechtigung TeamsActivity.Send (mit Administratorzustimmung), oder das App-Paket gehört zu einer anderen App-Registrierung.';
+    if (e.status === 404)
+      return 'Microsoft findet die Person oder die App nicht: Ist die Teams-App für diese Person installiert?';
+    if (e.status === 429)
+      return 'Microsoft bremst gerade (zu viele Anfragen). Später noch einmal versuchen.';
     return `Teams antwortet mit einem Fehler (Status ${e.status}).`;
   }
   if (e instanceof Error && e.name === 'TimeoutError') return 'Microsoft antwortet nicht.';
   return 'Microsoft ist nicht erreichbar. Der Server braucht ausgehend login.microsoftonline.com und graph.microsoft.com.';
 }
 
-const lies = (k: Kontext, schluessel: string) => (k.db.prepare('SELECT wert FROM einstellungen WHERE schluessel = ?').get(schluessel) as { wert: string } | undefined)?.wert ?? null;
+const lies = (k: Kontext, schluessel: string) =>
+  (
+    k.db.prepare('SELECT wert FROM einstellungen WHERE schluessel = ?').get(schluessel) as
+      { wert: string } | undefined
+  )?.wert ?? null;
 const schreibe = (k: Kontext, schluessel: string, wert: string) =>
-  k.db.prepare('INSERT INTO einstellungen (schluessel, wert) VALUES (?, ?) ON CONFLICT(schluessel) DO UPDATE SET wert = excluded.wert').run(schluessel, wert);
+  k.db
+    .prepare(
+      'INSERT INTO einstellungen (schluessel, wert) VALUES (?, ?) ON CONFLICT(schluessel) DO UPDATE SET wert = excluded.wert',
+    )
+    .run(schluessel, wert);
 
 /** App-ID: entsteht beim ersten Mal und bleibt (aus der .env übernommen, wenn TEAMS_APP_ID gesetzt ist) */
 export function teamsAppId(k: Kontext): string {
@@ -162,7 +197,8 @@ export function teamsLink(appId: string, pfad: string, hinweis = false): string 
 
 /** Inhalt einer Meldung im Aktivitätsfeed: nur Texte ohne Namen und ohne Inhalte, mehrere zusammengefasst */
 export function aktivitaet(appId: string, texte: string[], pfad: string) {
-  const vorschau = texte.length === 1 ? texte[0] : `${texte.length} Neuigkeiten im Ausbildungsportal`;
+  const vorschau =
+    texte.length === 1 ? texte[0] : `${texte.length} Neuigkeiten im Ausbildungsportal`;
   return {
     topic: { source: 'text', value: 'Ausbildungsportal', webUrl: teamsLink(appId, pfad, true) },
     activityType: 'systemDefault',
@@ -172,10 +208,18 @@ export function aktivitaet(appId: string, texte: string[], pfad: string) {
 }
 
 /** Schickt eine Meldung an eine Person (Entra-Objekt-ID). Wirft bei einem Fehler. */
-export async function sendeTeams(k: Kontext, oid: string, texte: string[], pfad: string): Promise<void> {
+export async function sendeTeams(
+  k: Kontext,
+  oid: string,
+  texte: string[],
+  pfad: string,
+): Promise<void> {
   const appId = teamsAktiv(k);
   if (!appId) throw new Error('Die Teams-App ist nicht eingerichtet');
-  await k.graph(`/users/${encodeURIComponent(oid)}/teamwork/sendActivityNotification`, aktivitaet(appId, texte, pfad));
+  await k.graph(
+    `/users/${encodeURIComponent(oid)}/teamwork/sendActivityNotification`,
+    aktivitaet(appId, texte, pfad),
+  );
 }
 
 /** Das farbige Symbol: das App-Symbol des Portals (192 × 192) */
@@ -197,18 +241,37 @@ export function manifest(k: Kontext, appId: string, version: string): Record<str
     manifestVersion: MANIFEST_VERSION,
     version,
     id: appId,
-    developer: { name: (betrieb || 'Ausbildungsportal').slice(0, 32), websiteUrl: url, privacyUrl: `${url}/handbuch`, termsOfUseUrl: `${url}/handbuch` },
-    name: { short: 'Ausbildungsportal', full: betrieb ? `Ausbildungsportal ${betrieb}`.slice(0, 100) : 'Ausbildungsportal' },
+    developer: {
+      name: (betrieb || 'Ausbildungsportal').slice(0, 32),
+      websiteUrl: url,
+      privacyUrl: `${url}/handbuch`,
+      termsOfUseUrl: `${url}/handbuch`,
+    },
+    name: {
+      short: 'Ausbildungsportal',
+      full: betrieb ? `Ausbildungsportal ${betrieb}`.slice(0, 100) : 'Ausbildungsportal',
+    },
     description: {
       short: 'Das Ausbildungsportal in Teams',
       full: 'Das Ausbildungsportal direkt in Teams, mit Anmeldung über dein Microsoft-Konto. Benachrichtigungen zu Berichtsheft, Urlaub, Ausbildungsplan und Rückmeldungen erscheinen unter „Aktivität“; welche du bekommst, stellst du im Portal unter „Konto“ ein. Ein Klick führt zur passenden Seite.',
     },
     icons: { color: 'color.png', outline: 'outline.png' },
     accentColor: AKZENT,
-    staticTabs: [{ entityId: REITER, name: 'Ausbildungsportal', contentUrl: `${url}/teams/app?ziel={subEntityId}`, websiteUrl: url, scopes: ['personal'] }],
+    staticTabs: [
+      {
+        entityId: REITER,
+        name: 'Ausbildungsportal',
+        contentUrl: `${url}/teams/app?ziel={subEntityId}`,
+        websiteUrl: url,
+        scopes: ['personal'],
+      },
+    ],
     validDomains: [new URL(url).host],
     // dieselbe App-Registrierung wie die Anmeldung: nötig für Meldungen im Aktivitätsfeed und für die Anmeldung über Teams
-    webApplicationInfo: { id: k.cfg.entra.clientId, resource: teamsRessource(url, k.cfg.entra.clientId) },
+    webApplicationInfo: {
+      id: k.cfg.entra.clientId,
+      resource: teamsRessource(url, k.cfg.entra.clientId),
+    },
     showLoadingIndicator: false,
   };
 }
@@ -221,10 +284,22 @@ export function teamsPaket(k: Kontext): { name: string; inhalt: Buffer; version:
   const id = teamsAppId(k);
   const farbig = farbSymbol();
   const umriss = umrissSymbol(32);
-  const fingerabdruck = createHash('sha256').update(JSON.stringify(manifest(k, id, '0'))).update(farbig).update(umriss).digest('hex');
-  const bisher = JSON.parse(lies(k, 'teams_paket') ?? 'null') as { stand: number; fingerabdruck: string } | null;
-  const stand = !bisher ? 1 : bisher.fingerabdruck === fingerabdruck ? bisher.stand : bisher.stand + 1;
-  if (!bisher || stand !== bisher.stand) schreibe(k, 'teams_paket', JSON.stringify({ stand, fingerabdruck }));
+  const fingerabdruck = createHash('sha256')
+    .update(JSON.stringify(manifest(k, id, '0')))
+    .update(farbig)
+    .update(umriss)
+    .digest('hex');
+  const bisher = JSON.parse(lies(k, 'teams_paket') ?? 'null') as {
+    stand: number;
+    fingerabdruck: string;
+  } | null;
+  const stand = !bisher
+    ? 1
+    : bisher.fingerabdruck === fingerabdruck
+      ? bisher.stand
+      : bisher.stand + 1;
+  if (!bisher || stand !== bisher.stand)
+    schreibe(k, 'teams_paket', JSON.stringify({ stand, fingerabdruck }));
   const version = `1.0.${stand}`;
   const inhalt = baueZip([
     { name: 'manifest.json', daten: JSON.stringify(manifest(k, id, version), null, 2) },
@@ -263,22 +338,43 @@ export const TEAMS_ROUTEN: Route[] = [
     wer: ADMIN,
     h: (c) => {
       const { k } = c;
-      if (!k.cfg.entra) throw new Fehler(409, 'Für die Teams-App muss die Anmeldung mit Microsoft eingerichtet sein (ENTRA_TENANT_ID, ENTRA_CLIENT_ID, ENTRA_CLIENT_SECRET).');
-      if (k.cfg.teamsAppId) throw new Fehler(409, 'Die Teams-App ist über TEAMS_APP_ID in der .env eingerichtet. Ändern lässt sie sich dort – oder den Eintrag entfernen, dann hier.');
+      if (!k.cfg.entra)
+        throw new Fehler(
+          409,
+          'Für die Teams-App muss die Anmeldung mit Microsoft eingerichtet sein (ENTRA_TENANT_ID, ENTRA_CLIENT_ID, ENTRA_CLIENT_SECRET).',
+        );
+      if (k.cfg.teamsAppId)
+        throw new Fehler(
+          409,
+          'Die Teams-App ist über TEAMS_APP_ID in der .env eingerichtet. Ändern lässt sie sich dort – oder den Eintrag entfernen, dann hier.',
+        );
       const body = koerper(c);
       if (body.appId !== undefined) {
         const id = String(body.appId).trim().toLowerCase();
-        if (!GUID.test(id)) throw new Fehler(400, 'Die App-ID muss eine GUID sein, z. B. 12345678-abcd-4ef0-9876-0123456789ab.');
+        if (!GUID.test(id))
+          throw new Fehler(
+            400,
+            'Die App-ID muss eine GUID sein, z. B. 12345678-abcd-4ef0-9876-0123456789ab.',
+          );
         if (id !== teamsAppId(k)) {
           schreibe(k, 'teams_app_id', id);
           protokolliere(k.db, k.jetzt(), 'konto', 'teams_app', c.b, null, `App-ID ${id}`);
         }
       }
       if (body.aktiv !== undefined) {
-        if (typeof body.aktiv !== 'boolean') throw new Fehler(400, 'aktiv muss true oder false sein');
+        if (typeof body.aktiv !== 'boolean')
+          throw new Fehler(400, 'aktiv muss true oder false sein');
         teamsAppId(k);
         schreibe(k, 'teams_aktiv', body.aktiv ? '1' : '0');
-        protokolliere(k.db, k.jetzt(), 'konto', 'teams_app', c.b, null, body.aktiv ? 'eingeschaltet' : 'ausgeschaltet');
+        protokolliere(
+          k.db,
+          k.jetzt(),
+          'konto',
+          'teams_app',
+          c.b,
+          null,
+          body.aktiv ? 'eingeschaltet' : 'ausgeschaltet',
+        );
       }
       aktivGemerkt.delete(k);
       return { status: 200, body: stand(k) };
@@ -289,15 +385,31 @@ export const TEAMS_ROUTEN: Route[] = [
     p: '/api/teams/paket',
     wer: ADMIN,
     h: (c) => {
-      if (!c.k.cfg.entra) return { status: 409, body: { fehler: 'Für die Teams-App muss die Anmeldung mit Microsoft eingerichtet sein (ENTRA_TENANT_ID, ENTRA_CLIENT_ID, ENTRA_CLIENT_SECRET).' } };
+      if (!c.k.cfg.entra)
+        return {
+          status: 409,
+          body: {
+            fehler:
+              'Für die Teams-App muss die Anmeldung mit Microsoft eingerichtet sein (ENTRA_TENANT_ID, ENTRA_CLIENT_ID, ENTRA_CLIENT_SECRET).',
+          },
+        };
       const p = teamsPaket(c.k);
       protokolliere(c.k.db, c.k.jetzt(), 'konto', 'teams_paket', c.b, null, `Version ${p.version}`);
-      return { status: 200, datei: { typ: 'application/zip', inhalt: p.inhalt, dateiname: p.name } };
+      return {
+        status: 200,
+        datei: { typ: 'application/zip', inhalt: p.inhalt, dateiname: p.name },
+      };
     },
   },
 ];
 
-const ZEICHEN: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const ZEICHEN: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+};
 const esc = (s: string) => s.replace(/[&<>"']/g, (z) => ZEICHEN[z]);
 
 const STIL = `body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:#f6f7fb;color:#1f2433}
@@ -313,7 +425,8 @@ a:focus-visible,button:focus-visible{outline:3px solid #1f2433;outline-offset:3p
 const STIL_HASH = createHash('sha256').update(STIL).digest('base64');
 
 /** Wer den Reiter einbetten darf: Teams im Browser, am PC und am Handy (auch über Microsoft 365) */
-export const TEAMS_EINBETTEN = "frame-ancestors https://teams.microsoft.com https://*.teams.microsoft.com https://teams.cloud.microsoft https://*.cloud.microsoft https://*.office.com https://*.microsoft365.com";
+export const TEAMS_EINBETTEN =
+  'frame-ancestors https://teams.microsoft.com https://*.teams.microsoft.com https://teams.cloud.microsoft https://*.cloud.microsoft https://*.office.com https://*.microsoft365.com';
 
 /**
  * Inhalt des Reiters in Teams (/teams/app).
@@ -324,8 +437,14 @@ export const TEAMS_EINBETTEN = "frame-ancestors https://teams.microsoft.com http
  *   dort nur einen Hinweis mit „In der App öffnen“, statt das ganze Portal in den schmalen Bereich zu laden.
  * Die Seite enthält keine Daten; das Ziel ist immer ein eigener Pfad.
  */
-export function teamsReiter(k: Kontext, ziel: unknown, sso = false, abgemeldet = false): { html: string; csp: string } {
-  const roh = typeof ziel === 'string' && ziel.startsWith(HINWEIS) ? ziel.slice(HINWEIS.length) : ziel;
+export function teamsReiter(
+  k: Kontext,
+  ziel: unknown,
+  sso = false,
+  abgemeldet = false,
+): { html: string; csp: string } {
+  const roh =
+    typeof ziel === 'string' && ziel.startsWith(HINWEIS) ? ziel.slice(HINWEIS.length) : ziel;
   const pfad = sicheresZiel(roh);
   const neu = pfad !== '/' || roh === '/';
   const browser = esc(k.cfg.appUrl + pfad);
@@ -362,5 +481,8 @@ ${inhalt}
 </html>`;
   // die Bibliothek von Microsoft lädt die Liste erlaubter Microsoft-Adressen von res.cdn.office.net
   const skript = sso ? "script-src 'self'; connect-src 'self' https://res.cdn.office.net; " : '';
-  return { html, csp: `default-src 'none'; ${skript}style-src 'sha256-${STIL_HASH}'; base-uri 'none'; form-action 'none'; ${TEAMS_EINBETTEN}` };
+  return {
+    html,
+    csp: `default-src 'none'; ${skript}style-src 'sha256-${STIL_HASH}'; base-uri 'none'; form-action 'none'; ${TEAMS_EINBETTEN}`,
+  };
 }

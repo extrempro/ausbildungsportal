@@ -2,7 +2,11 @@
 
 export type LernStatus = 'rot' | 'gelb' | 'gruen';
 
-export const AMPEL_TEXT: Record<LernStatus, string> = { rot: 'Offen', gelb: 'In Arbeit', gruen: 'Sicher' };
+export const AMPEL_TEXT: Record<LernStatus, string> = {
+  rot: 'Offen',
+  gelb: 'In Arbeit',
+  gruen: 'Sicher',
+};
 export const AMPEL_FARBE: Record<LernStatus, string> = { rot: 'rot', gelb: 'gelb', gruen: 'gruen' };
 /** Faustregeln zur Selbsteinschätzung */
 export const AMPEL_REGEL: Record<LernStatus, string> = {

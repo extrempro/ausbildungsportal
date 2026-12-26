@@ -41,13 +41,24 @@ export type Schluessel = (kid: string) => Promise<KeyObject | null>;
 export function microsoftSchluessel(tenantId: string): Schluessel {
   let liste: { schluessel: Map<string, KeyObject>; geladen: number } | null = null;
   const lade = async () => {
-    const r = await fetch(`https://login.microsoftonline.com/${tenantId}/discovery/v2.0/keys`, { redirect: 'error', signal: AbortSignal.timeout(8000) });
-    if (!r.ok) throw new TeamsSsoFehler('Die Schlüssel von Microsoft sind nicht erreichbar (login.microsoftonline.com).');
-    const j = (await r.json()) as { keys?: { kid?: string; kty?: string; n?: string; e?: string }[] };
+    const r = await fetch(`https://login.microsoftonline.com/${tenantId}/discovery/v2.0/keys`, {
+      redirect: 'error',
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!r.ok)
+      throw new TeamsSsoFehler(
+        'Die Schlüssel von Microsoft sind nicht erreichbar (login.microsoftonline.com).',
+      );
+    const j = (await r.json()) as {
+      keys?: { kid?: string; kty?: string; n?: string; e?: string }[];
+    };
     const schluessel = new Map<string, KeyObject>();
     for (const k of j.keys ?? []) {
       if (k.kty !== 'RSA' || typeof k.kid !== 'string' || !k.n || !k.e) continue;
-      schluessel.set(k.kid, createPublicKey({ key: { kty: 'RSA', n: k.n, e: k.e }, format: 'jwk' }));
+      schluessel.set(
+        k.kid,
+        createPublicKey({ key: { kty: 'RSA', n: k.n, e: k.e }, format: 'jwk' }),
+      );
     }
     liste = { schluessel, geladen: Date.now() };
   };
@@ -74,25 +85,56 @@ export interface TeamsPerson {
 }
 
 /** Prüft das Token von Teams; wirft TeamsSsoFehler mit verständlicher Meldung. */
-export async function pruefeTeamsToken(token: string, e: { tenantId: string; clientId: string; appUrl: string }, schluessel: Schluessel, jetzt: Date): Promise<TeamsPerson> {
+export async function pruefeTeamsToken(
+  token: string,
+  e: { tenantId: string; clientId: string; appUrl: string },
+  schluessel: Schluessel,
+  jetzt: Date,
+): Promise<TeamsPerson> {
   const teile = token.split('.');
   if (teile.length !== 3 || token.length > 8000) throw new TeamsSsoFehler('Token ungültig (Form).');
   const kopf = teil<{ alg?: string; kid?: string; typ?: string }>(teile[0], 'Kopf');
-  if (kopf.alg !== 'RS256' || typeof kopf.kid !== 'string') throw new TeamsSsoFehler('Token ungültig (Verfahren).');
+  if (kopf.alg !== 'RS256' || typeof kopf.kid !== 'string')
+    throw new TeamsSsoFehler('Token ungültig (Verfahren).');
   const k = await schluessel(kopf.kid);
   if (!k) throw new TeamsSsoFehler('Token ungültig (unbekannter Schlüssel).');
-  if (!verify('RSA-SHA256', Buffer.from(`${teile[0]}.${teile[1]}`), k, Buffer.from(teile[2], 'base64url'))) throw new TeamsSsoFehler('Token ungültig (Signatur).');
+  if (
+    !verify(
+      'RSA-SHA256',
+      Buffer.from(`${teile[0]}.${teile[1]}`),
+      k,
+      Buffer.from(teile[2], 'base64url'),
+    )
+  )
+    throw new TeamsSsoFehler('Token ungültig (Signatur).');
   const p = teil<Record<string, unknown>>(teile[1], 'Inhalt');
 
-  const aussteller = [`https://sts.windows.net/${e.tenantId}/`, `https://login.microsoftonline.com/${e.tenantId}/v2.0`];
-  if (typeof p.iss !== 'string' || !aussteller.includes(p.iss) || p.tid !== e.tenantId) throw new TeamsSsoFehler('Das Token stammt aus einem anderen Microsoft-Mandanten.');
+  const aussteller = [
+    `https://sts.windows.net/${e.tenantId}/`,
+    `https://login.microsoftonline.com/${e.tenantId}/v2.0`,
+  ];
+  if (typeof p.iss !== 'string' || !aussteller.includes(p.iss) || p.tid !== e.tenantId)
+    throw new TeamsSsoFehler('Das Token stammt aus einem anderen Microsoft-Mandanten.');
   const ressource = teamsRessource(e.appUrl, e.clientId);
-  if (p.aud !== ressource && p.aud !== e.clientId) throw new TeamsSsoFehler(`Das Token ist für eine andere App ausgestellt. Erwartet: ${ressource}`);
+  if (p.aud !== ressource && p.aud !== e.clientId)
+    throw new TeamsSsoFehler(
+      `Das Token ist für eine andere App ausgestellt. Erwartet: ${ressource}`,
+    );
   const sek = jetzt.getTime() / 1000;
-  if (typeof p.exp !== 'number' || p.exp < sek - 60) throw new TeamsSsoFehler('Das Token ist abgelaufen.');
-  if (typeof p.nbf === 'number' && p.nbf > sek + 60) throw new TeamsSsoFehler('Das Token gilt noch nicht.');
-  if (!String(p.scp ?? '').split(' ').includes(TEAMS_BEREICH)) throw new TeamsSsoFehler(`Dem Token fehlt der Bereich ${TEAMS_BEREICH}.`);
-  if (!Object.hasOwn(TEAMS_CLIENTS, String(p.azp ?? p.appid ?? ''))) throw new TeamsSsoFehler('Das Token wurde nicht von Teams, Outlook oder Microsoft 365 angefordert.');
+  if (typeof p.exp !== 'number' || p.exp < sek - 60)
+    throw new TeamsSsoFehler('Das Token ist abgelaufen.');
+  if (typeof p.nbf === 'number' && p.nbf > sek + 60)
+    throw new TeamsSsoFehler('Das Token gilt noch nicht.');
+  if (
+    !String(p.scp ?? '')
+      .split(' ')
+      .includes(TEAMS_BEREICH)
+  )
+    throw new TeamsSsoFehler(`Dem Token fehlt der Bereich ${TEAMS_BEREICH}.`);
+  if (!Object.hasOwn(TEAMS_CLIENTS, String(p.azp ?? p.appid ?? '')))
+    throw new TeamsSsoFehler(
+      'Das Token wurde nicht von Teams, Outlook oder Microsoft 365 angefordert.',
+    );
   const oid = typeof p.oid === 'string' ? p.oid : '';
   if (!oid) throw new TeamsSsoFehler('Dem Token fehlt die Objekt-ID der Person.');
   const anmeldename = String(p.preferred_username ?? p.upn ?? '').toLowerCase();

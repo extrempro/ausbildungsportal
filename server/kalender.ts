@@ -12,7 +12,12 @@ function iso(x: Date): string {
 
 /** Ein Kalendertag als JJJJ-MM-TT, den es gibt – in den Jahren 1900 bis 2199 (davor und danach rechnet das Portal nicht). */
 export function gueltigesDatum(s: unknown): s is string {
-  return typeof s === 'string' && /^(19|2[01])\d{2}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(d(s).getTime()) && iso(d(s)) === s;
+  return (
+    typeof s === 'string' &&
+    /^(19|2[01])\d{2}-\d{2}-\d{2}$/.test(s) &&
+    !Number.isNaN(d(s).getTime()) &&
+    iso(d(s)) === s
+  );
 }
 
 export function plusTage(datum: string, n: number): string {
@@ -36,7 +41,11 @@ export function plusMonate(datum: string, n: number): string {
 export function monateZwischen(von: string, bis: string): number {
   const a = d(von);
   const b = d(bis);
-  return (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + (b.getUTCMonth() - a.getUTCMonth()) - (b.getUTCDate() < a.getUTCDate() ? 1 : 0);
+  return (
+    (b.getUTCFullYear() - a.getUTCFullYear()) * 12 +
+    (b.getUTCMonth() - a.getUTCMonth()) -
+    (b.getUTCDate() < a.getUTCDate() ? 1 : 0)
+  );
 }
 
 export function tageZwischen(von: string, bis: string): number {
@@ -94,11 +103,20 @@ export interface Dauer {
 export function ausbildungsdauer(e: DauerEingabe, regeldauer: number): Dauer | null {
   const beginn = e.ausbildungsbeginn;
   if (!gueltigesDatum(beginn)) return null;
-  const verkuerzung = Number.isInteger(e.verkuerzung_monate) ? Math.min(Math.max(e.verkuerzung_monate, 0), hoechsteVerkuerzung(regeldauer)) : 0;
+  const verkuerzung = Number.isInteger(e.verkuerzung_monate)
+    ? Math.min(Math.max(e.verkuerzung_monate, 0), hoechsteVerkuerzung(regeldauer))
+    : 0;
   const monate = regeldauer - verkuerzung;
   const endeVonHand = gueltigesDatum(e.vertragsende) && e.vertragsende > beginn;
   const ende = endeVonHand ? e.vertragsende : plusTage(plusMonate(beginn, monate), -1);
-  return { beginn, monate, verkuerzung, versatz: e.verkuerzung_art === 'anfang' ? verkuerzung : 0, ende, endeVonHand };
+  return {
+    beginn,
+    monate,
+    verkuerzung,
+    versatz: e.verkuerzung_art === 'anfang' ? verkuerzung : 0,
+    ende,
+    endeVonHand,
+  };
 }
 
 /** Ausbildungsjahr an einem Tag; angerechnete Monate zählen mit. */
@@ -119,11 +137,46 @@ export interface Ausbildungsstand {
   tage: number | null;
 }
 
-export function ausbildungsstand(e: DauerEingabe, regeldauer: number, heute: string): Ausbildungsstand {
+export function ausbildungsstand(
+  e: DauerEingabe,
+  regeldauer: number,
+  heute: string,
+): Ausbildungsstand {
   const dauer = ausbildungsdauer(e, regeldauer);
-  if (!dauer) return { phase: 'offen', ausbildungsjahr: null, beginn: null, ende: null, monate: null, endeVonHand: false, tage: null };
-  const gemeinsam = { beginn: dauer.beginn, ende: dauer.ende, monate: dauer.monate, endeVonHand: dauer.endeVonHand };
-  if (heute < dauer.beginn) return { ...gemeinsam, phase: 'vor', ausbildungsjahr: ausbildungsjahrAm(dauer, dauer.beginn), tage: tageZwischen(heute, dauer.beginn) };
-  if (heute > dauer.ende) return { ...gemeinsam, phase: 'beendet', ausbildungsjahr: ausbildungsjahrAm(dauer, dauer.ende), tage: null };
-  return { ...gemeinsam, phase: 'laufend', ausbildungsjahr: ausbildungsjahrAm(dauer, heute), tage: tageZwischen(heute, dauer.ende) };
+  if (!dauer)
+    return {
+      phase: 'offen',
+      ausbildungsjahr: null,
+      beginn: null,
+      ende: null,
+      monate: null,
+      endeVonHand: false,
+      tage: null,
+    };
+  const gemeinsam = {
+    beginn: dauer.beginn,
+    ende: dauer.ende,
+    monate: dauer.monate,
+    endeVonHand: dauer.endeVonHand,
+  };
+  if (heute < dauer.beginn)
+    return {
+      ...gemeinsam,
+      phase: 'vor',
+      ausbildungsjahr: ausbildungsjahrAm(dauer, dauer.beginn),
+      tage: tageZwischen(heute, dauer.beginn),
+    };
+  if (heute > dauer.ende)
+    return {
+      ...gemeinsam,
+      phase: 'beendet',
+      ausbildungsjahr: ausbildungsjahrAm(dauer, dauer.ende),
+      tage: null,
+    };
+  return {
+    ...gemeinsam,
+    phase: 'laufend',
+    ausbildungsjahr: ausbildungsjahrAm(dauer, heute),
+    tage: tageZwischen(heute, dauer.ende),
+  };
 }

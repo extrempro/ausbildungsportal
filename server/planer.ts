@@ -56,7 +56,16 @@ interface Daten {
   bekannt: string[] | null;
 }
 
-const LEER: Daten = { name: '', auftraggeber: '', termine: {}, haken: {}, phasen: null, antworten: {}, notizen: '', bekannt: null };
+const LEER: Daten = {
+  name: '',
+  auftraggeber: '',
+  termine: {},
+  haken: {},
+  phasen: null,
+  antworten: {},
+  notizen: '',
+  bekannt: null,
+};
 
 function json<T>(s: string | null, sonst: T): T {
   if (!s) return sonst;
@@ -69,7 +78,10 @@ function json<T>(s: string | null, sonst: T): T {
 }
 
 /** Der Planer aus dem Inhaltspaket des Berufs – unabhängig davon, ob er für den Azubi freigeschaltet ist. */
-export function planerDesBerufs(k: Kontext, azubiId: number): { paket: Paket; planer: Planer } | null {
+export function planerDesBerufs(
+  k: Kontext,
+  azubiId: number,
+): { paket: Paket; planer: Planer } | null {
   const paket = paketVon(k, { id: azubiId, rolle: 'azubi' });
   return paket?.inhalte.planer ? { paket, planer: paket.inhalte.planer } : null;
 }
@@ -80,7 +92,12 @@ export function planerDesPakets(k: Kontext, paketId: string | null): Planer | nu
 }
 
 export function istFreigeschaltet(db: DB, azubiId: number): boolean {
-  return (db.prepare('SELECT planer_frei AS f FROM azubi_profil WHERE benutzer_id = ?').get(azubiId) as { f: number } | undefined)?.f === 1;
+  return (
+    (
+      db.prepare('SELECT planer_frei AS f FROM azubi_profil WHERE benutzer_id = ?').get(azubiId) as
+        { f: number } | undefined
+    )?.f === 1
+  );
 }
 
 /** Der Planer, den dieser Azubi benutzen kann: freigeschaltet und im Paket vorhanden – sonst null. */
@@ -89,7 +106,11 @@ export function planerFuer(k: Kontext, azubiId: number): { paket: Paket; planer:
 }
 
 /** Zieht Eintragungen von alten auf neue Kennungen um (planer.md, „## Umbenennungen“). Vorhandenes am Ziel bleibt. */
-function benenneUm<T>(werte: Record<string, T>, um: Record<string, string>, vorsatz = ''): Record<string, T> {
+function benenneUm<T>(
+  werte: Record<string, T>,
+  um: Record<string, string>,
+  vorsatz = '',
+): Record<string, T> {
   const out = { ...werte };
   for (const [alt, neu] of Object.entries(um)) {
     if (vorsatz && (!alt.startsWith(vorsatz) || !neu.startsWith(vorsatz))) continue;
@@ -104,19 +125,32 @@ function benenneUm<T>(werte: Record<string, T>, um: Record<string, string>, vors
 }
 
 function lies(db: DB, azubiId: number, paket: Paket, planer: Planer): Daten {
-  const z = db.prepare('SELECT name, auftraggeber, termine, haken, phasen, antworten, notizen, bekannt, geaendert FROM planer WHERE azubi_id = ? AND paket = ?').get(azubiId, paket.id) as Zeile | undefined;
+  const z = db
+    .prepare(
+      'SELECT name, auftraggeber, termine, haken, phasen, antworten, notizen, bekannt, geaendert FROM planer WHERE azubi_id = ? AND paket = ?',
+    )
+    .get(azubiId, paket.id) as Zeile | undefined;
   if (!z) return { ...LEER };
-  const ohneTermine = Object.fromEntries(Object.entries(planer.umbenennungen).filter(([a]) => !a.startsWith('termine.')));
+  const ohneTermine = Object.fromEntries(
+    Object.entries(planer.umbenennungen).filter(([a]) => !a.startsWith('termine.')),
+  );
   return {
     name: z.name,
     auftraggeber: z.auftraggeber,
-    termine: benenneUm(json<Record<string, string>>(z.termine, {}), planer.umbenennungen, 'termine.'),
+    termine: benenneUm(
+      json<Record<string, string>>(z.termine, {}),
+      planer.umbenennungen,
+      'termine.',
+    ),
     haken: benenneUm(json<Record<string, true>>(z.haken, {}), ohneTermine),
     phasen: z.phasen === null ? null : json<Phase[]>(z.phasen, []),
     antworten: benenneUm(json<Record<string, string>>(z.antworten, {}), ohneTermine),
     notizen: z.notizen,
     // umbenannte Kennungen gelten als bekannt
-    bekannt: z.bekannt === null ? null : json<string[]>(z.bekannt, []).map((id) => planer.umbenennungen[id] ?? id),
+    bekannt:
+      z.bekannt === null
+        ? null
+        : json<string[]>(z.bekannt, []).map((id) => planer.umbenennungen[id] ?? id),
   };
 }
 
@@ -125,27 +159,52 @@ function schreibe(db: DB, jetzt: Date, azubiId: number, paket: Paket, d: Daten):
     `INSERT INTO planer (azubi_id, paket, name, auftraggeber, termine, haken, phasen, antworten, notizen, bekannt, geaendert) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(azubi_id, paket) DO UPDATE SET name = excluded.name, auftraggeber = excluded.auftraggeber, termine = excluded.termine, haken = excluded.haken,
        phasen = excluded.phasen, antworten = excluded.antworten, notizen = excluded.notizen, bekannt = excluded.bekannt, geaendert = excluded.geaendert`,
-  ).run(azubiId, paket.id, d.name, d.auftraggeber, JSON.stringify(d.termine), JSON.stringify(d.haken), d.phasen === null ? null : JSON.stringify(d.phasen), JSON.stringify(d.antworten), d.notizen, d.bekannt === null ? null : JSON.stringify(d.bekannt), jetzt.toISOString());
+  ).run(
+    azubiId,
+    paket.id,
+    d.name,
+    d.auftraggeber,
+    JSON.stringify(d.termine),
+    JSON.stringify(d.haken),
+    d.phasen === null ? null : JSON.stringify(d.phasen),
+    JSON.stringify(d.antworten),
+    d.notizen,
+    d.bekannt === null ? null : JSON.stringify(d.bekannt),
+    jetzt.toISOString(),
+  );
 }
 
 /**
  * Die eingetragenen Termine des Planers als Prüfungstermine – für Ausbildungsplan, Jahreskalender, Urlaub und Kalender-Abo.
  * Nur solange der Planer freigeschaltet ist und der Termin im Paket noch vorkommt.
  */
-export function planerTermine(k: Kontext, azubiId: number): { bezeichnung: string; datum: string; planer: true }[] {
+export function planerTermine(
+  k: Kontext,
+  azubiId: number,
+): { bezeichnung: string; datum: string; planer: true }[] {
   const p = planerFuer(k, azubiId);
   if (!p || p.planer.termine.length === 0) return [];
   const d = lies(k.db, azubiId, p.paket, p.planer);
   return p.planer.termine
     .filter((t) => gueltigesDatum(d.termine[t.id]))
-    .map((t) => ({ bezeichnung: `${p.planer.titel}: ${t.label}`, datum: d.termine[t.id], planer: true as const }))
+    .map((t) => ({
+      bezeichnung: `${p.planer.titel}: ${t.label}`,
+      datum: d.termine[t.id],
+      planer: true as const,
+    }))
     .sort((a, b) => a.datum.localeCompare(b.datum));
 }
 
 /** Prüfungstermine aus dem Profil und Termine aus dem Planer, nach Datum. */
-export function mitPlanerTerminen<T extends { bezeichnung: string; datum: string }>(k: Kontext, azubiId: number, pruefungen: T[]): (T | { bezeichnung: string; datum: string; planer: true })[] {
+export function mitPlanerTerminen<T extends { bezeichnung: string; datum: string }>(
+  k: Kontext,
+  azubiId: number,
+  pruefungen: T[],
+): (T | { bezeichnung: string; datum: string; planer: true })[] {
   const dazu = planerTermine(k, azubiId);
-  return dazu.length ? [...pruefungen, ...dazu].sort((a, b) => a.datum.localeCompare(b.datum)) : pruefungen;
+  return dazu.length
+    ? [...pruefungen, ...dazu].sort((a, b) => a.datum.localeCompare(b.datum))
+    : pruefungen;
 }
 
 function ansicht(planer: Planer, d: Daten) {
@@ -157,7 +216,9 @@ function ansicht(planer: Planer, d: Daten) {
     planer: inhalt,
     daten: {
       ...eintragungen,
-      phasen: d.phasen ?? (zeit ? zeit.phasen.map((p) => ({ name: p.name, soll: p.stunden, ist: 0 })) : []),
+      phasen:
+        d.phasen ??
+        (zeit ? zeit.phasen.map((p) => ({ name: p.name, soll: p.stunden, ist: 0 })) : []),
       // solange der Azubi nichts gespeichert hat, ist die Zeitplanung der Vorschlag aus dem Paket
       phasenVorschlag: d.phasen === null,
     },
@@ -184,18 +245,25 @@ function speichere(c: Ctx, m: ReturnType<typeof meiner>, daten: Daten) {
 function langtext(x: unknown, max: number, feld: string): string {
   const s = typeof x === 'string' ? x.replace(/\r\n?/g, '\n').trim() : '';
   if (s.length > max) throw new Fehler(400, `${feld}: höchstens ${max} Zeichen`);
-  if (/[\u0000-\u0008\u000b-\u001f\u007f]/.test(s)) throw new Fehler(400, `${feld} enthält unzulässige Zeichen`);
+  if (/[\u0000-\u0008\u000b-\u001f\u007f]/.test(s))
+    throw new Fehler(400, `${feld} enthält unzulässige Zeichen`);
   return s;
 }
 
 function stunden(x: unknown, feld: string): number {
   const n = typeof x === 'number' ? x : Number(String(x ?? '').replace(',', '.'));
-  if (!Number.isFinite(n) || n < 0 || n > MAX_STUNDEN) throw new Fehler(400, `${feld}: Stunden zwischen 0 und ${MAX_STUNDEN}`);
+  if (!Number.isFinite(n) || n < 0 || n > MAX_STUNDEN)
+    throw new Fehler(400, `${feld}: Stunden zwischen 0 und ${MAX_STUNDEN}`);
   return Math.round(n * 20) / 20; // auf 3 Minuten, wie im Berichtsheft
 }
 
 export const PLANER_ROUTEN: Route[] = [
-  { m: 'GET', p: '/api/planer', wer: ['azubi'], h: (c) => ({ status: 200, body: (({ planer, daten }) => ansicht(planer, daten))(meiner(c)) }) },
+  {
+    m: 'GET',
+    p: '/api/planer',
+    wer: ['azubi'],
+    h: (c) => ({ status: 200, body: (({ planer, daten }) => ansicht(planer, daten))(meiner(c)) }),
+  },
 
   {
     m: 'PUT',
@@ -204,7 +272,13 @@ export const PLANER_ROUTEN: Route[] = [
     h: (c) => {
       const m = meiner(c);
       const b = koerper(c);
-      return speichere(c, m, { ...m.daten, name: text(b.name ?? '', 300, m.planer.nameFeld, false), auftraggeber: m.planer.auftraggeberFeld ? text(b.auftraggeber ?? '', 300, m.planer.auftraggeberFeld, false) : m.daten.auftraggeber });
+      return speichere(c, m, {
+        ...m.daten,
+        name: text(b.name ?? '', 300, m.planer.nameFeld, false),
+        auftraggeber: m.planer.auftraggeberFeld
+          ? text(b.auftraggeber ?? '', 300, m.planer.auftraggeberFeld, false)
+          : m.daten.auftraggeber,
+      });
     },
   },
 
@@ -222,15 +296,21 @@ export const PLANER_ROUTEN: Route[] = [
       for (const t of m.planer.termine) {
         if (!(t.id in roh)) continue;
         const wert = roh[t.id];
-        if (wert !== '' && wert !== null && !gueltigesDatum(wert)) throw new Fehler(400, `„${t.label}“: Das Datum ist ungültig`);
-        if (gueltigesDatum(wert) && (wert < '2000-01-01' || wert > '2099-12-31')) throw new Fehler(400, `„${t.label}“: Das Jahr sieht nach einem Tippfehler aus – bitte prüfen`);
+        if (wert !== '' && wert !== null && !gueltigesDatum(wert))
+          throw new Fehler(400, `„${t.label}“: Das Datum ist ungültig`);
+        if (gueltigesDatum(wert) && (wert < '2000-01-01' || wert > '2099-12-31'))
+          throw new Fehler(
+            400,
+            `„${t.label}“: Das Jahr sieht nach einem Tippfehler aus – bitte prüfen`,
+          );
         const neu = gueltigesDatum(wert) ? wert : '';
         if ((termine[t.id] ?? '') !== neu) geaendert = true;
         if (neu) termine[t.id] = neu;
         else delete termine[t.id];
       }
       const antwort = speichere(c, m, { ...m.daten, termine });
-      if (geaendert) merkeAktivitaet(c.k.db, c.k.jetzt(), 'planer_termine', c.b.id, c.b, null, m.planer.titel);
+      if (geaendert)
+        merkeAktivitaet(c.k.db, c.k.jetzt(), 'planer_termine', c.b.id, c.b, null, m.planer.titel);
       return antwort;
     },
   },
@@ -243,7 +323,13 @@ export const PLANER_ROUTEN: Route[] = [
       const m = meiner(c);
       const b = koerper(c);
       const id = typeof b.id === 'string' ? b.id : '';
-      const erlaubt = new Set(m.planer.abschnitte.flatMap((a) => (a.art === 'checkliste' ? a.gruppen.flatMap((g) => g.punkte.map((p) => `${a.id}.${p.id}`)) : [])));
+      const erlaubt = new Set(
+        m.planer.abschnitte.flatMap((a) =>
+          a.art === 'checkliste'
+            ? a.gruppen.flatMap((g) => g.punkte.map((p) => `${a.id}.${p.id}`))
+            : [],
+        ),
+      );
       if (!erlaubt.has(id)) throw new Fehler(404, 'Diesen Punkt gibt es nicht');
       if (typeof b.an !== 'boolean') throw new Fehler(400, 'Angabe „an“ fehlt');
       const haken = { ...m.daten.haken };
@@ -259,13 +345,19 @@ export const PLANER_ROUTEN: Route[] = [
     wer: ['azubi'],
     h: (c) => {
       const m = meiner(c);
-      if (!m.planer.abschnitte.some((a) => a.art === 'zeitplanung')) throw new Fehler(404, 'Dieser Planer hat keine Zeitplanung');
+      if (!m.planer.abschnitte.some((a) => a.art === 'zeitplanung'))
+        throw new Fehler(404, 'Dieser Planer hat keine Zeitplanung');
       const roh = koerper(c).phasen;
-      if (!Array.isArray(roh) || roh.length > MAX_PHASEN) throw new Fehler(400, `Höchstens ${MAX_PHASEN} Phasen`);
+      if (!Array.isArray(roh) || roh.length > MAX_PHASEN)
+        throw new Fehler(400, `Höchstens ${MAX_PHASEN} Phasen`);
       const phasen: Phase[] = roh.map((x, i) => {
         if (!istObjekt(x)) throw new Fehler(400, 'Ungültige Phase');
         const name = text(x.name, 120, `Name der Phase ${i + 1}`);
-        return { name, soll: stunden(x.soll, `„${name}“ geplant`), ist: stunden(x.ist, `„${name}“ tatsächlich`) };
+        return {
+          name,
+          soll: stunden(x.soll, `„${name}“ geplant`),
+          ist: stunden(x.ist, `„${name}“ tatsächlich`),
+        };
       });
       return speichere(c, m, { ...m.daten, phasen });
     },
@@ -279,7 +371,11 @@ export const PLANER_ROUTEN: Route[] = [
       const m = meiner(c);
       const b = koerper(c);
       const id = typeof b.id === 'string' ? b.id : '';
-      const erlaubt = new Set(m.planer.abschnitte.flatMap((a) => (a.art === 'fragen' ? a.fragen.map((f) => `${a.id}.${f.id}`) : [])));
+      const erlaubt = new Set(
+        m.planer.abschnitte.flatMap((a) =>
+          a.art === 'fragen' ? a.fragen.map((f) => `${a.id}.${f.id}`) : [],
+        ),
+      );
       if (!erlaubt.has(id)) throw new Fehler(404, 'Diese Frage gibt es nicht');
       const t = langtext(b.text, 3000, 'Stichworte');
       const antworten = { ...m.daten.antworten };

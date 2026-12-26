@@ -66,7 +66,14 @@ function kopfwort(s: string): string {
 export function baueMail(cfg: Pick<SmtpEinstellung, 'absender'>, mail: Mail, jetzt: Date): string {
   const domain = cfg.absender.split('@')[1] ?? 'localhost';
   const zeilen = (base64: string) => base64.match(/.{1,76}/g)!.join('\r\n');
-  const teil = (typ: string, inhalt: string, weitere: string[] = []) => [`Content-Type: ${typ}`, 'Content-Transfer-Encoding: base64', ...weitere, '', zeilen(inhalt)].join('\r\n');
+  const teil = (typ: string, inhalt: string, weitere: string[] = []) =>
+    [
+      `Content-Type: ${typ}`,
+      'Content-Transfer-Encoding: base64',
+      ...weitere,
+      '',
+      zeilen(inhalt),
+    ].join('\r\n');
   const text = teil('text/plain; charset=utf-8', b64(mail.text.replace(/\r?\n/g, '\r\n')));
   const kopf = [
     `From: Ausbildungsportal <${einzeilig(cfg.absender)}>`,
@@ -81,12 +88,31 @@ export function baueMail(cfg: Pick<SmtpEinstellung, 'absender'>, mail: Mail, jet
 
   // Text und gestaltete Fassung als Alternativen; das Logo hängt an der gestalteten Fassung (multipart/related)
   const grenze = (art: string) => `=_${art}_${randomBytes(12).toString('hex')}`;
-  const mehrteilig = (art: string, g: string, teile: string[], zusatz = '') => [`Content-Type: multipart/${art}; boundary="${g}"${zusatz}`, '', ...teile.map((t) => `--${g}\r\n${t}`), `--${g}--`].join('\r\n');
+  const mehrteilig = (art: string, g: string, teile: string[], zusatz = '') =>
+    [
+      `Content-Type: multipart/${art}; boundary="${g}"${zusatz}`,
+      '',
+      ...teile.map((t) => `--${g}\r\n${t}`),
+      `--${g}--`,
+    ].join('\r\n');
   let html = teil('text/html; charset=utf-8', b64(mail.html.replace(/\r?\n/g, '\r\n')));
   if (mail.bild) {
     const cid = mail.bild.cid.replace(/[^A-Za-z0-9.@_-]/g, '');
-    const typ = /^image\/(png|jpeg)$/.test(mail.bild.typ) ? mail.bild.typ : 'application/octet-stream';
-    html = mehrteilig('related', grenze('rel'), [html, teil(typ, mail.bild.inhalt.toString('base64'), [`Content-ID: <${cid}>`, 'Content-Disposition: inline'])], '; type="text/html"');
+    const typ = /^image\/(png|jpeg)$/.test(mail.bild.typ)
+      ? mail.bild.typ
+      : 'application/octet-stream';
+    html = mehrteilig(
+      'related',
+      grenze('rel'),
+      [
+        html,
+        teil(typ, mail.bild.inhalt.toString('base64'), [
+          `Content-ID: <${cid}>`,
+          'Content-Disposition: inline',
+        ]),
+      ],
+      '; type="text/html"',
+    );
   }
   return [...kopf, mehrteilig('alternative', grenze('alt'), [text, html])].join('\r\n');
 }
@@ -94,7 +120,10 @@ export function baueMail(cfg: Pick<SmtpEinstellung, 'absender'>, mail: Mail, jet
 /** Liest Antworten des Servers zeilenweise; eine Antwort endet mit „250 …“ (Leerzeichen statt Bindestrich). */
 class Leitung {
   private puffer = '';
-  private wartend: { fertig: (a: { code: number; zeilen: string[] }) => void; fehler: (e: Error) => void } | null = null;
+  private wartend: {
+    fertig: (a: { code: number; zeilen: string[] }) => void;
+    fehler: (e: Error) => void;
+  } | null = null;
   private zeilen: string[] = [];
   private ende: Error | null = null;
   private readonly beiDaten = (d: Buffer) => {
@@ -102,7 +131,8 @@ class Leitung {
     this.verarbeite();
   };
   private readonly beiFehler = (e: Error) => this.schliesse(e);
-  private readonly beiEnde = () => this.schliesse(new MailFehler('Der Mailserver hat die Verbindung beendet'));
+  private readonly beiEnde = () =>
+    this.schliesse(new MailFehler('Der Mailserver hat die Verbindung beendet'));
   private readonly beiZeit = () => this.schliesse(new MailFehler('Der Mailserver antwortet nicht'));
 
   constructor(public socket: Socket) {
@@ -119,7 +149,13 @@ class Leitung {
 
   /** nach STARTTLS: dieselbe Leitung liest von der verschlüsselten Verbindung weiter */
   wechsle(s: Socket): void {
-    for (const [name, fn] of [['data', this.beiDaten], ['error', this.beiFehler], ['close', this.beiEnde], ['timeout', this.beiZeit]] as const) this.socket.off(name, fn as () => void);
+    for (const [name, fn] of [
+      ['data', this.beiDaten],
+      ['error', this.beiFehler],
+      ['close', this.beiEnde],
+      ['timeout', this.beiZeit],
+    ] as const)
+      this.socket.off(name, fn as () => void);
     this.puffer = '';
     this.socket = s;
     this.haenge(s);
@@ -147,7 +183,8 @@ class Leitung {
         w.fertig({ code: Number(zeile.slice(0, 3)), zeilen });
       }
     }
-    if (this.puffer.length > 100_000) this.schliesse(new MailFehler('Der Mailserver antwortet unverständlich'));
+    if (this.puffer.length > 100_000)
+      this.schliesse(new MailFehler('Der Mailserver antwortet unverständlich'));
   }
 
   antwort(): Promise<{ code: number; zeilen: string[] }> {
@@ -178,17 +215,24 @@ class Leitung {
 
 function uebersetze(e: Error): string {
   const code = (e as NodeJS.ErrnoException).code ?? '';
-  if (code === 'ENOTFOUND' || code === 'EAI_AGAIN') return 'Der Mailserver wurde nicht gefunden (Name prüfen)';
+  if (code === 'ENOTFOUND' || code === 'EAI_AGAIN')
+    return 'Der Mailserver wurde nicht gefunden (Name prüfen)';
   if (code === 'ECONNREFUSED') return 'Der Mailserver nimmt auf diesem Port keine Verbindung an';
-  if (code === 'ETIMEDOUT' || code === 'EHOSTUNREACH' || code === 'ENETUNREACH') return 'Der Mailserver ist nicht erreichbar';
-  if (/certificate|CERT_|self.signed|altname/i.test(`${code} ${e.message}`)) return 'Das Zertifikat des Mailservers wurde nicht anerkannt';
-  if (/wrong version number|SSL|TLS/i.test(e.message)) return 'Die verschlüsselte Verbindung kam nicht zustande (Port und SMTP_SICHERHEIT prüfen)';
+  if (code === 'ETIMEDOUT' || code === 'EHOSTUNREACH' || code === 'ENETUNREACH')
+    return 'Der Mailserver ist nicht erreichbar';
+  if (/certificate|CERT_|self.signed|altname/i.test(`${code} ${e.message}`))
+    return 'Das Zertifikat des Mailservers wurde nicht anerkannt';
+  if (/wrong version number|SSL|TLS/i.test(e.message))
+    return 'Die verschlüsselte Verbindung kam nicht zustande (Port und SMTP_SICHERHEIT prüfen)';
   return 'Die Verbindung zum Mailserver ist fehlgeschlagen';
 }
 
 function verbinde(cfg: SmtpEinstellung): Promise<Socket> {
   return new Promise((fertig, fehler) => {
-    const s: Socket = cfg.sicherheit === 'tls' ? tlsConnect({ host: cfg.host, port: cfg.port, servername: cfg.host, ca: cfg.ca }) : netConnect({ host: cfg.host, port: cfg.port });
+    const s: Socket =
+      cfg.sicherheit === 'tls'
+        ? tlsConnect({ host: cfg.host, port: cfg.port, servername: cfg.host, ca: cfg.ca })
+        : netConnect({ host: cfg.host, port: cfg.port });
     const zeit = setTimeout(() => {
       s.destroy();
       fehler(new MailFehler('Der Mailserver ist nicht erreichbar'));
@@ -223,7 +267,11 @@ function verschluessle(cfg: SmtpEinstellung, roh: Socket): Promise<Socket> {
 }
 
 /** Schickt eine Mail. Wirft MailFehler mit einem Text, der sich anzeigen lässt. */
-export async function sendeMail(cfg: SmtpEinstellung, mail: Mail, jetzt: Date = new Date()): Promise<void> {
+export async function sendeMail(
+  cfg: SmtpEinstellung,
+  mail: Mail,
+  jetzt: Date = new Date(),
+): Promise<void> {
   if (!istMailAdresse(mail.an)) throw new MailFehler('Die Adresse des Empfängers ist ungültig');
   const ich = hostname().replace(/[^A-Za-z0-9.-]/g, '') || 'localhost';
   const l = new Leitung(await verbinde(cfg));
@@ -231,21 +279,36 @@ export async function sendeMail(cfg: SmtpEinstellung, mail: Mail, jetzt: Date = 
     await l.befehl(null, [220], 'Der Mailserver meldet sich nicht wie erwartet');
     let kann = await l.befehl(`EHLO ${ich}`, [250], 'Der Mailserver lehnt die Begrüßung ab');
     if (cfg.sicherheit === 'starttls') {
-      if (!kann.some((z) => /^250[ -]STARTTLS\b/i.test(z))) throw new MailFehler('Der Mailserver bietet keine Verschlüsselung (STARTTLS) an – es wurde nichts gesendet');
+      if (!kann.some((z) => /^250[ -]STARTTLS\b/i.test(z)))
+        throw new MailFehler(
+          'Der Mailserver bietet keine Verschlüsselung (STARTTLS) an – es wurde nichts gesendet',
+        );
       await l.befehl('STARTTLS', [220], 'Der Mailserver lehnt die Verschlüsselung ab');
       l.wechsle(await verschluessle(cfg, l.socket));
       kann = await l.befehl(`EHLO ${ich}`, [250], 'Der Mailserver lehnt die Begrüßung ab');
     }
     if (cfg.benutzer) {
-      if (cfg.sicherheit === 'keine') throw new MailFehler('Anmeldung ohne Verschlüsselung ist nicht erlaubt');
+      if (cfg.sicherheit === 'keine')
+        throw new MailFehler('Anmeldung ohne Verschlüsselung ist nicht erlaubt');
       const verfahren = kann.find((z) => /^250[ -]AUTH\b/i.test(z))?.toUpperCase() ?? '';
       if (verfahren.includes('PLAIN')) {
-        await l.befehl(`AUTH PLAIN ${b64(`\0${cfg.benutzer}\0${cfg.passwort}`)}`, [235], 'Der Mailserver lehnt die Anmeldung ab (Benutzer oder Passwort)');
+        await l.befehl(
+          `AUTH PLAIN ${b64(`\0${cfg.benutzer}\0${cfg.passwort}`)}`,
+          [235],
+          'Der Mailserver lehnt die Anmeldung ab (Benutzer oder Passwort)',
+        );
       } else if (verfahren.includes('LOGIN')) {
         await l.befehl('AUTH LOGIN', [334], 'Der Mailserver lehnt die Anmeldung ab');
         await l.befehl(b64(cfg.benutzer), [334], 'Der Mailserver lehnt die Anmeldung ab');
-        await l.befehl(b64(cfg.passwort), [235], 'Der Mailserver lehnt die Anmeldung ab (Benutzer oder Passwort)');
-      } else throw new MailFehler('Der Mailserver bietet kein unterstütztes Anmeldeverfahren an (PLAIN oder LOGIN)');
+        await l.befehl(
+          b64(cfg.passwort),
+          [235],
+          'Der Mailserver lehnt die Anmeldung ab (Benutzer oder Passwort)',
+        );
+      } else
+        throw new MailFehler(
+          'Der Mailserver bietet kein unterstütztes Anmeldeverfahren an (PLAIN oder LOGIN)',
+        );
     }
     await l.befehl(`MAIL FROM:<${cfg.absender}>`, [250], 'Der Mailserver lehnt den Absender ab');
     await l.befehl(`RCPT TO:<${mail.an}>`, [250, 251], 'Der Mailserver lehnt den Empfänger ab');

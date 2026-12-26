@@ -99,7 +99,9 @@ export function vergleiche(u: UnterthemaInhalt, vorher: Bausteine): Aenderungen 
     frage: u.frage ? m('frage') : null,
     abbildungen: liste.abbildungen.map(m),
     // Zeilen einer weggefallenen Tabelle zählen nicht einzeln
-    entfernt: Object.keys(vorher).filter((k) => !(k in jetzt) && !(k.includes('|') && !(k.split('|')[0] in jetzt))).length,
+    entfernt: Object.keys(vorher).filter(
+      (k) => !(k in jetzt) && !(k.includes('|') && !(k.split('|')[0] in jetzt)),
+    ).length,
     markiert,
   };
 }

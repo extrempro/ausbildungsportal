@@ -5,11 +5,14 @@ import type { Logos } from '../api';
 import { AnmeldeBild } from '../anmeldeBild';
 
 const FEHLER: Record<string, string> = {
-  kein_zugang: 'Kein Zugang: Für dieses Microsoft-Konto gibt es im Ausbildungsportal kein Konto. Bitte wende dich an deinen Ausbilder.',
+  kein_zugang:
+    'Kein Zugang: Für dieses Microsoft-Konto gibt es im Ausbildungsportal kein Konto. Bitte wende dich an deinen Ausbilder.',
   gesperrt: 'Dieses Konto ist gesperrt. Bitte wende dich an deinen Ausbilder.',
-  abgelaufen: 'Die Anmeldung ist abgelaufen oder wurde in einem anderen Fenster begonnen. Bitte noch einmal versuchen.',
+  abgelaufen:
+    'Die Anmeldung ist abgelaufen oder wurde in einem anderen Fenster begonnen. Bitte noch einmal versuchen.',
   abgebrochen: 'Die Anmeldung bei Microsoft wurde abgebrochen.',
-  entra_fehler: 'Die Anmeldung über Microsoft ist fehlgeschlagen. Bitte später erneut versuchen oder den Administrator informieren.',
+  entra_fehler:
+    'Die Anmeldung über Microsoft ist fehlgeschlagen. Bitte später erneut versuchen oder den Administrator informieren.',
   entra_aus: 'Die Anmeldung über Microsoft ist noch nicht eingerichtet.',
 };
 
@@ -23,7 +26,11 @@ function raeumeAdresseAuf() {
   p.delete('abgemeldet');
   p.delete('fehler');
   const rest = p.toString();
-  window.history.replaceState(window.history.state, '', `${window.location.pathname}${rest ? `?${rest}` : ''}${window.location.hash}`);
+  window.history.replaceState(
+    window.history.state,
+    '',
+    `${window.location.pathname}${rest ? `?${rest}` : ''}${window.location.hash}`,
+  );
 }
 
 /**
@@ -31,7 +38,13 @@ function raeumeAdresseAuf() {
  * Unter /super steht statt der Microsoft-Anmeldung die lokale Anmeldung des Super-Admins.
  * `abgelaufen`: Die Sitzung ist abgelaufen, während das Portal offen war.
  */
-export function Anmelden({ superAdmin = false, abgelaufen = false }: { superAdmin?: boolean; abgelaufen?: boolean }) {
+export function Anmelden({
+  superAdmin = false,
+  abgelaufen = false,
+}: {
+  superAdmin?: boolean;
+  abgelaufen?: boolean;
+}) {
   const [status, setStatus] = useState<{ entra: boolean; dev: boolean } | null>(null);
   // nur eigene Einträge: „?fehler=__proto__“ fände sonst ein Objekt und die Seite bliebe leer
   const [fehler, setFehler] = useState(() => {
@@ -46,24 +59,33 @@ export function Anmelden({ superAdmin = false, abgelaufen = false }: { superAdmi
 
   useEffect(() => {
     raeumeAdresseAuf();
-    api<{ entra: boolean; dev: boolean }>('GET', '/api/auth/status').then(setStatus, () => setStatus({ entra: false, dev: false }));
+    api<{ entra: boolean; dev: boolean }>('GET', '/api/auth/status').then(setStatus, () =>
+      setStatus({ entra: false, dev: false }),
+    );
     api<Logos>('GET', '/api/branding').then(setLogos, () => {});
   }, []);
 
-  const sende = (pfad: string, daten: (f: FormData) => unknown) => async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setLaeuft(true);
-    setFehler('');
-    try {
-      await api('POST', pfad, daten(new FormData(e.currentTarget)));
-      window.location.assign('/');
-    } catch (err) {
-      setFehler(err instanceof Error ? err.message : 'Anmeldung fehlgeschlagen');
-      setLaeuft(false);
-    }
-  };
+  const sende =
+    (pfad: string, daten: (f: FormData) => unknown) => async (e: FormEvent<HTMLFormElement>) => {
+      e.preventDefault();
+      setLaeuft(true);
+      setFehler('');
+      try {
+        await api('POST', pfad, daten(new FormData(e.currentTarget)));
+        window.location.assign('/');
+      } catch (err) {
+        setFehler(err instanceof Error ? err.message : 'Anmeldung fehlgeschlagen');
+        setLaeuft(false);
+      }
+    };
 
-  const titel = superAdmin ? 'Anmeldung für den Super-Admin' : abgelaufen ? 'Erneut anmelden' : abgemeldet ? 'Du bist abgemeldet' : 'Anmelden';
+  const titel = superAdmin
+    ? 'Anmeldung für den Super-Admin'
+    : abgelaufen
+      ? 'Erneut anmelden'
+      : abgemeldet
+        ? 'Du bist abgemeldet'
+        : 'Anmelden';
 
   return (
     <div className="anmelde-seite">
@@ -78,7 +100,10 @@ export function Anmelden({ superAdmin = false, abgelaufen = false }: { superAdmi
         </div>
         <div className="anmelde-leitsatz">
           <p className="anmelde-leitsatz-gross">Deine Ausbildung an einem Ort.</p>
-          <p>Plan, Berichtsheft, Urlaub und Lernen – für Azubis, Ausbildungsbeauftragte und Ausbilder.</p>
+          <p>
+            Plan, Berichtsheft, Urlaub und Lernen – für Azubis, Ausbildungsbeauftragte und
+            Ausbilder.
+          </p>
         </div>
       </div>
 
@@ -87,7 +112,9 @@ export function Anmelden({ superAdmin = false, abgelaufen = false }: { superAdmi
           {logo && <img src={logo} alt="Logo des Betriebs" className="anmelde-logo" />}
           <div>
             <h1 className="anmelde-titel">Ausbildungsportal</h1>
-            <p className="anmelde-unter">{superAdmin ? 'Verwaltung' : 'Ausbildungsplan, Berichtsheft und Lernen'}</p>
+            <p className="anmelde-unter">
+              {superAdmin ? 'Verwaltung' : 'Ausbildungsplan, Berichtsheft und Lernen'}
+            </p>
           </div>
           <h2 className="anmelde-h2">{titel}</h2>
 
@@ -99,7 +126,8 @@ export function Anmelden({ superAdmin = false, abgelaufen = false }: { superAdmi
           {abgemeldet && (
             <p className="hinweis gut" role="status">
               <strong>Deine Sitzung im Ausbildungsportal ist beendet.</strong>
-              {!superAdmin && ' Bei Microsoft bist du weiterhin angemeldet. An einem gemeinsam genutzten Gerät meldest du dich dort auch ab.'}
+              {!superAdmin &&
+                ' Bei Microsoft bist du weiterhin angemeldet. An einem gemeinsam genutzten Gerät meldest du dich dort auch ab.'}
             </p>
           )}
           {fehler && (
@@ -110,10 +138,21 @@ export function Anmelden({ superAdmin = false, abgelaufen = false }: { superAdmi
 
           {superAdmin ? (
             <>
-              <form className="anmelde-formular" onSubmit={sende('/api/auth/lokal', (f) => ({ benutzername: f.get('benutzername'), passwort: f.get('passwort') }))}>
+              <form
+                className="anmelde-formular"
+                onSubmit={sende('/api/auth/lokal', (f) => ({
+                  benutzername: f.get('benutzername'),
+                  passwort: f.get('passwort'),
+                }))}
+              >
                 <label>
                   Benutzername
-                  <input name="benutzername" autoComplete="username" autoCapitalize="none" required />
+                  <input
+                    name="benutzername"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    required
+                  />
                 </label>
                 <label>
                   Passwort
@@ -124,27 +163,44 @@ export function Anmelden({ superAdmin = false, abgelaufen = false }: { superAdmi
                 </button>
               </form>
               <p className="leise klein">
-                Azubis, Ausbildungsbeauftragte und Ausbilder melden sich <a href="/">auf der Startseite mit Microsoft</a> an.
+                Azubis, Ausbildungsbeauftragte und Ausbilder melden sich{' '}
+                <a href="/">auf der Startseite mit Microsoft</a> an.
               </p>
             </>
           ) : status?.entra ? (
             <>
-              {!abgelaufen && !abgemeldet && !fehler && <p className="leise">Melde dich mit deinem Firmenkonto an.</p>}
+              {!abgelaufen && !abgemeldet && !fehler && (
+                <p className="leise">Melde dich mit deinem Firmenkonto an.</p>
+              )}
               <a className="knopf gross anmelde-knopf" href="/api/auth/entra/login">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
                   <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
                   <path d="M10 16l4-4-4-4" />
                   <path d="M14 12H4" />
                 </svg>
                 {abgemeldet ? 'Wieder anmelden' : 'Mit Microsoft anmelden'}
               </a>
-              <p className="leise klein">Du wirst zu Microsoft weitergeleitet und danach automatisch zurückgebracht. Das Ausbildungsportal sieht dein Passwort nie.</p>
+              <p className="leise klein">
+                Du wirst zu Microsoft weitergeleitet und danach automatisch zurückgebracht. Das
+                Ausbildungsportal sieht dein Passwort nie.
+              </p>
             </>
           ) : (
             <p className="leise">
               {status ? (
                 <>
-                  Die Anmeldung über Microsoft ist noch nicht eingerichtet. Der Super-Admin meldet sich unter <a href="/super">/super</a> an.
+                  Die Anmeldung über Microsoft ist noch nicht eingerichtet. Der Super-Admin meldet
+                  sich unter <a href="/super">/super</a> an.
                 </>
               ) : (
                 'Lädt …'
@@ -155,7 +211,10 @@ export function Anmelden({ superAdmin = false, abgelaufen = false }: { superAdmi
           {status?.dev && (
             <details className="klapp">
               <summary>Entwicklung: als Testkonto anmelden</summary>
-              <form className="anmelde-formular" onSubmit={sende('/api/auth/dev', (f) => ({ anmeldename: f.get('anmeldename') }))}>
+              <form
+                className="anmelde-formular"
+                onSubmit={sende('/api/auth/dev', (f) => ({ anmeldename: f.get('anmeldename') }))}
+              >
                 <label>
                   Entra-Anmeldename eines vorhandenen Kontos
                   <input name="anmeldename" type="email" required />
@@ -167,7 +226,11 @@ export function Anmelden({ superAdmin = false, abgelaufen = false }: { superAdmi
             </details>
           )}
         </div>
-        {!superAdmin && <p className="anmelde-fuss leise klein">Zugang nur mit einem Konto im Ausbildungsportal – das legt dein Ausbilder an.</p>}
+        {!superAdmin && (
+          <p className="anmelde-fuss leise klein">
+            Zugang nur mit einem Konto im Ausbildungsportal – das legt dein Ausbilder an.
+          </p>
+        )}
       </main>
     </div>
   );

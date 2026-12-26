@@ -20,9 +20,14 @@ const WURZEL = fileURLToPath(new URL('..', import.meta.url));
 export const BILDER = join(WURZEL, 'e2e', 'ergebnis');
 /** `E2E_ABBILD=<Abbild>`: die Tests laufen gegen den Container aus diesem Abbild statt gegen den Quelltext (CI, Schritt „e2e-abbild“). */
 const ABBILD = process.env.E2E_ABBILD ?? '';
-if (ABBILD && !/^[a-z0-9][a-z0-9._/:@-]*$/.test(ABBILD)) throw new Error(`E2E_ABBILD ist kein Name eines Abbilds: ${ABBILD}`);
+if (ABBILD && !/^[a-z0-9][a-z0-9._/:@-]*$/.test(ABBILD))
+  throw new Error(`E2E_ABBILD ist kein Name eines Abbilds: ${ABBILD}`);
 
-export const ADMIN = { name: 'chef', start: 'Start-Passwort-2026!', passwort: 'Neues-Passwort-2026!' };
+export const ADMIN = {
+  name: 'chef',
+  start: 'Start-Passwort-2026!',
+  passwort: 'Neues-Passwort-2026!',
+};
 export const PETRA = 'petra.lang@firma.test';
 export const BEA = 'bea.auft@firma.test';
 export const ANNA = 'anna@firma.test';
@@ -57,14 +62,26 @@ async function freierPort(): Promise<number> {
 function schreibeLernmodul(dir: string): void {
   const p = join(dir, 'muster');
   mkdirSync(join(p, 'themen'), { recursive: true });
-  writeFileSync(join(p, 'paket.json'), JSON.stringify({ titel: 'Musterberuf', quelle: 'Testdaten', lizenz: 'nur für Tests' }));
+  writeFileSync(
+    join(p, 'paket.json'),
+    JSON.stringify({ titel: 'Musterberuf', quelle: 'Testdaten', lizenz: 'nur für Tests' }),
+  );
   writeFileSync(join(p, 'meta.json'), JSON.stringify({ stand: '2026-01-01' }));
-  writeFileSync(join(p, 'themenfelder.json'), JSON.stringify([{ id: 'grundlagen', icon: 'book-open', lernfelder: ['LF 1'], pruefung: ['Teil 1'] }, { id: 'praxis', icon: 'book-open', lernfelder: [], pruefung: [] }]));
+  writeFileSync(
+    join(p, 'themenfelder.json'),
+    JSON.stringify([
+      { id: 'grundlagen', icon: 'book-open', lernfelder: ['LF 1'], pruefung: ['Teil 1'] },
+      { id: 'praxis', icon: 'book-open', lernfelder: [], pruefung: [] },
+    ]),
+  );
   writeFileSync(
     join(p, 'themen', 'grundlagen.md'),
     '---\ntitel: Grundlagen\n---\n\nDas Wichtigste zum Einstieg.\n\n## Begriffe {#begriffe}\n\n### Kernbegriffe\n- **Auftrag:** Was erledigt werden soll.\n- **Termin:** Bis wann es fertig sein muss.\n\n### Merksatz\nErst fragen, dann anfangen.\n\n## Ablauf {#ablauf}\n\n### Kernbegriffe\n- **Planen:** Schritte festlegen.\n\n## Zusatz: Mehr zum Planen {#planen}\ntyp: text\nzu: ablauf\n\nEin kurzer Text.\n\n### Vorgehen\n1. Aufschreiben\n2. Ordnen\n',
   );
-  writeFileSync(join(p, 'themen', 'praxis.md'), '---\ntitel: Praxis\n---\n\nAus dem Alltag.\n\n## Werkzeug {#werkzeug}\n\n### Kernbegriffe\n- **Pflege:** Nach der Arbeit reinigen.\n');
+  writeFileSync(
+    join(p, 'themen', 'praxis.md'),
+    '---\ntitel: Praxis\n---\n\nAus dem Alltag.\n\n## Werkzeug {#werkzeug}\n\n### Kernbegriffe\n- **Pflege:** Nach der Arbeit reinigen.\n',
+  );
   writeFileSync(
     join(p, 'planer.md'),
     '---\ntitel: Abschlussarbeit\nname-feld: Titel der Arbeit\n---\n\nDein Vorhaben Schritt für Schritt.\n\n## Termine\n\n- Abgabe am {#abgabe}\n\n## Checkliste: Vorbereitung {#vorbereitung}\n\n- Thema festgelegt {#thema}\n- Zeitplan gemacht {#zeitplan}\n',
@@ -79,7 +96,11 @@ export class Api {
   async ruf<T = Record<string, any>>(methode: string, pfad: string, body?: unknown): Promise<T> {
     const r = await fetch(this.url + pfad, {
       method: methode,
-      headers: { Origin: this.url, ...(this.cookie ? { Cookie: this.cookie } : {}), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      headers: {
+        Origin: this.url,
+        ...(this.cookie ? { Cookie: this.cookie } : {}),
+        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+      },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const gesetzt = r.headers.getSetCookie?.() ?? [];
@@ -93,7 +114,11 @@ export class Api {
   async status(methode: string, pfad: string, body?: unknown): Promise<number> {
     const r = await fetch(this.url + pfad, {
       method: methode,
-      headers: { Origin: this.url, ...(this.cookie ? { Cookie: this.cookie } : {}), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      headers: {
+        Origin: this.url,
+        ...(this.cookie ? { Cookie: this.cookie } : {}),
+        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+      },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     await r.arrayBuffer();
@@ -130,13 +155,24 @@ export interface Portal {
   /** Legt Konten, Beruf, Profile und Zuweisung an. `adminEingerichtet`: Der Super-Admin hat sein Startpasswort schon geändert (im Test der ersten Anmeldung). */
   grunddaten(o?: { adminEingerichtet?: boolean }): Promise<Grunddaten>;
   /** Neue Sitzung im Browser, angemeldet als dieses Konto. Das Angebot der Führung und des Begleiters ist schon weggeklickt. */
-  seite(wer: string, o?: { breite?: number; hoehe?: number; dunkel?: boolean; mitAngeboten?: boolean; /** Pixel je Punkt – 2 für scharfe Bildschirmfotos am Handy */ schaerfe?: number }): Promise<Page>;
+  seite(
+    wer: string,
+    o?: {
+      breite?: number;
+      hoehe?: number;
+      dunkel?: boolean;
+      mitAngeboten?: boolean;
+      /** Pixel je Punkt – 2 für scharfe Bildschirmfotos am Handy */ schaerfe?: number;
+    },
+  ): Promise<Page>;
   /** Neue Sitzung ohne Anmeldung */
   leer(o?: { breite?: number; hoehe?: number; dunkel?: boolean; schaerfe?: number }): Promise<Page>;
   stop(): Promise<void>;
 }
 
-export async function startePortal(o: { lernmodul?: (ordner: string) => void; deutsch?: boolean; env?: Record<string, string> } = {}): Promise<Portal> {
+export async function startePortal(
+  o: { lernmodul?: (ordner: string) => void; deutsch?: boolean; env?: Record<string, string> } = {},
+): Promise<Portal> {
   const port = await freierPort();
   const url = `http://127.0.0.1:${port}`;
   const ordner = mkdtempSync(join(tmpdir(), 'portal-e2e-'));
@@ -166,12 +202,38 @@ export async function startePortal(o: { lernmodul?: (ordner: string) => void; de
         'docker',
         [
           // gehärtet wie im Betrieb (docker-compose.yml); nur ein lokal gebautes Abbild, nie eines aus dem Netz
-          'run', '--rm', '--pull', 'never', '--name', `portal-e2e-${port}`, '--network', 'host', '--read-only', '--tmpfs', '/tmp',
-          '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--pids-limit', '200', '--memory', '2g',
-          '--user', `${process.getuid?.() ?? 1000}:${process.getgid?.() ?? 1000}`,
-          '-v', `${join(ordner, 'daten')}:/daten`, '-v', `${join(ordner, 'lernen')}:/lernen:ro`,
-          ...Object.entries({ ...umgebung('/daten', '/lernen'), TZ: Intl.DateTimeFormat().resolvedOptions().timeZone }).flatMap(([k, v]) => ['-e', `${k}=${v}`]),
-          ABBILD, 'node_modules/.bin/tsx', 'server/index.ts',
+          'run',
+          '--rm',
+          '--pull',
+          'never',
+          '--name',
+          `portal-e2e-${port}`,
+          '--network',
+          'host',
+          '--read-only',
+          '--tmpfs',
+          '/tmp',
+          '--cap-drop',
+          'ALL',
+          '--security-opt',
+          'no-new-privileges',
+          '--pids-limit',
+          '200',
+          '--memory',
+          '2g',
+          '--user',
+          `${process.getuid?.() ?? 1000}:${process.getgid?.() ?? 1000}`,
+          '-v',
+          `${join(ordner, 'daten')}:/daten`,
+          '-v',
+          `${join(ordner, 'lernen')}:/lernen:ro`,
+          ...Object.entries({
+            ...umgebung('/daten', '/lernen'),
+            TZ: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          }).flatMap(([k, v]) => ['-e', `${k}=${v}`]),
+          ABBILD,
+          'node_modules/.bin/tsx',
+          'server/index.ts',
         ],
         { stdio: ['ignore', 'pipe', 'pipe'] },
       )
@@ -202,16 +264,33 @@ export async function startePortal(o: { lernmodul?: (ordner: string) => void; de
 
   // Für Bildschirmfotos der ganze Browser mit deutscher Oberfläche: Datumsfelder zeigen dann TT.MM.JJJJ, Dateifelder „Datei auswählen“.
   // Die Tests nehmen den schlanken Standard – dort spielt das keine Rolle.
-  const browser = await chromium.launch(o.deutsch ? { channel: 'chromium', env: { ...process.env, LANGUAGE: 'de', LANG: 'de_DE.UTF-8' } } : {});
+  const browser = await chromium.launch(
+    o.deutsch
+      ? { channel: 'chromium', env: { ...process.env, LANGUAGE: 'de', LANG: 'de_DE.UTF-8' } }
+      : {},
+  );
   const probleme: string[] = [];
   const seiten: Page[] = [];
 
-  async function neu(opt: { breite?: number; hoehe?: number; dunkel?: boolean; schaerfe?: number } = {}): Promise<Page> {
-    const ctx = await browser.newContext({ viewport: { width: opt.breite ?? PC.breite, height: opt.hoehe ?? PC.hoehe }, colorScheme: opt.dunkel ? 'dark' : 'light', locale: 'de-DE', deviceScaleFactor: opt.schaerfe ?? 1 });
+  async function neu(
+    opt: { breite?: number; hoehe?: number; dunkel?: boolean; schaerfe?: number } = {},
+  ): Promise<Page> {
+    const ctx = await browser.newContext({
+      viewport: { width: opt.breite ?? PC.breite, height: opt.hoehe ?? PC.hoehe },
+      colorScheme: opt.dunkel ? 'dark' : 'light',
+      locale: 'de-DE',
+      deviceScaleFactor: opt.schaerfe ?? 1,
+    });
     const page = await ctx.newPage();
     page.setDefaultTimeout(10_000);
     // 401/403/404 kommen bei Rechte-Prüfungen absichtlich vor
-    page.on('console', (m) => m.type() === 'error' && !/status of 40[0-9]/.test(m.text()) && probleme.push(`${new URL(page.url()).pathname}: ${m.text()}`));
+    page.on(
+      'console',
+      (m) =>
+        m.type() === 'error' &&
+        !/status of 40[0-9]/.test(m.text()) &&
+        probleme.push(`${new URL(page.url()).pathname}: ${m.text()}`),
+    );
     page.on('pageerror', (e) => probleme.push(`${new URL(page.url()).pathname}: ${String(e)}`));
     seiten.push(page);
     return page;
@@ -231,16 +310,33 @@ export async function startePortal(o: { lernmodul?: (ordner: string) => void; de
         await admin.alsAdmin(ADMIN.start);
         await admin.ruf('PUT', '/api/ich/passwort', { alt: ADMIN.start, neu: ADMIN.passwort });
       }
-      const konto = async (wer: Api, rolle: string, anmeldename: string, anzeigename: string) => (await wer.ruf('POST', '/api/konten', { rolle, anmeldename, anzeigename })).konto.id as number;
+      const konto = async (wer: Api, rolle: string, anmeldename: string, anzeigename: string) =>
+        (await wer.ruf('POST', '/api/konten', { rolle, anmeldename, anzeigename })).konto
+          .id as number;
       const petra = await konto(admin, 'ausbilder', PETRA, 'Petra Lang');
       const bea = await konto(admin, 'beauftragter', BEA, 'Bea Auft');
       const p = await new Api(url).als(PETRA);
       const anna = await konto(p, 'azubi', ANNA, 'Anna Azubi');
       const ben = await konto(p, 'azubi', BEN, 'Ben Beispiel');
-      const beruf = (await p.ruf('POST', '/api/stammdaten/berufe', { bezeichnung: 'Musterberuf', fachrichtung: '', regeldauerMonate: 36, lernpaket: 'muster' })).beruf.id as number;
+      const beruf = (
+        await p.ruf('POST', '/api/stammdaten/berufe', {
+          bezeichnung: 'Musterberuf',
+          fachrichtung: '',
+          regeldauerMonate: 36,
+          lernpaket: 'muster',
+        })
+      ).beruf.id as number;
       // Anna ist seit gut einem Jahr dabei, mit Lernmodul und freigeschaltetem Planer; Ben hat noch kein Profil
-      await p.ruf('PUT', `/api/azubis/${anna}/profil`, { ausbildungsbeginn: inTagen(-400), berufId: beruf, ausbilderId: petra, urlaubstage: 30, planerFrei: true });
-      await p.ruf('PUT', `/api/azubis/${anna}/zuweisungen`, { zuweisungen: [{ beauftragterId: bea }] });
+      await p.ruf('PUT', `/api/azubis/${anna}/profil`, {
+        ausbildungsbeginn: inTagen(-400),
+        berufId: beruf,
+        ausbilderId: petra,
+        urlaubstage: 30,
+        planerFrei: true,
+      });
+      await p.ruf('PUT', `/api/azubis/${anna}/zuweisungen`, {
+        zuweisungen: [{ beauftragterId: bea }],
+      });
       return { petra, bea, anna, ben, beruf };
     },
     async seite(wer, opt = {}) {
@@ -261,8 +357,14 @@ export async function startePortal(o: { lernmodul?: (ordner: string) => void; de
       await page.waitForLoadState('networkidle');
       if (!opt.mitAngeboten) {
         // die Führung merkt sich der Browser, den Begleiter das Konto – die Angebote stören sonst jeden weiteren Schritt
-        await page.locator('.fuehrung-angebot button:has-text("Später")').click({ timeout: 1500 }).catch(() => undefined);
-        await page.locator('.begleiter-angebot button:has-text("Nein danke")').click({ timeout: 1500 }).catch(() => undefined);
+        await page
+          .locator('.fuehrung-angebot button:has-text("Später")')
+          .click({ timeout: 1500 })
+          .catch(() => undefined);
+        await page
+          .locator('.begleiter-angebot button:has-text("Nein danke")')
+          .click({ timeout: 1500 })
+          .catch(() => undefined);
       }
       return page;
     },
@@ -288,20 +390,36 @@ export async function fotografiere(portal: Portal, name: string): Promise<void> 
   mkdirSync(BILDER, { recursive: true });
   const seiten = (portal as Portal & { seiten: Page[] }).seiten.filter((s) => !s.isClosed());
   for (const [i, s] of seiten.entries()) {
-    await s.screenshot({ path: join(BILDER, `${name.replace(/[^a-z0-9äöüß]+/gi, '-').slice(0, 60)}-${i + 1}.png`), fullPage: true }).catch(() => undefined);
+    await s
+      .screenshot({
+        path: join(BILDER, `${name.replace(/[^a-z0-9äöüß]+/gi, '-').slice(0, 60)}-${i + 1}.png`),
+        fullPage: true,
+      })
+      .catch(() => undefined);
   }
 }
 
 /** Führt einen Testschritt aus; scheitert er, entstehen Bildschirmfotos unter e2e/ergebnis/. */
-export function mitFoto(portal: () => Portal, name: string, fn: () => Promise<void>): () => Promise<void> {
+export function mitFoto(
+  portal: () => Portal,
+  name: string,
+  fn: () => Promise<void>,
+): () => Promise<void> {
   return async () => {
     try {
       await fn();
     } catch (e) {
       await fotografiere(portal(), name);
       // was auf den offenen Seiten steht, hilft im Log mehr als die nackte Fehlermeldung
-      for (const seite of (portal() as Portal & { seiten: Page[] }).seiten.filter((x) => !x.isClosed())) {
-        const kurz = await seite.evaluate(() => `${location.pathname} | ${(document.querySelector('main')?.textContent ?? document.body.textContent ?? '').replace(/\s+/g, ' ').slice(0, 400)}`).catch(() => '');
+      for (const seite of (portal() as Portal & { seiten: Page[] }).seiten.filter(
+        (x) => !x.isClosed(),
+      )) {
+        const kurz = await seite
+          .evaluate(
+            () =>
+              `${location.pathname} | ${(document.querySelector('main')?.textContent ?? document.body.textContent ?? '').replace(/\s+/g, ' ').slice(0, 400)}`,
+          )
+          .catch(() => '');
         if (kurz) console.log(`  offen: ${kurz}`);
       }
       throw e;
@@ -310,10 +428,12 @@ export function mitFoto(portal: () => Portal, name: string, fn: () => Promise<vo
 }
 
 /** Wie viele Pixel die Seite breiter ist als das Fenster – 0 heißt: kein waagerechter Überlauf. */
-export const ueberlauf = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+export const ueberlauf = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 /** Text eines Elements, Leerraum zusammengezogen */
-export const text = async (page: Page, sel: string) => ((await page.locator(sel).first().textContent()) ?? '').replace(/\s+/g, ' ').trim();
+export const text = async (page: Page, sel: string) =>
+  ((await page.locator(sel).first().textContent()) ?? '').replace(/\s+/g, ' ').trim();
 
 /** Geht im Portal zu einer Seite und wartet, bis sie steht. */
 export async function oeffne(page: Page, url: string, pfad: string): Promise<void> {

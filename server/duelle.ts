@@ -70,10 +70,17 @@ interface RegalStand {
   an: number;
   duelle_an: number;
 }
-const regalVon = (db: DB, azubi: number) => db.prepare('SELECT an, duelle_an FROM regal WHERE azubi_id = ?').get(azubi) as RegalStand | undefined;
+const regalVon = (db: DB, azubi: number) =>
+  db.prepare('SELECT an, duelle_an FROM regal WHERE azubi_id = ?').get(azubi) as
+    RegalStand | undefined;
 
 function berufVon(db: DB, azubi: number): number | null {
-  return (db.prepare('SELECT beruf_id AS b FROM azubi_profil WHERE benutzer_id = ?').get(azubi) as { b: number | null } | undefined)?.b ?? null;
+  return (
+    (
+      db.prepare('SELECT beruf_id AS b FROM azubi_profil WHERE benutzer_id = ?').get(azubi) as
+        { b: number | null } | undefined
+    )?.b ?? null
+  );
 }
 
 function meinPaket(c: Ctx): Paket {
@@ -84,7 +91,8 @@ function meinPaket(c: Ctx): Paket {
 
 /** Regal angelegt und sichtbar – Voraussetzung für alles hier. */
 function pruefeRegal(c: Ctx): RegalStand {
-  if (!vaultErlaubt(c.k.db)) throw new Fehler(409, 'Der Game Vault ist für dieses Portal ausgeschaltet');
+  if (!vaultErlaubt(c.k.db))
+    throw new Fehler(409, 'Der Game Vault ist für dieses Portal ausgeschaltet');
   const r = regalVon(c.k.db, c.b.id);
   if (!r || r.an !== 1) throw new Fehler(409, 'Leg zuerst dein Regal im Game Vault an');
   return r;
@@ -127,7 +135,9 @@ function leseErgebnis(roh: string | null): Ergebnis | null {
 function fertig(d: DuellZeile, s: Seite, jetzt: number): boolean {
   if (d[`${s}_ergebnis`]) return true;
   const start = d[`${s}_start`];
-  return !!start && jetzt > Date.parse(start) + (d.spiel === 'sprint' ? DUELL.sprintMs : DUELL.memoryMs);
+  return (
+    !!start && jetzt > Date.parse(start) + (d.spiel === 'sprint' ? DUELL.sprintMs : DUELL.memoryMs)
+  );
 }
 
 /** Wer gewinnt? Sprint: mehr richtig. Memory: beendet vor nicht beendet, dann weniger Züge, dann weniger Zeit. */
@@ -147,7 +157,8 @@ function ausgang(d: DuellZeile): { von: boolean; gegen: boolean } {
 }
 
 function gibPokal(db: DB, azubi: number, spiel: Spiel): void {
-  const z = db.prepare('SELECT pokale FROM regal WHERE azubi_id = ?').get(azubi) as { pokale: string } | undefined;
+  const z = db.prepare('SELECT pokale FROM regal WHERE azubi_id = ?').get(azubi) as
+    { pokale: string } | undefined;
   if (!z) return;
   let p: Record<string, number> = {};
   try {
@@ -166,7 +177,9 @@ function gibPokal(db: DB, azubi: number, spiel: Spiel): void {
 function raeumeAuf(c: Ctx, azubi: number): void {
   const { db } = c.k;
   const jetzt = c.k.jetzt().getTime();
-  const zeilen = db.prepare('SELECT * FROM duell WHERE von = ? OR gegen = ?').all(azubi, azubi) as unknown as DuellZeile[];
+  const zeilen = db
+    .prepare('SELECT * FROM duell WHERE von = ? OR gegen = ?')
+    .all(azubi, azubi) as unknown as DuellZeile[];
   for (const d of zeilen) {
     const alter = jetzt - Date.parse(d.erstellt);
     if (!d.gewertet && fertig(d, 'von', jetzt) && fertig(d, 'gegen', jetzt)) {
@@ -174,38 +187,55 @@ function raeumeAuf(c: Ctx, azubi: number): void {
       if (sieg.von) gibPokal(db, d.von, d.spiel);
       if (sieg.gegen) gibPokal(db, d.gegen, d.spiel);
       // Tropfen fürs Mitmachen erst jetzt: für jede Seite, die gespielt hat – egal, wie es ausgeht
-      for (const s of ['von', 'gegen'] as const) if (d[`${s}_start`]) db.prepare('UPDATE regal SET duell_tropfen = duell_tropfen + ? WHERE azubi_id = ?').run(DUELL.tropfen, d[s]);
+      for (const s of ['von', 'gegen'] as const)
+        if (d[`${s}_start`])
+          db.prepare('UPDATE regal SET duell_tropfen = duell_tropfen + ? WHERE azubi_id = ?').run(
+            DUELL.tropfen,
+            d[s],
+          );
       db.prepare('UPDATE duell SET gewertet = 1 WHERE id = ?').run(d.id);
       // „Ergebnis da“ – ohne Punkte und ohne Namen; wer gerade selbst fragt, sieht es ohnehin
-      for (const id of [d.von, d.gegen]) if (id !== c.b.id) merkeDuell(db, c.k.jetzt(), 'duell_ergebnis', id);
+      for (const id of [d.von, d.gegen])
+        if (id !== c.b.id) merkeDuell(db, c.k.jetzt(), 'duell_ergebnis', id);
       continue;
     }
-    if (d.gewertet ? alter > DUELL.ergebnisTage * TAG : alter > DUELL.fristTage * TAG) db.prepare('DELETE FROM duell WHERE id = ?').run(d.id);
+    if (d.gewertet ? alter > DUELL.ergebnisTage * TAG : alter > DUELL.fristTage * TAG)
+      db.prepare('DELETE FROM duell WHERE id = ?').run(d.id);
   }
 }
 
 function meinDuell(c: Ctx): DuellZeile {
   raeumeAuf(c, c.b.id);
-  const d = c.k.db.prepare('SELECT * FROM duell WHERE id = ? AND (von = ? OR gegen = ?)').get(idAus(c.p.id), c.b.id, c.b.id) as DuellZeile | undefined;
+  const d = c.k.db
+    .prepare('SELECT * FROM duell WHERE id = ? AND (von = ? OR gegen = ?)')
+    .get(idAus(c.p.id), c.b.id, c.b.id) as DuellZeile | undefined;
   // ein fremdes Duell gibt es für dich nicht
   if (!d) throw new Fehler(404, 'Dieses Duell gibt es nicht (mehr)');
   return d;
 }
 
 /** offene Duelle einer Person: alle, die noch nicht gewertet sind */
-const offene = (db: DB, azubi: number) => (db.prepare('SELECT COUNT(*) AS n FROM duell WHERE (von = ? OR gegen = ?) AND gewertet = 0').get(azubi, azubi) as { n: number }).n;
+const offene = (db: DB, azubi: number) =>
+  (
+    db
+      .prepare('SELECT COUNT(*) AS n FROM duell WHERE (von = ? OR gegen = ?) AND gewertet = 0')
+      .get(azubi, azubi) as { n: number }
+  ).n;
 
 function felderVon(p: Paket) {
   const begriffe = kartenVon(p.inhalte).filter((k) => k.art === 'begriff');
   return p.inhalte.themenfelder.map((f) => ({
     id: f.id,
     titel: f.titel,
-    begriffe: new Set(begriffe.filter((k) => k.feld === f.id).map((k) => k.vorne.toLowerCase())).size,
+    begriffe: new Set(begriffe.filter((k) => k.feld === f.id).map((k) => k.vorne.toLowerCase()))
+      .size,
   }));
 }
 
 function feldTitel(p: Paket, feld: string): string {
-  return feld === 'alle' ? 'Alle Themenfelder' : (p.inhalte.themenfelder.find((f) => f.id === feld)?.titel ?? feld);
+  return feld === 'alle'
+    ? 'Alle Themenfelder'
+    : (p.inhalte.themenfelder.find((f) => f.id === feld)?.titel ?? feld);
 }
 
 /** Die Runde – für beide gleich, weil sie aus dem gespeicherten Startwert entsteht. */
@@ -213,7 +243,10 @@ function runde(p: Paket, d: Pick<DuellZeile, 'spiel' | 'feld' | 'seed'>) {
   const r = zufall(d.seed);
   const alle = kartenVon(p.inhalte).filter((k) => k.art === 'begriff');
   const auswahl = d.feld === 'alle' ? alle : alle.filter((k) => k.feld === d.feld);
-  const eindeutig = mische(auswahl, r).filter((k, i, l) => k.hinten[0] && l.findIndex((x) => x.vorne.toLowerCase() === k.vorne.toLowerCase()) === i);
+  const eindeutig = mische(auswahl, r).filter(
+    (k, i, l) =>
+      k.hinten[0] && l.findIndex((x) => x.vorne.toLowerCase() === k.vorne.toLowerCase()) === i,
+  );
   if (d.spiel === 'memory') {
     const paare = eindeutig.slice(0, DUELL.paare);
     const karten = mische(
@@ -267,13 +300,15 @@ export function pruefeMemory(karten: { paar: string; art: string }[], zuege: unk
   for (const z of zuege) {
     if (!Array.isArray(z) || z.length !== 2) throw new Fehler(400, 'Ungültige Züge');
     const [i, j] = z as unknown[];
-    if (typeof i !== 'number' || typeof j !== 'number' || i === j || !karten[i] || !karten[j]) throw new Fehler(400, 'Ungültige Züge');
+    if (typeof i !== 'number' || typeof j !== 'number' || i === j || !karten[i] || !karten[j])
+      throw new Fehler(400, 'Ungültige Züge');
     const a = karten[i];
     const b = karten[j];
     if (gefunden.has(a.paar) || gefunden.has(b.paar)) throw new Fehler(400, 'Ungültige Züge');
     if (a.paar === b.paar && a.art !== b.art) gefunden.add(a.paar);
   }
-  if (gefunden.size * 2 !== karten.length) throw new Fehler(400, 'Es sind noch nicht alle Paare gefunden');
+  if (gefunden.size * 2 !== karten.length)
+    throw new Fehler(400, 'Es sind noch nicht alle Paare gefunden');
   return zuege.length;
 }
 
@@ -285,8 +320,19 @@ function sicht(c: Ctx, p: Paket, d: DuellZeile, namen: Map<number, string>) {
   const ichFertig = fertig(d, ich, jetzt);
   const erFertig = fertig(d, er, jetzt);
   const gegnerId = andererId(d, c.b.id);
-  const stand = d.gewertet ? 'ergebnis' : ich === 'gegen' && !d.angenommen ? 'einladung' : !d[`${ich}_start`] ? 'spielen' : !ichFertig ? 'laeuft' : 'warten';
-  const rest = Math.max(0, Math.ceil((Date.parse(d.erstellt) + DUELL.fristTage * TAG - jetzt) / TAG));
+  const stand = d.gewertet
+    ? 'ergebnis'
+    : ich === 'gegen' && !d.angenommen
+      ? 'einladung'
+      : !d[`${ich}_start`]
+        ? 'spielen'
+        : !ichFertig
+          ? 'laeuft'
+          : 'warten';
+  const rest = Math.max(
+    0,
+    Math.ceil((Date.parse(d.erstellt) + DUELL.fristTage * TAG - jetzt) / TAG),
+  );
   const basis = {
     id: d.id,
     spiel: d.spiel,
@@ -308,7 +354,8 @@ function sicht(c: Ctx, p: Paket, d: DuellZeile, namen: Map<number, string>) {
     ergebnis: {
       ich: leseErgebnis(d[`${ich}_ergebnis`]),
       er: leseErgebnis(d[`${er}_ergebnis`]),
-      ausgang: sieg[ich] && sieg[er] ? 'gleich' : sieg[ich] ? 'sieg' : sieg[er] ? 'niederlage' : 'keiner',
+      ausgang:
+        sieg[ich] && sieg[er] ? 'gleich' : sieg[ich] ? 'sieg' : sieg[er] ? 'niederlage' : 'keiner',
       pokal: sieg[ich],
     },
   };
@@ -316,7 +363,11 @@ function sicht(c: Ctx, p: Paket, d: DuellZeile, namen: Map<number, string>) {
 
 function namenVon(db: DB, ids: number[]): Map<number, string> {
   if (!ids.length) return new Map();
-  const z = db.prepare(`SELECT id, anzeigename AS name FROM benutzer WHERE id IN (${ids.map(() => '?').join(',')})`).all(...ids) as unknown as { id: number; name: string }[];
+  const z = db
+    .prepare(
+      `SELECT id, anzeigename AS name FROM benutzer WHERE id IN (${ids.map(() => '?').join(',')})`,
+    )
+    .all(...ids) as unknown as { id: number; name: string }[];
   return new Map(z.map((x) => [x.id, x.name]));
 }
 
@@ -355,9 +406,13 @@ function uebersicht(c: Ctx) {
       regeln: DUELL,
     };
   raeumeAuf(c, c.b.id);
-  const zeilen = db.prepare('SELECT * FROM duell WHERE von = ? OR gegen = ? ORDER BY id DESC').all(c.b.id, c.b.id) as unknown as DuellZeile[];
+  const zeilen = db
+    .prepare('SELECT * FROM duell WHERE von = ? OR gegen = ? ORDER BY id DESC')
+    .all(c.b.id, c.b.id) as unknown as DuellZeile[];
   const mit = mitspielerVon(db, c.b.id);
-  const namen = namenVon(db, [...new Set([...zeilen.map((d) => andererId(d, c.b.id)), ...mit.map((m) => m.id)])]);
+  const namen = namenVon(db, [
+    ...new Set([...zeilen.map((d) => andererId(d, c.b.id)), ...mit.map((m) => m.id)]),
+  ]);
   const ichOffen = zeilen.filter((d) => !d.gewertet).length;
   return {
     erlaubt: true,
@@ -419,20 +474,39 @@ export const DUELL_ROUTEN: Route[] = [
       const { db } = c.k;
       const spiel = b.spiel;
       const feld = b.feld;
-      if (spiel !== 'sprint' && spiel !== 'memory') throw new Fehler(400, 'Dieses Spiel gibt es nicht');
-      if (typeof feld !== 'string' || (feld !== 'alle' && !p.inhalte.themenfelder.some((f) => f.id === feld))) throw new Fehler(400, 'Dieses Themenfeld gibt es nicht');
+      if (spiel !== 'sprint' && spiel !== 'memory')
+        throw new Fehler(400, 'Dieses Spiel gibt es nicht');
+      if (
+        typeof feld !== 'string' ||
+        (feld !== 'alle' && !p.inhalte.themenfelder.some((f) => f.id === feld))
+      )
+        throw new Fehler(400, 'Dieses Themenfeld gibt es nicht');
       raeumeAuf(c, c.b.id);
       const gegen = typeof b.gegen === 'number' ? b.gegen : NaN;
       // nur wer mitmacht und denselben Beruf hat – alle anderen gibt es hier nicht
       const er = mitspielerVon(db, c.b.id).find((m) => m.id === gegen);
       if (!er) throw new Fehler(404, 'Diese Person kannst du nicht herausfordern');
       raeumeAuf(c, er.id);
-      if (!genugBegriffe(p, spiel, feld)) throw new Fehler(409, 'In diesem Themenfeld gibt es zu wenige Begriffe für ein Duell');
-      if (offene(db, c.b.id) >= DUELL.maxOffen) throw new Fehler(409, `Du hast schon ${DUELL.maxOffen} Duelle offen`);
-      const schon = db.prepare('SELECT 1 FROM duell WHERE gewertet = 0 AND ((von = ? AND gegen = ?) OR (von = ? AND gegen = ?))').get(c.b.id, er.id, er.id, c.b.id);
+      if (!genugBegriffe(p, spiel, feld))
+        throw new Fehler(409, 'In diesem Themenfeld gibt es zu wenige Begriffe für ein Duell');
+      if (offene(db, c.b.id) >= DUELL.maxOffen)
+        throw new Fehler(409, `Du hast schon ${DUELL.maxOffen} Duelle offen`);
+      const schon = db
+        .prepare(
+          'SELECT 1 FROM duell WHERE gewertet = 0 AND ((von = ? AND gegen = ?) OR (von = ? AND gegen = ?))',
+        )
+        .get(c.b.id, er.id, er.id, c.b.id);
       if (schon) throw new Fehler(409, `Mit ${er.name.split(' ')[0]} läuft schon ein Duell`);
-      if (offene(db, er.id) >= DUELL.maxOffen) throw new Fehler(409, `${er.name.split(' ')[0]} hat gerade schon ${DUELL.maxOffen} Duelle offen`);
-      const neu = db.prepare('INSERT INTO duell (spiel, feld, seed, von, gegen, erstellt) VALUES (?, ?, ?, ?, ?, ?)').run(spiel, feld, randomInt(1, 2 ** 31 - 1), c.b.id, er.id, jetztIso(c));
+      if (offene(db, er.id) >= DUELL.maxOffen)
+        throw new Fehler(
+          409,
+          `${er.name.split(' ')[0]} hat gerade schon ${DUELL.maxOffen} Duelle offen`,
+        );
+      const neu = db
+        .prepare(
+          'INSERT INTO duell (spiel, feld, seed, von, gegen, erstellt) VALUES (?, ?, ?, ?, ?, ?)',
+        )
+        .run(spiel, feld, randomInt(1, 2 ** 31 - 1), c.b.id, er.id, jetztIso(c));
       merkeDuell(db, c.k.jetzt(), 'duell_neu', er.id);
       return {
         status: 200,
@@ -464,7 +538,8 @@ export const DUELL_ROUTEN: Route[] = [
       pruefeDabei(c);
       const p = meinPaket(c);
       const d = meinDuell(c);
-      if (d.gegen !== c.b.id) throw new Fehler(409, 'Diese Herausforderung hast du selbst geschickt');
+      if (d.gegen !== c.b.id)
+        throw new Fehler(409, 'Diese Herausforderung hast du selbst geschickt');
       c.k.db.prepare('UPDATE duell SET angenommen = 1 WHERE id = ?').run(d.id);
       const neu = meinDuell(c);
       return {
@@ -482,7 +557,8 @@ export const DUELL_ROUTEN: Route[] = [
     h: (c) => {
       pruefeRegal(c);
       const d = meinDuell(c);
-      if (d.angenommen) throw new Fehler(409, 'Das Duell läuft schon – es endet von selbst nach 3 Tagen');
+      if (d.angenommen)
+        throw new Fehler(409, 'Das Duell läuft schon – es endet von selbst nach 3 Tagen');
       c.k.db.prepare('DELETE FROM duell WHERE id = ?').run(d.id);
       return { status: 200, body: uebersicht(c) };
     },
@@ -499,11 +575,15 @@ export const DUELL_ROUTEN: Route[] = [
       const d = meinDuell(c);
       const ich = seiteVon(d, c.b.id);
       if (d.gewertet) throw new Fehler(409, 'Dieses Duell ist schon ausgewertet');
-      if (d[`${ich}_start`]) throw new Fehler(409, 'Deine Runde hast du schon gestartet – sie zählt so, wie sie war');
-      if (berufVon(c.k.db, d.von) !== berufVon(c.k.db, d.gegen)) throw new Fehler(409, 'Ihr seid nicht mehr im selben Ausbildungsberuf');
+      if (d[`${ich}_start`])
+        throw new Fehler(409, 'Deine Runde hast du schon gestartet – sie zählt so, wie sie war');
+      if (berufVon(c.k.db, d.von) !== berufVon(c.k.db, d.gegen))
+        throw new Fehler(409, 'Ihr seid nicht mehr im selben Ausbildungsberuf');
       const { db } = c.k;
       // wer spielt, nimmt damit auch an
-      db.prepare(`UPDATE duell SET ${ich}_start = ?, angenommen = CASE WHEN ? = 'gegen' THEN 1 ELSE angenommen END WHERE id = ?`).run(jetztIso(c), ich, d.id);
+      db.prepare(
+        `UPDATE duell SET ${ich}_start = ?, angenommen = CASE WHEN ? = 'gegen' THEN 1 ELSE angenommen END WHERE id = ?`,
+      ).run(jetztIso(c), ich, d.id);
       const r = runde(p, d);
       return {
         status: 200,
@@ -530,13 +610,19 @@ export const DUELL_ROUTEN: Route[] = [
       const ich = seiteVon(d, c.b.id);
       const start = d[`${ich}_start`];
       if (!start) throw new Fehler(409, 'Starte zuerst deine Runde');
-      if (d[`${ich}_ergebnis`] || fertig(d, ich, c.k.jetzt().getTime())) throw new Fehler(409, 'Deine Runde ist schon vorbei');
+      if (d[`${ich}_ergebnis`] || fertig(d, ich, c.k.jetzt().getTime()))
+        throw new Fehler(409, 'Deine Runde ist schon vorbei');
       const r = runde(p, d);
       const b = koerper(c);
       let ergebnis: Ergebnis;
       if (d.spiel === 'sprint') {
         const antworten = b.antworten;
-        if (!Array.isArray(antworten) || antworten.length > r.fragen.length || antworten.some((a) => typeof a !== 'string')) throw new Fehler(400, 'Ungültige Antworten');
+        if (
+          !Array.isArray(antworten) ||
+          antworten.length > r.fragen.length ||
+          antworten.some((a) => typeof a !== 'string')
+        )
+          throw new Fehler(400, 'Ungültige Antworten');
         ergebnis = {
           punkte: (antworten as string[]).filter((a, i) => a === r.fragen[i].richtig).length,
         };
@@ -544,7 +630,9 @@ export const DUELL_ROUTEN: Route[] = [
         const zuege = pruefeMemory(r.karten, b.zuege);
         ergebnis = { zuege, ms: c.k.jetzt().getTime() - Date.parse(start) };
       }
-      c.k.db.prepare(`UPDATE duell SET ${ich}_ergebnis = ? WHERE id = ?`).run(JSON.stringify(ergebnis), d.id);
+      c.k.db
+        .prepare(`UPDATE duell SET ${ich}_ergebnis = ? WHERE id = ?`)
+        .run(JSON.stringify(ergebnis), d.id);
       const neu = meinDuell(c);
       return {
         status: 200,
@@ -565,7 +653,9 @@ export const DUELL_ROUTEN: Route[] = [
       const ich = seiteVon(d, c.b.id);
       const { db } = c.k;
       db.prepare(`UPDATE duell SET ${ich}_gesehen = 1 WHERE id = ?`).run(d.id);
-      db.prepare('DELETE FROM duell WHERE id = ? AND von_gesehen = 1 AND gegen_gesehen = 1').run(d.id);
+      db.prepare('DELETE FROM duell WHERE id = ? AND von_gesehen = 1 AND gegen_gesehen = 1').run(
+        d.id,
+      );
       return { status: 200, body: { ok: true } };
     },
   },

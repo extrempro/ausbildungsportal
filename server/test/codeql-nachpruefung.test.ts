@@ -1,5 +1,14 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -50,7 +59,11 @@ test('Cookie: __proto__, constructor, prototype, toString, hasOwnProperty – ke
     assert.equal(r.status, 401, cookie);
     await r.arrayBuffer();
   }
-  assert.equal(({} as Record<string, unknown>)[name], undefined, 'Object.prototype nicht verschmutzt');
+  assert.equal(
+    ({} as Record<string, unknown>)[name],
+    undefined,
+    'Object.prototype nicht verschmutzt',
+  );
   // daneben das echte Cookie: wird gefunden
   const r = await ich(`__proto__=x; constructor=y; ${name}=${gueltig}; toString=z`);
   assert.equal(r.status, 200);
@@ -67,7 +80,17 @@ test('Cookie: doppelte Namen – der letzte gilt (wie bisher), kein Mischen', as
 });
 
 test('Cookie: leerer Name, nur „=“, ohne „=“, Leerzeichen, „=“ im Wert – kein Fehler, nichts wird angemeldet', async () => {
-  for (const cookie of ['=x', ' =x', '=', ';;;', 'ohnewert', `${name}`, `${name}=`, `${name}=${gueltig}=`, `x${name}=${gueltig}`]) {
+  for (const cookie of [
+    '=x',
+    ' =x',
+    '=',
+    ';;;',
+    'ohnewert',
+    `${name}`,
+    `${name}=`,
+    `${name}=${gueltig}=`,
+    `x${name}=${gueltig}`,
+  ]) {
     const r = await ich(cookie);
     assert.equal(r.status, 401, cookie);
     await r.arrayBuffer();
@@ -98,14 +121,18 @@ test('Cookie: sehr lange Werte und viele Namen – unterhalb der Kopfgrenze 401,
 
 // ---------- SVG-Bilder der Lerninhalte ----------
 
-const SVG = (text: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><text x="1" y="5">${text}</text></svg>`;
+const SVG = (text: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><text x="1" y="5">${text}</text></svg>`;
 
 function paket(bild = 'bild.svg'): string {
   const dir = mkdtempSync(join(tmpdir(), 'lern-np-'));
   mkdirSync(join(dir, 'themen'));
   mkdirSync(join(dir, 'bilder'));
   writeFileSync(join(dir, 'meta.json'), JSON.stringify({ stand: '2026-11-01' }));
-  writeFileSync(join(dir, 'themenfelder.json'), JSON.stringify([{ id: 'netz', icon: 'network', lernfelder: [], pruefung: [] }]));
+  writeFileSync(
+    join(dir, 'themenfelder.json'),
+    JSON.stringify([{ id: 'netz', icon: 'network', lernfelder: [], pruefung: [] }]),
+  );
   writeFileSync(
     join(dir, 'themen', 'netz.md'),
     `---\ntitel: Netz\n---\n\nWorum es geht.\n\n## Aufbau {#aufbau}\n\n### Abbildung: Aufbau\n![Ein Beispielbild](${bild})\n`,
@@ -113,16 +140,38 @@ function paket(bild = 'bild.svg'): string {
   return dir;
 }
 
-const svgVon = (i: ReturnType<typeof ladeInhalte>) => i.themenfelder[0]?.unterthemen[0]?.abbildungen[0]?.bilder[0]?.svg ?? '';
-const fehlerText = (i: ReturnType<typeof ladeInhalte>) => i.meldungen.filter((m) => m.level === 'fehler').map((m) => m.text).join(' | ');
+const svgVon = (i: ReturnType<typeof ladeInhalte>) =>
+  i.themenfelder[0]?.unterthemen[0]?.abbildungen[0]?.bilder[0]?.svg ?? '';
+const fehlerText = (i: ReturnType<typeof ladeInhalte>) =>
+  i.meldungen
+    .filter((m) => m.level === 'fehler')
+    .map((m) => m.text)
+    .join(' | ');
 const offeneFds = () => readdirSync('/proc/self/fd').length;
 
 test('SVG: Pfadangaben wie ../, absolute Pfade, Unterordner, Großbuchstaben, Nullbyte werden schon beim Lesen der Markdown-Datei abgelehnt', () => {
-  for (const datei of ['../geheim.svg', '../../etc/passwd.svg', '/etc/x.svg', 'unter/bild.svg', 'Bild.svg', 'bild.svg/..', 'bild.svg\u0000', '..svg/../x.svg', 'bild.SVG', '%2e%2e%2fx.svg']) {
-    const { thema, meldungen } = parseThemaMarkdown(`---\ntitel: T\n---\n\nW.\n\n## A {#a}\n\n### Abbildung: A\n![Beschreibung](${datei})\n`, 'themen/t.md');
+  for (const datei of [
+    '../geheim.svg',
+    '../../etc/passwd.svg',
+    '/etc/x.svg',
+    'unter/bild.svg',
+    'Bild.svg',
+    'bild.svg/..',
+    'bild.svg\u0000',
+    '..svg/../x.svg',
+    'bild.SVG',
+    '%2e%2e%2fx.svg',
+  ]) {
+    const { thema, meldungen } = parseThemaMarkdown(
+      `---\ntitel: T\n---\n\nW.\n\n## A {#a}\n\n### Abbildung: A\n![Beschreibung](${datei})\n`,
+      'themen/t.md',
+    );
     const bilder = thema.unterthemen[0]?.abbildungen[0]?.bilder ?? [];
     assert.equal(bilder.length, 0, datei);
-    assert.ok(meldungen.some((m) => m.level === 'fehler'), datei);
+    assert.ok(
+      meldungen.some((m) => m.level === 'fehler'),
+      datei,
+    );
   }
   // auch über ladeInhalte: keine Datei außerhalb des Pakets wird gelesen
   const dir = paket('../geheim.svg');
@@ -208,10 +257,17 @@ test('SVG: Datei wird ausgetauscht (umbenennen über die alte) – es wird die n
 test('SVG: Symlink in bilder/ auf eine Datei außerhalb wird gefolgt (wie vorher) – Inhalt wird aber bereinigt', () => {
   const dir = paket();
   const aussen = mkdtempSync(join(tmpdir(), 'aussen-'));
-  writeFileSync(join(aussen, 'fremd.svg'), `<svg viewBox="0 0 1 1" onload="alert(1)"><script>alert(2)</script><text>Fremd</text></svg>`);
+  writeFileSync(
+    join(aussen, 'fremd.svg'),
+    `<svg viewBox="0 0 1 1" onload="alert(1)"><script>alert(2)</script><text>Fremd</text></svg>`,
+  );
   symlinkSync(join(aussen, 'fremd.svg'), join(dir, 'bilder', 'bild.svg'));
   const svg = svgVon(ladeInhalte(dir));
-  assert.match(svg, /Fremd/, 'Symlinks werden weiterhin gefolgt – LERN_DIR ist Sache des Betreibers');
+  assert.match(
+    svg,
+    /Fremd/,
+    'Symlinks werden weiterhin gefolgt – LERN_DIR ist Sache des Betreibers',
+  );
   assert.doesNotMatch(svg, /script|onload/i);
   // Symlink auf eine Nicht-SVG-Datei außerhalb (z. B. /etc/passwd): kein Inhalt gelangt in die Ausgabe
   const dir2 = paket();

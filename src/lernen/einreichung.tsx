@@ -48,7 +48,10 @@ const STATUS: Record<Einreichung['status'], { text: string; farbe: string }> = {
   hochgeladen: { text: 'Hochgeladen', farbe: 'gruen' },
   zurueckgezogen: { text: 'Zurückgezogen', farbe: 'grau' },
 };
-const groesse = (b: number) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1).replace('.', ',')} MB`);
+const groesse = (b: number) =>
+  b < 1024 * 1024
+    ? `${Math.max(1, Math.round(b / 1024))} KB`
+    : `${(b / 1024 / 1024).toFixed(1).replace('.', ',')} MB`;
 
 function Liste({ titel, zeilen }: { titel: string; zeilen: string[] }) {
   if (zeilen.length === 0) return null;
@@ -67,7 +70,13 @@ function Liste({ titel, zeilen }: { titel: string; zeilen: string[] }) {
 }
 
 /** Eine Einreichung als eigene Karte – so sieht sie der Super-Admin, solange sie auf die Prüfung wartet. */
-export function EinreichungKarte({ e, onGeaendert }: { e: Einreichung; onGeaendert: () => Promise<void> | void }) {
+export function EinreichungKarte({
+  e,
+  onGeaendert,
+}: {
+  e: Einreichung;
+  onGeaendert: () => Promise<void> | void;
+}) {
   const s = STATUS[e.status];
   return (
     <li className="karte antrag">
@@ -83,7 +92,13 @@ export function EinreichungKarte({ e, onGeaendert }: { e: Einreichung; onGeaende
 }
 
 /** Was zu einer Einreichung gehört: Umfang, Notiz, Rückmeldung, Hinweise der Prüfung und die Knöpfe – ohne Rahmen und Überschrift. */
-export function EinreichungTeil({ e, onGeaendert }: { e: Einreichung; onGeaendert: () => Promise<void> | void }) {
+export function EinreichungTeil({
+  e,
+  onGeaendert,
+}: {
+  e: Einreichung;
+  onGeaendert: () => Promise<void> | void;
+}) {
   const [fehler, setFehler] = useState('');
   const [laeuft, setLaeuft] = useState(false);
   // Zurückgeben braucht eine Rückmeldung, Übernehmen erlaubt einen Kommentar – das Feld erscheint an Ort und Stelle
@@ -108,14 +123,22 @@ export function EinreichungTeil({ e, onGeaendert }: { e: Einreichung; onGeaender
   };
   const entscheide = async (ev: FormEvent) => {
     ev.preventDefault();
-    if (fuer === 'zurueckgeben') return sende('zurueckgeben', { rueckmeldung: text }, 'Einreichung zurückgegeben.');
+    if (fuer === 'zurueckgeben')
+      return sende('zurueckgeben', { rueckmeldung: text }, 'Einreichung zurückgegeben.');
     const frage = e.ersetzt
       ? `Lerninhalte „${e.kennung}“ hochladen und das vorhandene Lernmodul ersetzen?\n\nDie neuen Inhalte gelten sofort für alle Azubis, deren Beruf dieses Lernmodul nutzt. Ihr Lernstand bleibt erhalten.`
       : `Lerninhalte „${e.kennung}“ hochladen?\n\nDas Lernmodul steht danach in den Stammdaten zur Auswahl. Azubis sehen es erst, wenn ein Ausbilder es an einem Beruf einschaltet.`;
-    if (await rueckfrage(frage, { ja: 'Lerninhalte hochladen' })) await sende('uebernehmen', { kommentar: text }, 'Lerninhalte hochgeladen.');
+    if (await rueckfrage(frage, { ja: 'Lerninhalte hochladen' }))
+      await sende('uebernehmen', { kommentar: text }, 'Lerninhalte hochgeladen.');
   };
   const zieheZurueck = async () => {
-    if (await rueckfrage(`Einreichung „${e.kennung}“ zurückziehen?\n\nDie hochgeladene ZIP-Datei wird gelöscht. Du kannst jederzeit neu einreichen.`, { ja: 'Einreichung zurückziehen', gefahr: true })) await sende('zurueckziehen', {}, 'Einreichung zurückgezogen.');
+    if (
+      await rueckfrage(
+        `Einreichung „${e.kennung}“ zurückziehen?\n\nDie hochgeladene ZIP-Datei wird gelöscht. Du kannst jederzeit neu einreichen.`,
+        { ja: 'Einreichung zurückziehen', gefahr: true },
+      )
+    )
+      await sende('zurueckziehen', {}, 'Einreichung zurückgezogen.');
   };
   const lade = async () => {
     setFehler('');
@@ -131,25 +154,31 @@ export function EinreichungTeil({ e, onGeaendert }: { e: Einreichung; onGeaender
     <>
       <p className="antrag-zeile">
         <strong>
-          {p.themenfelder} {p.themenfelder === 1 ? 'Themenfeld' : 'Themenfelder'}, {p.unterthemen} Unterthemen
+          {p.themenfelder} {p.themenfelder === 1 ? 'Themenfeld' : 'Themenfelder'}, {p.unterthemen}{' '}
+          Unterthemen
           {p.planer ? `, Planer: ${p.planer}` : ''}
         </strong>
         <span className="leise">
           {' '}
-          · {p.dateien} Dateien, {groesse(e.groesse)} · eingereicht von {e.ausbilder} am {zeit(e.erstellt)}
-          {p.stand ? ` · Inhaltsstand ${p.stand.slice(8, 10)}.${p.stand.slice(5, 7)}.${p.stand.slice(0, 4)}` : ''}
+          · {p.dateien} Dateien, {groesse(e.groesse)} · eingereicht von {e.ausbilder} am{' '}
+          {zeit(e.erstellt)}
+          {p.stand
+            ? ` · Inhaltsstand ${p.stand.slice(8, 10)}.${p.stand.slice(5, 7)}.${p.stand.slice(0, 4)}`
+            : ''}
         </span>
       </p>
       {e.notiz && <p className="antrag-bemerkung">„{e.notiz}“</p>}
       {e.status === 'eingereicht' && e.ersetzt && (
         <p className="hinweis" role="note">
-          Es gibt schon ein Lernmodul mit der Kennung „{e.kennung}“. Beim Hochladen wird es durch diese Fassung ersetzt.
+          Es gibt schon ein Lernmodul mit der Kennung „{e.kennung}“. Beim Hochladen wird es durch
+          diese Fassung ersetzt.
         </p>
       )}
       {(e.status === 'zurueck' || e.status === 'hochgeladen') && (
         <p className={`hinweis${e.status === 'hochgeladen' ? ' gut' : ''}`} role="note">
           <strong>
-            {e.status === 'zurueck' ? 'Zurückgegeben' : 'Hochgeladen'} von {e.geprueftVon} am {zeit(e.geprueftAm)}
+            {e.status === 'zurueck' ? 'Zurückgegeben' : 'Hochgeladen'} von {e.geprueftVon} am{' '}
+            {zeit(e.geprueftAm)}
             {e.rueckmeldung ? ':' : '.'}
           </strong>{' '}
           {e.rueckmeldung}
@@ -179,11 +208,21 @@ export function EinreichungTeil({ e, onGeaendert }: { e: Einreichung; onGeaender
         <form onSubmit={(ev) => void entscheide(ev)} className="antrag-grund">
           <label>
             {fuer === 'zurueckgeben' ? 'Was soll geändert werden?' : 'Kommentar (freiwillig)'}
-            <textarea value={text} onChange={(ev) => setText(ev.target.value)} maxLength={2000} rows={3} required={fuer === 'zurueckgeben'} autoFocus />
+            <textarea
+              value={text}
+              onChange={(ev) => setText(ev.target.value)}
+              maxLength={2000}
+              rows={3}
+              required={fuer === 'zurueckgeben'}
+              autoFocus
+            />
           </label>
           <p className="leise klein">{e.ausbilder} liest diesen Text bei der Einreichung.</p>
           <p className="aktionen links">
-            <button className={`knopf${fuer === 'zurueckgeben' ? ' rot' : ''}`} disabled={laeuft || (fuer === 'zurueckgeben' && text.trim() === '')}>
+            <button
+              className={`knopf${fuer === 'zurueckgeben' ? ' rot' : ''}`}
+              disabled={laeuft || (fuer === 'zurueckgeben' && text.trim() === '')}
+            >
               {fuer === 'zurueckgeben' ? 'Einreichung zurückgeben' : 'Lerninhalte hochladen'}
             </button>
             <button
@@ -202,22 +241,42 @@ export function EinreichungTeil({ e, onGeaendert }: { e: Einreichung; onGeaender
         (e.rechte.entscheiden || e.rechte.laden || e.rechte.zurueckziehen) && (
           <p className="aktionen links">
             {e.rechte.entscheiden && (
-              <button type="button" className="knopf" disabled={laeuft} onClick={() => setFuer('uebernehmen')}>
+              <button
+                type="button"
+                className="knopf"
+                disabled={laeuft}
+                onClick={() => setFuer('uebernehmen')}
+              >
                 Lerninhalte hochladen …
               </button>
             )}
             {e.rechte.entscheiden && (
-              <button type="button" className="knopf schlicht" disabled={laeuft} onClick={() => setFuer('zurueckgeben')}>
+              <button
+                type="button"
+                className="knopf schlicht"
+                disabled={laeuft}
+                onClick={() => setFuer('zurueckgeben')}
+              >
                 Einreichung zurückgeben …
               </button>
             )}
             {e.rechte.laden && (
-              <button type="button" className="knopf schlicht" disabled={laeuft} onClick={() => void lade()}>
+              <button
+                type="button"
+                className="knopf schlicht"
+                disabled={laeuft}
+                onClick={() => void lade()}
+              >
                 ZIP-Datei herunterladen
               </button>
             )}
             {e.rechte.zurueckziehen && (
-              <button type="button" className="knopf schlicht" disabled={laeuft} onClick={() => void zieheZurueck()}>
+              <button
+                type="button"
+                className="knopf schlicht"
+                disabled={laeuft}
+                onClick={() => void zieheZurueck()}
+              >
                 Einreichung zurückziehen
               </button>
             )}
@@ -236,11 +295,32 @@ export function EinreichungVerlauf({ einreichungen }: { einreichungen: Einreichu
   const zeilen = einreichungen
     .flatMap((e) => {
       const name = `„${e.titel || e.kennung}“`;
-      const out: { id: string; wann: string; farbe: string; was: string; text: string; zusatz: string }[] = [
-        { id: `${e.id}-e`, wann: e.erstellt, farbe: 'gelb', was: 'Eingereicht', text: `${name} von ${e.ausbilder}${e.status === 'zurueckgezogen' ? ' – später zurückgezogen' : ''}`, zusatz: e.notiz },
+      const out: {
+        id: string;
+        wann: string;
+        farbe: string;
+        was: string;
+        text: string;
+        zusatz: string;
+      }[] = [
+        {
+          id: `${e.id}-e`,
+          wann: e.erstellt,
+          farbe: 'gelb',
+          was: 'Eingereicht',
+          text: `${name} von ${e.ausbilder}${e.status === 'zurueckgezogen' ? ' – später zurückgezogen' : ''}`,
+          zusatz: e.notiz,
+        },
       ];
       if ((e.status === 'zurueck' || e.status === 'hochgeladen') && e.geprueftAm) {
-        out.push({ id: `${e.id}-p`, wann: e.geprueftAm, farbe: STATUS[e.status].farbe, was: STATUS[e.status].text, text: `${name} von ${e.geprueftVon}`, zusatz: e.rueckmeldung });
+        out.push({
+          id: `${e.id}-p`,
+          wann: e.geprueftAm,
+          farbe: STATUS[e.status].farbe,
+          was: STATUS[e.status].text,
+          text: `${name} von ${e.geprueftVon}`,
+          zusatz: e.rueckmeldung,
+        });
       }
       return out;
     })
@@ -268,7 +348,17 @@ export function EinreichungVerlauf({ einreichungen }: { einreichungen: Einreichu
  * Formular des Ausbilders: Kennung, ZIP-Datei, Notiz. Fehler des Inhaltspakets stehen direkt darunter.
  * Mit `fest` (Kennung eines vorhandenen Lernmoduls) entfällt das Feld für die Kennung – so wird ein Lernmodul aktualisiert.
  */
-export function EinreichenFormular({ maxMb, fest, onEingereicht, onAbbrechen }: { maxMb: number; fest?: string; onEingereicht: () => Promise<void> | void; onAbbrechen?: () => void }) {
+export function EinreichenFormular({
+  maxMb,
+  fest,
+  onEingereicht,
+  onAbbrechen,
+}: {
+  maxMb: number;
+  fest?: string;
+  onEingereicht: () => Promise<void> | void;
+  onAbbrechen?: () => void;
+}) {
   const [kennung, setKennung] = useState(fest ?? '');
   const [notiz, setNotiz] = useState('');
   const [datei, setDatei] = useState<File | null>(null);
@@ -292,16 +382,25 @@ export function EinreichenFormular({ maxMb, fest, onEingereicht, onAbbrechen }: 
         await ladeHoch(ziel, datei, 'application/zip', { fortschritt: setAnteil });
       } catch (err) {
         // Die neue Fassung hat Folgen für vorhandene Daten (fehlende Kennungen, Paket kommt schon vom Server): erst nachfragen
-        const achtung = err instanceof ApiFehler && Array.isArray(err.daten.achtung) ? (err.daten.achtung as string[]) : null;
+        const achtung =
+          err instanceof ApiFehler && Array.isArray(err.daten.achtung)
+            ? (err.daten.achtung as string[])
+            : null;
         if (!achtung) throw err;
-        const ja = await rueckfrage(['Lerninhalte trotzdem einreichen?', ...achtung].join('\n\n'), { ja: 'Trotzdem einreichen' });
+        const ja = await rueckfrage(['Lerninhalte trotzdem einreichen?', ...achtung].join('\n\n'), {
+          ja: 'Trotzdem einreichen',
+        });
         if (!ja) {
-          setFehler('Nicht eingereicht. Du kannst die Dateien ändern und es noch einmal versuchen.');
+          setFehler(
+            'Nicht eingereicht. Du kannst die Dateien ändern und es noch einmal versuchen.',
+          );
           setListe(achtung);
           return;
         }
         setAnteil(0);
-        await ladeHoch(`${ziel}&bestaetigt=1`, datei, 'application/zip', { fortschritt: setAnteil });
+        await ladeHoch(`${ziel}&bestaetigt=1`, datei, 'application/zip', {
+          fortschritt: setAnteil,
+        });
       }
       setKennung(fest ?? '');
       setNotiz('');
@@ -340,7 +439,9 @@ export function EinreichenFormular({ maxMb, fest, onEingereicht, onAbbrechen }: 
             name={datei.name}
             groesse={datei.size}
             anteil={anteil ?? undefined}
-            stand={anteil === null ? undefined : anteil < 1 ? 'Wird hochgeladen …' : 'Wird geprüft …'}
+            stand={
+              anteil === null ? undefined : anteil < 1 ? 'Wird hochgeladen …' : 'Wird geprüft …'
+            }
             entfernen={laeuft ? undefined : 'Datei entfernen'}
             onEntfernen={laeuft ? undefined : () => setDatei(null)}
           />
@@ -363,15 +464,32 @@ export function EinreichenFormular({ maxMb, fest, onEingereicht, onAbbrechen }: 
           <>
             <label>
               Kennung des Lernmoduls
-              <input value={kennung} onChange={(ev) => setKennung(ev.target.value.toLowerCase())} pattern="[a-z0-9][a-z0-9\-]{0,30}" maxLength={31} required placeholder="z. B. kaufleute-buero" autoComplete="off" />
+              <input
+                value={kennung}
+                onChange={(ev) => setKennung(ev.target.value.toLowerCase())}
+                pattern="[a-z0-9][a-z0-9\-]{0,30}"
+                maxLength={31}
+                required
+                placeholder="z. B. kaufleute-buero"
+                autoComplete="off"
+              />
             </label>
-            <p className="leise klein">Die Kennung ist der Ordnername: Kleinbuchstaben, Ziffern, Bindestriche. Sie lässt sich später nicht ändern. Gibt es das Lernmodul schon, nimm oben an seiner Karte „Lerninhalte aktualisieren“.</p>
+            <p className="leise klein">
+              Die Kennung ist der Ordnername: Kleinbuchstaben, Ziffern, Bindestriche. Sie lässt sich
+              später nicht ändern. Gibt es das Lernmodul schon, nimm oben an seiner Karte
+              „Lerninhalte aktualisieren“.
+            </p>
             {dateiFeld}
           </>
         )}
         <label>
           Notiz für die Prüfung (freiwillig)
-          <input value={notiz} onChange={(ev) => setNotiz(ev.target.value)} maxLength={500} placeholder="z. B. Themenfeld Buchführung ergänzt" />
+          <input
+            value={notiz}
+            onChange={(ev) => setNotiz(ev.target.value)}
+            maxLength={500}
+            placeholder="z. B. Themenfeld Buchführung ergänzt"
+          />
         </label>
         {fehler && (
           <div className="hinweis fehler" role="alert">
@@ -388,10 +506,19 @@ export function EinreichenFormular({ maxMb, fest, onEingereicht, onAbbrechen }: 
         )}
         <p className="aktionen links">
           <button className="knopf" disabled={laeuft || !datei}>
-            {laeuft ? 'Wird hochgeladen und geprüft …' : fest ? 'Neue Fassung einreichen' : 'Lerninhalte einreichen'}
+            {laeuft
+              ? 'Wird hochgeladen und geprüft …'
+              : fest
+                ? 'Neue Fassung einreichen'
+                : 'Lerninhalte einreichen'}
           </button>
           {onAbbrechen && (
-            <button type="button" className="knopf schlicht" disabled={laeuft} onClick={onAbbrechen}>
+            <button
+              type="button"
+              className="knopf schlicht"
+              disabled={laeuft}
+              onClick={onAbbrechen}
+            >
               Abbrechen
             </button>
           )}

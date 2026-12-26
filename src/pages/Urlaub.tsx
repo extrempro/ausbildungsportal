@@ -25,12 +25,30 @@ function standVon(a: UrlaubAntrag): { text: string; farbe: string } {
     storniert: { text: 'Storniert', farbe: 'rot' },
   };
   if (a.status !== 'offen') return fest[a.status];
-  return a.stufe === 'beauftragte' ? { text: 'Wartet auf Bestätigung', farbe: 'gelb' } : { text: 'Wartet auf Genehmigung', farbe: 'gelb' };
+  return a.stufe === 'beauftragte'
+    ? { text: 'Wartet auf Bestätigung', farbe: 'gelb' }
+    : { text: 'Wartet auf Genehmigung', farbe: 'gelb' };
 }
 
-const AKTION_TEXT: Record<string, string> = { beantragt: 'Beantragt', bestaetigt: 'Bestätigt', genehmigt: 'Genehmigt', abgelehnt: 'Abgelehnt', zurueckgezogen: 'Zurückgezogen', storniert: 'Storniert', mail: 'Mail' };
+const AKTION_TEXT: Record<string, string> = {
+  beantragt: 'Beantragt',
+  bestaetigt: 'Bestätigt',
+  genehmigt: 'Genehmigt',
+  abgelehnt: 'Abgelehnt',
+  zurueckgezogen: 'Zurückgezogen',
+  storniert: 'Storniert',
+  mail: 'Mail',
+};
 
-function AntragKarte({ a, mitName, onGeaendert }: { a: UrlaubAntrag; mitName: boolean; onGeaendert: () => Promise<void> | void }) {
+function AntragKarte({
+  a,
+  mitName,
+  onGeaendert,
+}: {
+  a: UrlaubAntrag;
+  mitName: boolean;
+  onGeaendert: () => Promise<void> | void;
+}) {
   const [fehler, setFehler] = useState('');
   const [laeuft, setLaeuft] = useState(false);
   // Ablehnen und Stornieren brauchen eine Begründung – das Feld erscheint an Ort und Stelle
@@ -41,8 +59,13 @@ function AntragKarte({ a, mitName, onGeaendert }: { a: UrlaubAntrag; mitName: bo
   const wer = mitName ? `Urlaub von ${a.azubi.anzeigename}` : 'Urlaub';
   const wann = `${zeitraum(a.von, a.bis)} (${tageText(a.tage)})`;
 
-  const mitMail = (text: string) => (x: UrlaubAntrag) => `${text} ${x.mail?.stand === 'gesendet' ? 'Die Personalstelle ist informiert.' : 'Die Mail an die Personalstelle ging nicht raus – der Grund steht am Antrag.'}`;
-  const sende = async (aktion: string, body: unknown, fertig: string | ((x: UrlaubAntrag) => string)) => {
+  const mitMail = (text: string) => (x: UrlaubAntrag) =>
+    `${text} ${x.mail?.stand === 'gesendet' ? 'Die Personalstelle ist informiert.' : 'Die Mail an die Personalstelle ging nicht raus – der Grund steht am Antrag.'}`;
+  const sende = async (
+    aktion: string,
+    body: unknown,
+    fertig: string | ((x: UrlaubAntrag) => string),
+  ) => {
     setLaeuft(true);
     setFehler('');
     try {
@@ -59,25 +82,44 @@ function AntragKarte({ a, mitName, onGeaendert }: { a: UrlaubAntrag; mitName: bo
   };
 
   const bestaetige = async () => {
-    if (await rueckfrage(`${wer} bestätigen?\n\n${wann}. Danach entscheidet der Ausbilder. Die Bestätigung lässt sich nicht zurücknehmen.`, { ja: 'Urlaub bestätigen' })) await sende('bestaetigen', {}, 'Urlaub bestätigt.');
+    if (
+      await rueckfrage(
+        `${wer} bestätigen?\n\n${wann}. Danach entscheidet der Ausbilder. Die Bestätigung lässt sich nicht zurücknehmen.`,
+        { ja: 'Urlaub bestätigen' },
+      )
+    )
+      await sende('bestaetigen', {}, 'Urlaub bestätigt.');
   };
   const genehmige = async () => {
     const fehlt = a.bestaetigungFehlt;
     const frage = fehlt.length
       ? `${wer} genehmigen, obwohl die Bestätigung von ${fehlt.join(', ')} noch aussteht?\n\n${wann}. Der Urlaub steht danach im Jahreskalender und im Berichtsheft, die Personalstelle bekommt eine Mail. Im Verlauf steht, dass ohne diese Bestätigung entschieden wurde.`
       : `${wer} genehmigen?\n\n${wann}. Der Urlaub steht danach im Jahreskalender und im Berichtsheft, die Personalstelle bekommt eine Mail.`;
-    if (await rueckfrage(frage, { ja: fehlt.length ? 'Trotzdem genehmigen' : 'Urlaub genehmigen' })) await sende('genehmigen', { ohneBestaetigung: fehlt.length > 0 }, mitMail('Urlaub genehmigt.'));
+    if (await rueckfrage(frage, { ja: fehlt.length ? 'Trotzdem genehmigen' : 'Urlaub genehmigen' }))
+      await sende(
+        'genehmigen',
+        { ohneBestaetigung: fehlt.length > 0 },
+        mitMail('Urlaub genehmigt.'),
+      );
   };
   const zieheZurueck = async () => {
-    if (await rueckfrage(`Antrag für ${wann} zurückziehen?\n\nDer Antrag ist dann erledigt. Du kannst jederzeit einen neuen stellen.`, { ja: 'Antrag zurückziehen', gefahr: true })) await sende('zurueckziehen', {}, 'Antrag zurückgezogen.');
+    if (
+      await rueckfrage(
+        `Antrag für ${wann} zurückziehen?\n\nDer Antrag ist dann erledigt. Du kannst jederzeit einen neuen stellen.`,
+        { ja: 'Antrag zurückziehen', gefahr: true },
+      )
+    )
+      await sende('zurueckziehen', {}, 'Antrag zurückgezogen.');
   };
   const sendeGrund = (e: FormEvent) => {
     e.preventDefault();
     if (grundFuer === 'ablehnen') void sende('ablehnen', { kommentar: grund }, 'Antrag abgelehnt.');
-    if (grundFuer === 'stornieren') void sende('stornieren', { kommentar: grund }, mitMail('Urlaub storniert.'));
+    if (grundFuer === 'stornieren')
+      void sende('stornieren', { kommentar: grund }, mitMail('Urlaub storniert.'));
   };
 
-  const entscheidung = a.status === 'abgelehnt' || a.status === 'storniert' ? a.verlauf.at(-1) : undefined;
+  const entscheidung =
+    a.status === 'abgelehnt' || a.status === 'storniert' ? a.verlauf.at(-1) : undefined;
   const r = a.rechte;
   const etwasZuTun = r.bestaetigen || r.genehmigen || r.ablehnen || r.zurueckziehen || r.stornieren;
 
@@ -107,11 +149,15 @@ function AntragKarte({ a, mitName, onGeaendert }: { a: UrlaubAntrag; mitName: bo
             .filter((b) => b.zeit || !b.gruppe)
             .map((b) => (
               <li key={b.name} className={b.zeit ? 'fertig' : undefined}>
-                {b.zeit ? `${b.name} hat am ${datum(b.zeit.slice(0, 10))} bestätigt${b.gruppe ? ` (${b.gruppe})` : ''}` : `Bestätigung von ${b.name} steht aus`}
+                {b.zeit
+                  ? `${b.name} hat am ${datum(b.zeit.slice(0, 10))} bestätigt${b.gruppe ? ` (${b.gruppe})` : ''}`
+                  : `Bestätigung von ${b.name} steht aus`}
               </li>
             ))}
           {/* aus einer Abteilung genügt eine Bestätigung – deshalb eine Zeile je Abteilung */}
-          {[...new Set(a.bestaetigungen.filter((b) => !b.zeit && b.gruppe).map((b) => b.gruppe))].map((g) => (
+          {[
+            ...new Set(a.bestaetigungen.filter((b) => !b.zeit && b.gruppe).map((b) => b.gruppe)),
+          ].map((g) => (
             <li key={`g-${g}`}>
               Bestätigung aus der Abteilung {g} steht aus – von{' '}
               {a.bestaetigungen
@@ -120,7 +166,11 @@ function AntragKarte({ a, mitName, onGeaendert }: { a: UrlaubAntrag; mitName: bo
                 .join(' oder ')}
             </li>
           ))}
-          <li>{a.stufe === 'ausbilder' ? 'Jetzt entscheidet der Ausbilder' : 'Danach entscheidet der Ausbilder'}</li>
+          <li>
+            {a.stufe === 'ausbilder'
+              ? 'Jetzt entscheidet der Ausbilder'
+              : 'Danach entscheidet der Ausbilder'}
+          </li>
         </ol>
       )}
       {entscheidung?.kommentar && (
@@ -145,11 +195,23 @@ function AntragKarte({ a, mitName, onGeaendert }: { a: UrlaubAntrag; mitName: bo
         ) : (
           <div className="hinweis" role="note">
             <p>
-              <strong>Die Personalstelle ist noch nicht informiert.</strong> {a.mail.fehler || 'Für diesen Antrag wurde noch keine Mail verschickt.'}
+              <strong>Die Personalstelle ist noch nicht informiert.</strong>{' '}
+              {a.mail.fehler || 'Für diesen Antrag wurde noch keine Mail verschickt.'}
             </p>
             {r.mailErneut && (
               <p className="aktionen links">
-                <button type="button" className="knopf schlicht klein" disabled={laeuft} onClick={() => void sende('mail', {}, (x) => (x.mail?.stand === 'gesendet' ? 'Mail an die Personalstelle gesendet.' : 'Die Mail ging wieder nicht raus – der Grund steht am Antrag.'))}>
+                <button
+                  type="button"
+                  className="knopf schlicht klein"
+                  disabled={laeuft}
+                  onClick={() =>
+                    void sende('mail', {}, (x) =>
+                      x.mail?.stand === 'gesendet'
+                        ? 'Mail an die Personalstelle gesendet.'
+                        : 'Die Mail ging wieder nicht raus – der Grund steht am Antrag.',
+                    )
+                  }
+                >
                   Mail an die Personalstelle senden
                 </button>
               </p>
@@ -166,11 +228,23 @@ function AntragKarte({ a, mitName, onGeaendert }: { a: UrlaubAntrag; mitName: bo
       {grundFuer ? (
         <form onSubmit={sendeGrund} className="antrag-grund">
           <label>
-            {grundFuer === 'ablehnen' ? 'Warum lehnst du den Antrag ab?' : 'Warum wird der Urlaub storniert?'}
-            <textarea value={grund} onChange={(e) => setGrund(e.target.value)} maxLength={500} rows={3} required autoFocus />
+            {grundFuer === 'ablehnen'
+              ? 'Warum lehnst du den Antrag ab?'
+              : 'Warum wird der Urlaub storniert?'}
+            <textarea
+              value={grund}
+              onChange={(e) => setGrund(e.target.value)}
+              maxLength={500}
+              rows={3}
+              required
+              autoFocus
+            />
           </label>
           <p className="leise klein">
-            {a.azubi.anzeigename} liest diese Begründung.{grundFuer === 'stornieren' ? ' Die Personalstelle bekommt eine Mail über die Stornierung, ohne die Begründung.' : ''}
+            {a.azubi.anzeigename} liest diese Begründung.
+            {grundFuer === 'stornieren'
+              ? ' Die Personalstelle bekommt eine Mail über die Stornierung, ohne die Begründung.'
+              : ''}
           </p>
           <p className="aktionen links">
             <button className="knopf rot" disabled={laeuft || grund.trim() === ''}>
@@ -192,27 +266,52 @@ function AntragKarte({ a, mitName, onGeaendert }: { a: UrlaubAntrag; mitName: bo
         etwasZuTun && (
           <p className="aktionen links">
             {r.bestaetigen && (
-              <button type="button" className="knopf" disabled={laeuft} onClick={() => void bestaetige()}>
+              <button
+                type="button"
+                className="knopf"
+                disabled={laeuft}
+                onClick={() => void bestaetige()}
+              >
                 Urlaub bestätigen
               </button>
             )}
             {r.genehmigen && (
-              <button type="button" className={`knopf${a.stufe === 'ausbilder' ? '' : ' schlicht'}`} disabled={laeuft} onClick={() => void genehmige()}>
+              <button
+                type="button"
+                className={`knopf${a.stufe === 'ausbilder' ? '' : ' schlicht'}`}
+                disabled={laeuft}
+                onClick={() => void genehmige()}
+              >
                 Urlaub genehmigen
               </button>
             )}
             {r.ablehnen && (
-              <button type="button" className="knopf schlicht" disabled={laeuft} onClick={() => setGrundFuer('ablehnen')}>
+              <button
+                type="button"
+                className="knopf schlicht"
+                disabled={laeuft}
+                onClick={() => setGrundFuer('ablehnen')}
+              >
                 Antrag ablehnen …
               </button>
             )}
             {r.zurueckziehen && (
-              <button type="button" className="knopf schlicht" disabled={laeuft} onClick={() => void zieheZurueck()}>
+              <button
+                type="button"
+                className="knopf schlicht"
+                disabled={laeuft}
+                onClick={() => void zieheZurueck()}
+              >
                 Antrag zurückziehen
               </button>
             )}
             {r.stornieren && (
-              <button type="button" className="knopf schlicht" disabled={laeuft} onClick={() => setGrundFuer('stornieren')}>
+              <button
+                type="button"
+                className="knopf schlicht"
+                disabled={laeuft}
+                onClick={() => setGrundFuer('stornieren')}
+              >
                 Urlaub stornieren …
               </button>
             )}
@@ -225,7 +324,8 @@ function AntragKarte({ a, mitName, onGeaendert }: { a: UrlaubAntrag; mitName: bo
         <ul className="antrag-verlauf">
           {a.verlauf.map((v, i) => (
             <li key={i}>
-              <strong>{AKTION_TEXT[v.aktion] ?? v.aktion}</strong> von {v.name} <span className="leise">· {zeit(v.zeit)}</span>
+              <strong>{AKTION_TEXT[v.aktion] ?? v.aktion}</strong> von {v.name}{' '}
+              <span className="leise">· {zeit(v.zeit)}</span>
               {v.kommentar && <span className="antrag-kommentar">{v.kommentar}</span>}
             </li>
           ))}
@@ -235,16 +335,34 @@ function AntragKarte({ a, mitName, onGeaendert }: { a: UrlaubAntrag; mitName: bo
   );
 }
 
-function KontoKarte({ k, eigenes, onJahr }: { k: UrlaubKonto; eigenes: boolean; onJahr: (jahr: number) => void }) {
+function KontoKarte({
+  k,
+  eigenes,
+  onJahr,
+}: {
+  k: UrlaubKonto;
+  eigenes: boolean;
+  onJahr: (jahr: number) => void;
+}) {
   return (
     <section className="karte" aria-label={`Urlaubskonto ${k.jahr}`}>
       <div className="antrag-kopf">
         <h2>Urlaubskonto {k.jahr}</h2>
         <span className="filter" role="group" aria-label="Jahr wählen">
-          <button type="button" className="knopf schlicht klein" onClick={() => onJahr(k.jahr - 1)} disabled={k.jahr <= 2000}>
+          <button
+            type="button"
+            className="knopf schlicht klein"
+            onClick={() => onJahr(k.jahr - 1)}
+            disabled={k.jahr <= 2000}
+          >
             ← {k.jahr - 1}
           </button>
-          <button type="button" className="knopf schlicht klein" onClick={() => onJahr(k.jahr + 1)} disabled={k.jahr >= 2100}>
+          <button
+            type="button"
+            className="knopf schlicht klein"
+            onClick={() => onJahr(k.jahr + 1)}
+            disabled={k.jahr >= 2100}
+          >
             {k.jahr + 1} →
           </button>
         </span>
@@ -285,7 +403,15 @@ interface Pruefung {
   bestaetiger: string[];
 }
 
-function AntragFormular({ azubiId, heute, onGestellt }: { azubiId: number; heute: string; onGestellt: () => Promise<void> }) {
+function AntragFormular({
+  azubiId,
+  heute,
+  onGestellt,
+}: {
+  azubiId: number;
+  heute: string;
+  onGestellt: () => Promise<void>;
+}) {
   const [von, setVon] = useState('');
   const [bis, setBis] = useState('');
   const [bemerkung, setBemerkung] = useState('');
@@ -348,14 +474,23 @@ function AntragFormular({ azubiId, heute, onGestellt }: { azubiId: number; heute
           </label>
           <label>
             Letzter Urlaubstag
-            <input type="date" value={bis} min={von || heute} required onChange={(e) => setBis(e.target.value)} />
+            <input
+              type="date"
+              value={bis}
+              min={von || heute}
+              required
+              onChange={(e) => setBis(e.target.value)}
+            />
           </label>
         </div>
         <label>
           Bemerkung (freiwillig)
           <input value={bemerkung} onChange={(e) => setBemerkung(e.target.value)} maxLength={300} />
         </label>
-        <p className="leise klein">Einen Grund musst du nicht nennen. Bitte nichts zu Gesundheit oder Privatem eintragen – die Bemerkung lesen dein Ausbilder und deine Ausbildungsbeauftragten.</p>
+        <p className="leise klein">
+          Einen Grund musst du nicht nennen. Bitte nichts zu Gesundheit oder Privatem eintragen –
+          die Bemerkung lesen dein Ausbilder und deine Ausbildungsbeauftragten.
+        </p>
 
         {verkehrt && (
           <p className="hinweis fehler" role="alert">
@@ -371,11 +506,17 @@ function AntragFormular({ azubiId, heute, onGestellt }: { azubiId: number; heute
           {pruefung && pruefung.tage > 0 && (
             <p className="urlaub-ergebnis">
               <strong>Das sind {tageText(pruefung.tage)}.</strong>{' '}
-              {pruefung.bestaetiger.length ? `Zuerst bestätigt ${pruefung.bestaetiger.join(' und ')}, danach entscheidet dein Ausbilder.` : 'Über den Antrag entscheidet dein Ausbilder.'}
+              {pruefung.bestaetiger.length
+                ? `Zuerst bestätigt ${pruefung.bestaetiger.join(' und ')}, danach entscheidet dein Ausbilder.`
+                : 'Über den Antrag entscheidet dein Ausbilder.'}
             </p>
           )}
           {pruefung && pruefung.hinweise.length > 0 && (
-            <ul className="hinweis antrag-hinweise" role="note" aria-label="Hinweise zu diesem Zeitraum">
+            <ul
+              className="hinweis antrag-hinweise"
+              role="note"
+              aria-label="Hinweise zu diesem Zeitraum"
+            >
               {pruefung.hinweise.map((h) => (
                 <li key={h}>{h}</li>
               ))}
@@ -413,7 +554,9 @@ export function UrlaubAzubi({ azubiId }: { azubiId: number }) {
 
   const lade = useCallback(async () => {
     try {
-      setD(await api<AzubiDaten>('GET', `/api/azubis/${azubiId}/urlaub${jahr ? `?jahr=${jahr}` : ''}`));
+      setD(
+        await api<AzubiDaten>('GET', `/api/azubis/${azubiId}/urlaub${jahr ? `?jahr=${jahr}` : ''}`),
+      );
       setFehler('');
     } catch (err) {
       setFehler(err instanceof Error ? err.message : 'Fehler');
@@ -425,7 +568,9 @@ export function UrlaubAzubi({ azubiId }: { azubiId: number }) {
   if (!d) return <p className="leise">Lädt …</p>;
   const offen = d.antraege.filter((a) => a.status === 'offen');
   const kommend = d.antraege.filter((a) => a.status === 'genehmigt' && a.bis >= d.heute).reverse();
-  const frueher = d.antraege.filter((a) => a.status !== 'offen' && !(a.status === 'genehmigt' && a.bis >= d.heute));
+  const frueher = d.antraege.filter(
+    (a) => a.status !== 'offen' && !(a.status === 'genehmigt' && a.bis >= d.heute),
+  );
 
   return (
     <>
@@ -436,19 +581,29 @@ export function UrlaubAzubi({ azubiId }: { azubiId: number }) {
         {d.eigenes
           ? 'Hier beantragst du Urlaub. Erst bestätigen deine Ausbildungsbeauftragten, dann genehmigt dein Ausbilder. Genehmigter Urlaub steht von selbst im Jahreskalender und im Berichtsheft.'
           : 'Urlaubskonto und alle Anträge. Genehmigter Urlaub steht von selbst im Jahreskalender und im Berichtsheft der Woche.'}{' '}
-        <HandbuchLink kapitel="urlaub">{d.eigenes ? 'Urlaub beantragen' : 'Urlaubsanträge'}</HandbuchLink>
+        <HandbuchLink kapitel="urlaub">
+          {d.eigenes ? 'Urlaub beantragen' : 'Urlaubsanträge'}
+        </HandbuchLink>
       </p>
 
       <KontoKarte k={d.konto} eigenes={d.eigenes} onJahr={setJahr} />
       {d.eigenes && <AntragFormular azubiId={azubiId} heute={d.heute} onGestellt={lade} />}
 
-      <Abschnitt titel="Offene Anträge" liste={offen} leer={d.eigenes ? 'Du hast keinen offenen Antrag.' : 'Kein offener Antrag.'} onGeaendert={lade} />
-      <Abschnitt titel="Genehmigter Urlaub" liste={kommend} leer="Kein genehmigter Urlaub in der Zukunft." onGeaendert={lade} />
+      <Abschnitt
+        titel="Offene Anträge"
+        liste={offen}
+        leer={d.eigenes ? 'Du hast keinen offenen Antrag.' : 'Kein offener Antrag.'}
+        onGeaendert={lade}
+      />
+      <Abschnitt
+        titel="Genehmigter Urlaub"
+        liste={kommend}
+        leer="Kein genehmigter Urlaub in der Zukunft."
+        onGeaendert={lade}
+      />
       {frueher.length > 0 && (
         <details className="karte">
-          <summary>
-            Frühere und erledigte Anträge ({frueher.length})
-          </summary>
+          <summary>Frühere und erledigte Anträge ({frueher.length})</summary>
           <ul className="antrag-liste">
             {frueher.map((a) => (
               <AntragKarte key={a.id} a={a} mitName={false} onGeaendert={lade} />
@@ -460,7 +615,21 @@ export function UrlaubAzubi({ azubiId }: { azubiId: number }) {
   );
 }
 
-function Abschnitt({ titel, liste, leer, hinweis, mitName = false, onGeaendert }: { titel: string; liste: UrlaubAntrag[]; leer: string; /** ein Satz unter der Überschrift */ hinweis?: string; mitName?: boolean; onGeaendert: () => Promise<void> | void }) {
+function Abschnitt({
+  titel,
+  liste,
+  leer,
+  hinweis,
+  mitName = false,
+  onGeaendert,
+}: {
+  titel: string;
+  liste: UrlaubAntrag[];
+  leer: string;
+  /** ein Satz unter der Überschrift */ hinweis?: string;
+  mitName?: boolean;
+  onGeaendert: () => Promise<void> | void;
+}) {
   return (
     <section>
       <h2 className="abschnitt-titel">
@@ -498,11 +667,14 @@ export function UrlaubListe({ konto, onGeaendert }: { konto: Konto; onGeaendert:
 
   if (fehler && !d) return <Ladefehler titel="Urlaubsanträge" text={fehler} />;
   if (!d) return <p className="leise">Lädt …</p>;
-  const meins = (a: UrlaubAntrag) => a.rechte.bestaetigen || (a.rechte.genehmigen && a.stufe === 'ausbilder');
+  const meins = (a: UrlaubAntrag) =>
+    a.rechte.bestaetigen || (a.rechte.genehmigen && a.stufe === 'ausbilder');
   const zuTun = d.antraege.filter(meins);
   const wartet = d.antraege.filter((a) => a.status === 'offen' && !meins(a));
   const kommend = d.antraege.filter((a) => a.status === 'genehmigt' && a.bis >= d.heute);
-  const frueher = d.antraege.filter((a) => a.status !== 'offen' && !(a.status === 'genehmigt' && a.bis >= d.heute)).reverse();
+  const frueher = d.antraege
+    .filter((a) => a.status !== 'offen' && !(a.status === 'genehmigt' && a.bis >= d.heute))
+    .reverse();
 
   return (
     <>
@@ -513,18 +685,40 @@ export function UrlaubListe({ konto, onGeaendert }: { konto: Konto; onGeaendert:
           : 'Die Anträge der dir zugewiesenen Azubis. Du bestätigst, danach genehmigt der Ausbilder. Ein Klick auf den Namen zeigt das Urlaubskonto.'}{' '}
         <HandbuchLink kapitel="urlaub">Urlaubsanträge</HandbuchLink>
       </p>
-      <Abschnitt titel={konto.rolle === 'ausbilder' ? 'Wartet auf dich' : 'Wartet auf deine Bestätigung'} liste={zuTun} leer={wartet.length > 0 && konto.rolle === 'ausbilder' ? 'Im Moment ist kein Antrag bei dir an der Reihe – die Anträge darunter warten noch auf die Bestätigung der Ausbildungsbeauftragten.' : 'Im Moment wartet kein Antrag auf dich.'} mitName onGeaendert={lade} />
+      <Abschnitt
+        titel={konto.rolle === 'ausbilder' ? 'Wartet auf dich' : 'Wartet auf deine Bestätigung'}
+        liste={zuTun}
+        leer={
+          wartet.length > 0 && konto.rolle === 'ausbilder'
+            ? 'Im Moment ist kein Antrag bei dir an der Reihe – die Anträge darunter warten noch auf die Bestätigung der Ausbildungsbeauftragten.'
+            : 'Im Moment wartet kein Antrag auf dich.'
+        }
+        mitName
+        onGeaendert={lade}
+      />
       {wartet.length > 0 && (
         <Abschnitt
-          titel={konto.rolle === 'ausbilder' ? 'Wartet noch auf eine Bestätigung' : 'Wartet auf andere'}
-          hinweis={konto.rolle === 'ausbilder' ? 'Hier fehlt noch die Bestätigung der Ausbildungsbeauftragten. Du kannst trotzdem schon entscheiden – das Portal fragt dann nach.' : undefined}
+          titel={
+            konto.rolle === 'ausbilder' ? 'Wartet noch auf eine Bestätigung' : 'Wartet auf andere'
+          }
+          hinweis={
+            konto.rolle === 'ausbilder'
+              ? 'Hier fehlt noch die Bestätigung der Ausbildungsbeauftragten. Du kannst trotzdem schon entscheiden – das Portal fragt dann nach.'
+              : undefined
+          }
           liste={wartet}
           leer=""
           mitName
           onGeaendert={lade}
         />
       )}
-      <Abschnitt titel="Genehmigter Urlaub" liste={kommend} leer="Kein genehmigter Urlaub in der Zukunft." mitName onGeaendert={lade} />
+      <Abschnitt
+        titel="Genehmigter Urlaub"
+        liste={kommend}
+        leer="Kein genehmigter Urlaub in der Zukunft."
+        mitName
+        onGeaendert={lade}
+      />
       {frueher.length > 0 && (
         <details className="karte">
           <summary>
